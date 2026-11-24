@@ -28,8 +28,7 @@ SpreadsheetAsDataを、第三者がビルド、テスト、利用、レビュー
 
 ## 仕様・判断と作業の継続
 
-AWS AI-DLCのうち、必要な質問による仕様の明確化、人間による重要な判断、リポジトリへ残した文脈による継続を取り入れる。作業に応じて深さを変え、既存のTDD・レビュー手順を維持する。
-参考: [AI-DLCの概要](https://aws.amazon.com/blogs/devops/ai-driven-development-life-cycle/)、[作業に応じた工程と深さ](https://aws.amazon.com/blogs/devops/open-sourcing-adaptive-workflows-for-ai-driven-development-life-cycle-ai-dlc/)。全工程の導入や、チャット全文・操作ログの保存は行わない。
+構想段階の進め方は共通指示の [方針の検討と前提の確認](common.md#方針の検討と前提の確認) に従う。
 
 記録の共通手順は共通AGENTS、開始・再開と作業状況の更新先は [AGENTS.md](../../AGENTS.md#仕様判断と記録先) に従う。SpreadsheetAsDataでは次の既存文書を使い分ける。
 
