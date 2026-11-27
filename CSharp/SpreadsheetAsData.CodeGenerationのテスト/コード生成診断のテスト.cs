@@ -265,6 +265,23 @@ public sealed class コード生成診断のテスト
     }
 
     [Theory]
+    [InlineData("Sales\u200CDetail")]
+    [InlineData("@SalesDetail")]
+    public void 同じSheet型の定義名とテーブルは表記が異なっても同じ識別子なら衝突を診断します(string equivalentName)
+    {
+        GeneratedCodeInspection
+            .GenerateDiagnostics(
+                DefinedNamesWithoutCollisionsExcelFilePath,
+                options => options.NameMappings = new() { ["sales_data.local_cell"] = equivalentName })
+            .Where(it => it.IsError
+                && it.GeneratedName == "SalesDetail"
+                && it.SourceNames.Length == 2
+                && it.SourceNames.Contains("local_cell")
+                && it.SourceNames.Contains("sales_detail"))
+            .Should().HaveCount(2, "同じ衝突がSheetとDataのそれぞれで診断されるため");
+    }
+
+    [Theory]
     [InlineData("book.main_cell", "book.main_range", "main_cell", "main_range")]
     [InlineData("sales_data.local_cell", "sales_data.local_range", "local_cell", "local_range")]
     public void 同じ生成型の単一セルと範囲の定義名が同じプロパティ名になる場合に診断します(

@@ -232,6 +232,9 @@ static class GeneratedNameDiagnostics
         IEnumerable<(string SourceName, string Name)> otherMembers) =>
         from member in members
         from other in otherMembers
-        where member.Name == other.Name
-        select new CodeGenerationDiagnostic(true, member.Name, [member.SourceName, other.SourceName]);
+        where member.Name.IdentifierValue == other.Name.IdentifierValue
+        select new CodeGenerationDiagnostic(
+            true,
+            member.Name.IdentifierValue,
+            [member.SourceName, other.SourceName]);
 }
