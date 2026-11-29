@@ -88,6 +88,33 @@ public class Cellのテスト : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData("A2", 9, 15, 20, Skip = "Excel日時 01: ユーザー定義の日時書式から日時を取得できるようになったら解除")]
+    [InlineData("C2", 10, 30, 0, Skip = "Excel日時 02: 組み込みの日時書式から日時を取得できるようになったら解除")]
+    public void Valueプロパティは日時書式のシリアル値を日時として読み込みます(
+        string address, int hour, int minute, int second)
+    {
+        using var book = Workbook.Open(@"TestData\DateTimeTable.xlsx");
+
+        (book.Sheets["SalesData"].Cells[address].Value as object)
+            .Should().Be(new DateTime(2026, 11, 30, hour, minute, second));
+    }
+
+    [Fact(Skip = "Excel日時 03: セルへDateTimeを保存できるようになったら解除")]
+    public void Valueプロパティで日時を書き込んで保存できます()
+    {
+        var filePath = temporaryFiles.Copy("DateTimeTable.xlsx");
+        var dateTime = new DateTime(2026, 12, 1, 14, 30, 45);
+        using (var book = Workbook.Open(filePath))
+        {
+            book.Sheets["SalesData"].Cells["A2"].Value = dateTime;
+            book.Save();
+        }
+
+        using var savedBook = Workbook.Open(filePath);
+        (savedBook.Sheets["SalesData"].Cells["A2"].Value as object).Should().Be(dateTime);
+    }
+
     [Fact]
     public void Valueプロパティはboolの値を取得できます()
     {

@@ -8,6 +8,7 @@ namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
 public sealed class コード生成型付きTableのテスト : IDisposable
 {
     const string BasicStructureExcelFilePath = @"TestData\コード生成\BasicStructure.xlsx";
+    const string DateTimeExcelFilePath = @"TestData\DateTimeTable.xlsx";
 
     readonly TemporaryExcelFiles temporaryFiles = new();
 
@@ -51,6 +52,54 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         Table tested = bookAccessor.SalesDetail;
 
         tested.Rows.Should().NotBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("StartedAt", typeof(DateTime), Skip = "Excel日時 06: 日時列からDateTimeを生成できるようになったら解除")]
+    [InlineData("Amount", typeof(double))]
+    public void 生成された行型は同じシリアル値でも日時列と数値列を区別します(
+        string propertyName, Type expectedType)
+    {
+        GeneratedCodeInspection.AssemblyFrom(GeneratedCodeInspection.GenerateSources(DateTimeExcelFilePath))
+            .GeneratedType("SalesDetail")
+            .GetProperty(propertyName)?.PropertyType
+            .Should().Be(expectedType);
+    }
+
+    [Fact(Skip = "Excel日時 07: 生成Tableから日時を読み込めるようになったら解除")]
+    public void 生成されたTableは日時列の値をDateTimeとして読み込みます()
+    {
+        using var book = GeneratedCodeInspection
+            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(DateTimeExcelFilePath))
+            .GeneratedInstance<Workbook>("DateTimeTableBook");
+        dynamic bookAccessor = book;
+        IEnumerable<object> rows = bookAccessor.SalesDetail;
+
+        PropertyValue(rows.First(), "StartedAt").Should().Be(new DateTime(2026, 11, 30, 9, 15, 20));
+    }
+
+    [Fact(Skip = "Excel日時 08: 生成TableのReplaceで日時を保存できるようになったら解除")]
+    public void 生成されたTableのReplaceで日時を書き込んで保存できます()
+    {
+        var filePath = temporaryFiles.Copy(DateTimeExcelFilePath);
+        var assembly = GeneratedCodeInspection.AssemblyFrom(GeneratedCodeInspection.GenerateSources(DateTimeExcelFilePath));
+        var startedAt = new DateTime(2026, 12, 1, 14, 30, 45);
+        using (var book = assembly.GeneratedInstance<Workbook>("DateTimeTableBook", filePath))
+        {
+            dynamic bookAccessor = book;
+            dynamic tableAccessor = bookAccessor.SalesDetail;
+            IEnumerable<object> rows = tableAccessor;
+            var firstRow = rows.First();
+            firstRow.GetType().GetProperty("StartedAt")?.SetValue(firstRow, startedAt);
+            var replacement = Array.CreateInstance(firstRow.GetType(), 1);
+            replacement.SetValue(firstRow, 0);
+
+            tableAccessor.Replace((dynamic)replacement);
+            book.Save();
+        }
+
+        using var savedBook = Workbook.Open(filePath);
+        (savedBook.Tables["sales_detail"].Rows.First()["StartedAt"].Value as object).Should().Be(startedAt);
     }
 
     [Fact]

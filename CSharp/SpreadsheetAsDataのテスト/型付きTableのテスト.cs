@@ -64,6 +64,31 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Equal(false, true, false);
     }
 
+    [Fact(Skip = "Excel日時 04: テーブル行をDateTimeプロパティへ読み込めるようになったら解除")]
+    public void 型付きTableは日時列の値をDateTimeプロパティへ読み込みます()
+    {
+        using var dateTimeBook = Workbook.Open(@"TestData\DateTimeTable.xlsx");
+
+        dateTimeBook.ReadTable<DateTimeRow>("sales_detail")
+            .Select(it => it.StartedAt)
+            .Should().Equal(new DateTime(2026, 11, 30, 9, 15, 20), new DateTime(2026, 11, 30, 11, 0, 0));
+    }
+
+    [Fact(Skip = "Excel日時 05: テーブル行のDateTimeをセルへ書き込めるようになったら解除")]
+    public void 型付きTableのReplaceでDateTimeプロパティを書き込んで保存できます()
+    {
+        var filePath = temporaryFiles.Copy("DateTimeTable.xlsx");
+        var startedAt = new DateTime(2026, 12, 1, 14, 30, 45);
+        using (var dateTimeBook = Workbook.Open(filePath))
+        {
+            dateTimeBook.ReadTable<DateTimeRow>("sales_detail").Replace([new() { StartedAt = startedAt }]);
+            dateTimeBook.Save();
+        }
+
+        using var savedBook = Workbook.Open(filePath);
+        (savedBook.Tables["sales_detail"].Rows.First()["StartedAt"].Value as object).Should().Be(startedAt);
+    }
+
     [Fact]
     public void 型付きTableは明示的な引数なしコンストラクターを持つ構造体へセル値を読み込みます()
     {
@@ -489,7 +514,7 @@ public sealed class 型付きTableのテスト : IDisposable
         using var book = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
 
         var table = book.ReadTable<WritableUnsupportedValueRow>(MappingTableName);
-        var action = () => table.Replace([new WritableUnsupportedValueRow { Value = DateTime.Today }]);
+        var action = () => table.Replace([new WritableUnsupportedValueRow { Value = Guid.Empty }]);
 
         action.Should().Throw<TableMappingException>();
     }
@@ -682,7 +707,12 @@ public sealed class 型付きTableのテスト : IDisposable
     public sealed class WritableUnsupportedValueRow
     {
         [SpreadsheetName("数値2")]
-        public DateTime Value { get; set; }
+        public Guid Value { get; set; }
+    }
+
+    public sealed class DateTimeRow
+    {
+        public DateTime StartedAt { get; set; }
     }
 
     public sealed class StringOnlyRow

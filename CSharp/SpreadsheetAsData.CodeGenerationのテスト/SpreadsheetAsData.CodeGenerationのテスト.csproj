@@ -23,6 +23,9 @@
     <Content Include="..\..\TestData\テーブル.xlsx" Link="TestData\テーブル.xlsx">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Include="..\..\TestData\DateTimeTable.xlsx" Link="TestData\DateTimeTable.xlsx">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="..\..\TestData\テーブル範囲属性省略.xlsx" Link="TestData\テーブル範囲属性省略.xlsx">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
