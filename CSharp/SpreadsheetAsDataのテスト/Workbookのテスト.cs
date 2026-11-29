@@ -2,6 +2,7 @@
 using FluentAssertions;
 using Marimo.SpreadsheetAsData;
 using Marimo.SpreadsheetAsData.Test.テスト補助;
+using Microsoft.CSharp.RuntimeBinder;
 using Xunit;
 
 namespace Marimo.SpreadsheetAsData.Test;
@@ -1169,6 +1170,210 @@ public class Workbookのテスト : IDisposable
             .Should().Equal(4d, 5d, 6d);
     }
 
+    [Fact(Skip = "Replace欠落診断 01: テーブルを属性で指定した場合の診断が未実装。Excel上のテーブル名を例外で示せるようになったら解除。")]
+    public void Replaceは欠落したテーブルを属性で指定したExcel名で報告します()
+    {
+        using var tested = Workbook.Open(@"TestData\テーブル.xlsx");
+
+        var replace = () => tested.Replace(new MissingAttributedTableData
+        {
+            Rows = [new() { IntegerValue = 4 }]
+        });
+
+        replace.Should().Throw<Exception>().WithMessage("*missing_orders*");
+    }
+
+    [Fact(Skip = "Replace欠落診断 02: ブック定義名を属性で指定した場合の診断が未実装。Excel上の定義名を例外で示せるようになったら解除。")]
+    public void Replaceは欠落したブック定義名を属性で指定したExcel名で報告します()
+    {
+        using var tested = Workbook.Open(@"TestData\定義名.xlsx");
+
+        var replace = () => tested.Replace(new MissingWorkbookNameData { MissingValue = "更新" });
+
+        replace.Should().Throw<Exception>().WithMessage("*not_found*");
+    }
+
+    [Fact(Skip = "Replace欠落診断 03: シートローカル定義名の診断が未実装。指定したスコープと定義名を例外で示せるようになったら解除。")]
+    public void Replaceは欠落したシートローカル定義名をスコープ付きで報告します()
+    {
+        using var tested = Workbook.Open(@"TestData\定義名.xlsx");
+
+        var replace = () => tested.Replace(new MissingLocalNameData { MissingValue = "更新" });
+
+        var message = replace.Should().Throw<Exception>().Which.Message;
+        message.Should().Contain("Sheet1").And.Contain("CustomerName");
+    }
+
+    [Fact(Skip = "Replace欠落診断 04: 定義名を指定するシートがない場合の診断が未実装。欠落したシート名を例外で示せるようになったら解除。")]
+    public void Replaceはシートローカル定義名の所属シートがなければシート名を報告します()
+    {
+        using var tested = Workbook.Open(@"TestData\定義名.xlsx");
+
+        var replace = () => tested.Replace(new MissingNameScopeData { MissingValue = "更新" });
+
+        replace.Should().Throw<Exception>().WithMessage("*MissingSheet*");
+    }
+
+    [Fact(Skip = "Replace欠落許容 01: 書き込み先の欠落を許す指定が未実装。テーブル単位のスキップを指定できるようになったら解除。")]
+    public void Replaceは欠落を許したとき存在しないテーブルを飛ばします()
+    {
+        using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
+        IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
+
+        ReplaceAllowingMissingTargets(tested, new { 型付き行マッピング = rows, 存在しないテーブル = rows });
+
+        tested.Tables["型付き行マッピング"].Rows.Select(it => it["数値2"].Value)
+            .Should().Equal(4d, 2d, 3d);
+    }
+
+    [Fact(Skip = "Replace欠落許容 02: 書き込み先の欠落を許す指定が未実装。存在する列だけに書き込めるようになったら解除。")]
+    public void Replaceは欠落を許したとき存在する列に書き込みます()
+    {
+        using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
+        IEnumerable<PartiallyMappedRow> rows = [new() { 数値2 = 4, 存在しない列 = 5 }];
+
+        ReplaceAllowingMissingTargets(tested, new { 型付き行マッピング = rows });
+
+        tested.Tables["型付き行マッピング"].Rows.Select(it => it["数値2"].Value)
+            .Should().Equal(4d, 2d, 3d);
+    }
+
+    [Fact(Skip = "Replace欠落許容 03: 書き込み先の欠落を許す指定が未実装。欠落したブック定義名を飛ばせるようになったら解除。")]
+    public void Replaceは欠落を許したとき存在しないブック定義名を飛ばします()
+    {
+        using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
+
+        ReplaceAllowingMissingTargets(tested, new MissingWorkbookNameData
+        {
+            CustomerName = "佐藤花子",
+            MissingValue = "書き込み先なし"
+        });
+
+        (tested.Cell["CustomerName"].Value as object).Should().Be("佐藤花子");
+    }
+
+    [Fact(Skip = "Replace欠落許容 04: 書き込み先の欠落を許す指定が未実装。スコープ内の欠落を同名の別スコープで補わずに飛ばせるようになったら解除。")]
+    public void Replaceは欠落を許してもシートローカル定義名を別スコープの同名で代用しません()
+    {
+        using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
+
+        ReplaceAllowingMissingTargets(tested, new MissingLocalNameData
+        {
+            CellName = "シートローカルの更新",
+            MissingValue = "別スコープには書き込まない値"
+        });
+
+        (tested.Sheets["Sheet2"].Cell["cell_name"].Value as object).Should().Be("シートローカルの更新");
+        (tested.Cell["CustomerName"].Value as object).Should().Be("山田太郎");
+    }
+
+    [Fact(Skip = "Replace欠落許容 05: 書き込み先の欠落を許す指定が未実装。対応プロパティのない既存列を保持できるようになったら解除。")]
+    public void Replaceは欠落を許してもデータにない既存列を保持します()
+    {
+        using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
+        IEnumerable<PartiallyMappedRow> rows = [new() { 数値2 = 4, 存在しない列 = 5 }];
+
+        ReplaceAllowingMissingTargets(tested, new { 型付き行マッピング = rows });
+
+        (tested.Tables["型付き行マッピング"].Rows.First()["文字列"].Value as object)
+            .Should().Be("さしすせそ");
+    }
+
+    [Fact(Skip = "Replace欠落許容 06: 書き込み先の欠落を許す指定が未実装。データに対応しないテーブルを保持できるようになったら解除。")]
+    public void Replaceは欠落を許してもデータにない既存テーブルを保持します()
+    {
+        using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
+        IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
+
+        ReplaceAllowingMissingTargets(tested, new { 型付き行マッピング = rows, 存在しないテーブル = rows });
+
+        tested.Tables["別テーブル列検証"].Rows.Select(it => it["数値2"].Value)
+            .Should().Equal(1d, 2d, 3d);
+    }
+
+    [Fact(Skip = "Replace欠落許容 07: 書き込み先の欠落を許す指定が未実装。テーブルに対応するデータを同名の定義名へ誤って書き込まないことを検証できるようになったら解除。")]
+    public void Replaceは欠落を許しても定義名を書き込み対象のテーブルとして扱いません()
+    {
+        using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
+        IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
+
+        var failure = Record.Exception(() => ReplaceAllowingMissingTargets(
+            tested, new { CustomerName = rows }));
+
+        failure.Should().NotBeNull();
+        failure.Should().NotBeOfType<RuntimeBinderException>();
+    }
+
+    [Fact(Skip = "Replace欠落許容 08: 書き込み先の欠落を許す指定が未実装。定義名に対応するデータと同名のテーブルを誤って選ばないことを検証できるようになったら解除。")]
+    public void Replaceは欠落を許してもテーブルを定義名として扱いません()
+    {
+        using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
+
+        var failure = Record.Exception(() => ReplaceAllowingMissingTargets(
+            tested, new { 型付き行マッピング = "定義名に書き込む値" }));
+
+        failure.Should().NotBeNull();
+        failure.Should().NotBeOfType<RuntimeBinderException>();
+    }
+
+    [Fact(Skip = "Replace欠落許容 11: 書き込み先の欠落を許す指定が未実装。定義名の所属シートがない場合にその書き込み先を飛ばせるようになったら解除。")]
+    public void Replaceは欠落を許したとき所属シートが存在しない定義名を飛ばします()
+    {
+        using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
+
+        ReplaceAllowingMissingTargets(tested, new MissingNameScopeData
+        {
+            CustomerName = "佐藤花子",
+            MissingValue = "存在しないシートには書き込まない値"
+        });
+
+        (tested.Cell["CustomerName"].Value as object).Should().Be("佐藤花子");
+    }
+
+    [Fact(Skip = "Replace欠落許容 12: 書き込み先の欠落を許す指定が未実装。複数のテーブルが同じプロパティに対応するときにエラーを返せるようになったら解除。")]
+    public void Replaceは欠落を許しても複数のテーブルが対応する場合は失敗します()
+    {
+        var filePath = temporaryFiles.Copy("テーブル.xlsx");
+        RenameTables(filePath, ("型付き行マッピング", "replacement_rows"), ("別テーブル列検証", "ReplacementRows"));
+        using var tested = Workbook.Open(filePath);
+        IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
+
+        var failure = Record.Exception(() => ReplaceAllowingMissingTargets(
+            tested, new { ReplacementRows = rows }));
+
+        failure.Should().NotBeNull();
+        failure.Should().NotBeOfType<RuntimeBinderException>();
+    }
+
+    /// <summary>
+    /// 既存の列構成とデータを保ったまま、コピー内に指定した名前のテーブルを用意します。
+    /// </summary>
+    static void RenameTables(string filePath, params (string Original, string Replacement)[] names)
+    {
+        using var document = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(filePath, true);
+        var workbookPart = document.WorkbookPart ?? throw new InvalidDataException();
+        var tables =
+            from sheet in workbookPart.WorksheetParts
+            from part in sheet.TableDefinitionParts
+            select part.Table;
+
+        foreach (var (original, replacement) in names)
+        {
+            var table = tables.Single(it => it.Name?.Value == original);
+            table.Name = replacement;
+            table.DisplayName = replacement;
+        }
+    }
+
+    /// <summary>
+    /// 欠落許容の公開APIが確定するまで、仮の名前付き引数で利用例を表します。
+    /// </summary>
+    static void ReplaceAllowingMissingTargets<T>(Workbook book, T data)
+    {
+        dynamic receiver = book;
+        receiver.Replace(data, allowMissingTargets: true);
+    }
+
     [Fact]
     public void ReplaceはSpreadsheetName属性で指定したExcelテーブルへ行データを書き込みます()
     {
@@ -1398,6 +1603,44 @@ public class Workbookのテスト : IDisposable
     public sealed class ConventionWorkbookData
     {
         public string CellName { get; set; } = "";
+    }
+
+    public sealed class MissingAttributedTableData
+    {
+        [SpreadsheetName("missing_orders")]
+        public IEnumerable<TestMappedRow> Rows { get; set; } = [];
+    }
+
+    public sealed class MissingWorkbookNameData
+    {
+        public string CustomerName { get; set; } = "";
+
+        [SpreadsheetName("not_found")]
+        public string MissingValue { get; set; } = "";
+    }
+
+    public sealed class MissingLocalNameData
+    {
+        [SpreadsheetName("cell_name", WorksheetName = "Sheet2")]
+        public string CellName { get; set; } = "";
+
+        [SpreadsheetName("CustomerName", WorksheetName = "Sheet1")]
+        public string MissingValue { get; set; } = "";
+    }
+
+    public sealed class MissingNameScopeData
+    {
+        public string CustomerName { get; set; } = "";
+
+        [SpreadsheetName("cell_name", WorksheetName = "MissingSheet")]
+        public string MissingValue { get; set; } = "";
+    }
+
+    public sealed class PartiallyMappedRow
+    {
+        public int 数値2 { get; set; }
+
+        public int 存在しない列 { get; set; }
     }
 
     public sealed class WorkbookTableData
