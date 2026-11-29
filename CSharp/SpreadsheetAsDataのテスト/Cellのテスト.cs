@@ -89,7 +89,7 @@ public class Cellのテスト : IDisposable
     }
 
     [Theory]
-    [InlineData("A2", 9, 15, 20, Skip = "Excel日時 01: ユーザー定義の日時書式から日時を取得できるようになったら解除")]
+    [InlineData("A2", 9, 15, 20)]
     [InlineData("C2", 10, 30, 0, Skip = "Excel日時 02: 組み込みの日時書式から日時を取得できるようになったら解除")]
     public void Valueプロパティは日時書式のシリアル値を日時として読み込みます(
         string address, int hour, int minute, int second)
@@ -98,6 +98,43 @@ public class Cellのテスト : IDisposable
 
         (book.Sheets["SalesData"].Cells[address].Value as object)
             .Should().Be(new DateTime(2026, 11, 30, hour, minute, second));
+    }
+
+    [Theory]
+    [InlineData("yyyy-mm-dd hh:mm:ss")]
+    [InlineData("dd/mm/yyyy")]
+    public void Valueプロパティは異なるユーザー定義日時書式も日時として読み込みます(string formatCode)
+    {
+        using var book = Workbook.Open(CopyWithNumberFormat(formatCode));
+
+        (book.Sheets["SalesData"].Cells["A2"].Value as object)
+            .Should().Be(new DateTime(2026, 11, 30, 9, 15, 20));
+    }
+
+    [Theory]
+    [InlineData("""0.00 "days" """)]
+    [InlineData("""0.00\y""")]
+    [InlineData("[Red]0.00")]
+    [InlineData("0.00;-0.00;0.00;@")]
+    public void Valueプロパティは装飾付きのユーザー定義数値書式を数値として読み込みます(string formatCode)
+    {
+        using var book = Workbook.Open(CopyWithNumberFormat(formatCode));
+
+        (book.Sheets["SalesData"].Cells["A2"].Value as object)
+            .Should().Be(46356.38564814815);
+    }
+
+    string CopyWithNumberFormat(string formatCode)
+    {
+        var filePath = temporaryFiles.Copy("DateTimeTable.xlsx");
+        using var document = Packaging.SpreadsheetDocument.Open(filePath, true);
+        document.WorkbookPart.Should().NotBeNull();
+        document.WorkbookPart.WorkbookStylesPart.Should().NotBeNull();
+        document.WorkbookPart.WorkbookStylesPart.Stylesheet.Should().NotBeNull();
+        var format = document.WorkbookPart.WorkbookStylesPart.Stylesheet
+            .Descendants<Spreadsheet.NumberingFormat>().Single();
+        format.FormatCode = formatCode;
+        return filePath;
     }
 
     [Fact(Skip = "Excel日時 03: セルへDateTimeを保存できるようになったら解除")]

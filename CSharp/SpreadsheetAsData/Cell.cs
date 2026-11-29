@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Text.RegularExpressions;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
 using Spreadsheet = DocumentFormat.OpenXml.Spreadsheet;
@@ -7,7 +8,7 @@ namespace Marimo.SpreadsheetAsData;
 /// <summary>
 /// ワークシート上のセルを表します。
 /// </summary>
-public class Cell
+public partial class Cell
 {
     /// <summary>
     /// Open XML から見つけた既存セルをラップします。
@@ -50,7 +51,8 @@ public class Cell
     /// </summary>
     /// <remarks>
     /// 空白セルは <see cref="BlankValue"/>、真偽値セルは <see cref="bool"/>、共有文字列・インライン文字列・文字列セルは
-    /// <see cref="string"/>、その他の数値セルは <see cref="double"/> として返します。
+    /// <see cref="string"/>、日または年の書式記号を含むユーザー定義書式のセルは <see cref="DateTime"/>、
+    /// その他の数値セルは <see cref="double"/> として返します。
     /// 文字列は部分書式やふりがなを含まない本文として返します。
     /// 文字列を書き換える場合、セル内の部分書式は保持を保証しません。
     /// 値を設定すると、対象セルの既存の数式を削除します。
@@ -90,7 +92,7 @@ public class Cell
     }
 
     /// <summary>
-    /// セルの値を文字列、数値、真偽値、空白のいずれかとして取得または設定します。
+    /// セルの値を文字列、数値、真偽値、空白、日時のいずれかとして取得します。文字列、数値、真偽値、空白を設定できます。
     /// </summary>
     /// <remarks><see cref="Value"/> と同じセル値を扱い、読み書きの副作用も同じです。</remarks>
     public TypedValue TypedValue
@@ -103,7 +105,7 @@ public class Cell
             (var type, _) when type == CellValues.SharedString => SharedStringValue,
             (var type, _) when type == CellValues.InlineString => StringValue(Xml.InlineString ?? throw new InvalidOperationException()),
             (var type, string text) when type == CellValues.String => text,
-            (_, string text) => double.Parse(text, CultureInfo.InvariantCulture),
+            (_, string text) => ReadNumericValue(text),
             _ => throw new InvalidOperationException()
         };
 
@@ -115,7 +117,8 @@ public class Cell
                 BlankValue => (null, null),
                 string text => (CellValues.String, text),
                 bool boolean => (CellValues.Boolean, boolean ? "1" : "0"),
-                double number => (CellValues.Number, number.ToString(CultureInfo.InvariantCulture))
+                double number => (CellValues.Number, number.ToString(CultureInfo.InvariantCulture)),
+                DateTime => throw new NotSupportedException()
             };
 
             AttachToWorksheet();
@@ -125,6 +128,34 @@ public class Cell
             Xml.CellValue = encoded.Text is null ? null : new(encoded.Text);
         }
     }
+
+    /// <summary>
+    /// 数値を読み取り、日時書式のシリアル値を日時へ変換します。
+    /// </summary>
+    TypedValue ReadNumericValue(string text)
+    {
+        var number = double.Parse(text, CultureInfo.InvariantCulture);
+        if (Xml.StyleIndex?.Value is not uint styleIndex)
+        {
+            return number;
+        }
+
+        var stylesheet = Book.WorkbookPart.WorkbookStylesPart?.Stylesheet;
+        var formatId = stylesheet?.CellFormats?.Elements<CellFormat>()
+            .ElementAtOrDefault((int)styleIndex)?.NumberFormatId?.Value;
+        var formatCode = stylesheet?.NumberingFormats?.Elements<NumberingFormat>()
+            .FirstOrDefault(it => it.NumberFormatId?.Value == formatId)?.FormatCode?.Value;
+
+        return formatCode is not null && CalendarDateFormat().IsMatch(formatCode)
+            ? DateTime.FromOADate(number)
+            : number;
+    }
+
+    /// <summary>
+    /// 書式の先頭セクションに、リテラルや表示指定ではない日または年の書式記号があるか判定します。
+    /// </summary>
+    [GeneratedRegex(""" \A (?: "[^"]*" | [\\_*]. | \[[^\]]*\] | [^;"\\_*\[dDyY] )* [dDyY] """, RegexOptions.IgnorePatternWhitespace)]
+    private static partial Regex CalendarDateFormat();
 
     /// <summary>
     /// 未格納のセルを初回書き込み時にXMLへ接続し、行と列の昇順を維持します。
