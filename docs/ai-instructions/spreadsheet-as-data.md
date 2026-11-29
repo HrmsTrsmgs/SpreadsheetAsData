@@ -80,6 +80,6 @@ AWS AI-DLCのうち、必要な質問による仕様の明確化、人間によ�
 
 ## コミット前処理
 
-* コミット前に `scripts/Normalize-ChangedTextFiles.ps1 -IncludeUntracked` を実行し、変更中のテキストファイルの改行コードとBOMを機械的に正規化する。
+* コミット前に、今回編集したファイルだけを `./scripts/Normalize-ChangedTextFiles.ps1 -Path @('README.md', 'docs/ai-instructions/common.md')` のようにリポジトリからの相対パスで指定して正規化する。`-Check` を併用すると書き込まずに確認できる。
 * 正規化後に差分を再確認する。
 * バイナリファイルや動画など、正規化対象外のファイルはサイズと目的を確認してからコミット対象に含める。
