@@ -112,6 +112,31 @@ public sealed class コード生成アクセスのテスト
         tested["SalesData"].Should().NotBeNull();
     }
 
+    [Theory]
+    [InlineData(WithoutTablesExcelFilePath)]
+    [InlineData(@"TestData\コード生成\列不足.xlsx")]
+    public void 生成されたBook型はテーブルや列が不足するファイルも構造照合を省いて開けます(string excelFilePath)
+    {
+        var usage = CompileOpenWithoutTemplateValidation();
+
+        using var tested = usage.InvokeStaticMethod<Workbook>("OpenPath", excelFilePath);
+
+        tested.Sheets.Keys.Should().Equal("SalesData", "ProductMaster");
+    }
+
+    [Theory]
+    [InlineData(WithoutTablesExcelFilePath)]
+    [InlineData(@"TestData\コード生成\列不足.xlsx")]
+    public void 生成されたBook型はテーブルや列が不足するStreamも構造照合を省いて開けます(string excelFilePath)
+    {
+        var usage = CompileOpenWithoutTemplateValidation();
+        using var stream = new MemoryStream(File.ReadAllBytes(excelFilePath));
+
+        using var tested = usage.InvokeStaticMethod<Workbook>("OpenStream", stream);
+
+        tested.Sheets.Keys.Should().Equal("SalesData", "ProductMaster");
+    }
+
     [Fact]
     public void 生成されたBook型は必要なシートがないファイルをOpenすると失敗します()
     {
@@ -715,6 +740,30 @@ public sealed class コード生成アクセスのテスト
         tested.Range.Should().NotBeNull();
         tested.Cells.Should().NotBeNull();
     }
+
+    /// <summary>
+    /// 型付きの戻り値と名前付き引数を実際の利用コードとしてコンパイルします。
+    /// </summary>
+    static Type CompileOpenWithoutTemplateValidation() =>
+        GeneratedSourceCompiler.Compile(
+            [
+                .. GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath),
+                """
+                using System.IO;
+
+                namespace Generated;
+
+                public static class Usage
+                {
+                    public static BasicStructureBook OpenPath(string filePath) =>
+                        BasicStructureBook.Open(filePath, validateTemplate: false);
+
+                    public static BasicStructureBook OpenStream(Stream stream) =>
+                        BasicStructureBook.Open(stream, validateTemplate: false);
+                }
+                """
+            ])
+            .GeneratedType("Usage");
 
     /// <summary>
     /// Openの検証とは別に、各ケースの設定で生成したソースをその場でコンパイルします。

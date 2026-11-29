@@ -258,6 +258,11 @@ MSBuild連携では、対象Excelファイルをプロジェクト内の相対�
 そのBookの `Save()` は実行先のコピーへ保存し、プロジェクト内の生成元ファイルは変更しません。
 生成Book型を別プロジェクトから使う場合は、利用側アプリの実行先に同じ相対パスでExcelファイルを配置するか、`Open(path)` で明示的に開いてください。
 
+生成Bookの `Open(path)` と `Open(stream)` は、既定で生成元との構造を照合します。
+`Open(path, validateTemplate: false)` または `Open(stream, validateTemplate: false)` を使うと、生成元との構造照合を省略します。`true` を指定した場合も既定と同じく、生成元のシート、テーブルの名前と所属シート、列名、ブックとシートの定義名を照合します。
+必要な要素がない場合、テーブルの所属シートが異なる場合、または単一セルの定義名が複数セルを参照している場合は `InvalidDataException` が発生します。
+照合を省いて開いた場合も、`Read()` や `Replace(data)` で使うテーブルや列は、それぞれの操作のマッピング規則に従います。
+
 ```csharp
 using Generated;
 

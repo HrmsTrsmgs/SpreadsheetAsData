@@ -249,6 +249,7 @@ MSBuild連携も同じ生成処理と診断処理を使用します。
 
 MSBuild連携では、生成Book型の引数なしコンストラクターは `AppContext.BaseDirectory` からプロジェクト相対パスのExcelファイルを開きます。
 生成Book型を別プロジェクトから使う場合は、利用側アプリの実行先に同じ相対パスでExcelファイルを配置するか、`Open(path)` で明示的に開いてください。
+生成Bookの `Open(path)` / `Open(stream)` は既定で生成元との構造を照合します。照合を省く場合は `validateTemplate: false` を指定してください。
 生成前に検出できる名前衝突や無効名は `WorkbookWrapperGenerator.GenerateDiagnostics` で確認できます。
 詳しい規則は [型付き読み書き](docs/typed-reading.md) を参照してください。
 
