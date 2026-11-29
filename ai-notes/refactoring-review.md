@@ -4,7 +4,7 @@
 
 ## 2026-11-25の全体リファクタリング
 
-C#本体・コード生成・テスト・MSBuildと開発スクリプト・旧Ruby版を対象とした。差分の基準はF8修正 `15eb057`。検証結果と停止位置は[開発再開メモ](development-status.md)を参照する。
+C#本体・コード生成・テスト・MSBuildと開発スクリプト・旧Ruby版を対象とした。差分の基準はF8修正 `15eb057`。検証結果は `55fb88f` の当時の開発再開メモ、取り込みは [PR #12](https://github.com/HrmsTrsmgs/SpreadsheetAsData/pull/12) を参照する。
 
 | 対象 | 共通化した判断・残した境界 |
 | --- | --- |
@@ -20,7 +20,7 @@ C#本体・コード生成・テスト・MSBuildと開発スクリプト・旧Ru
 
 ## 2026-10-23の精査
 
-対象はHEAD `3db7f51` と作業ツリー。既存のAI-DLC関連文書の未コミット変更を保持し、製品コード、既存テスト、共有Excelデータは変更していない。以下は改善候補の記録であり、仕様変更や修正方針の承認ではない。
+調査の基準は `3db7f51`。以下は改善候補の記録であり、仕様変更や修正方針の承認ではない。
 
 ### 確認範囲と限界
 
@@ -167,7 +167,6 @@ P1はデータ・ファイルを損なう可能性があり先に扱いたいも
 | R4 | `型付きTableのテスト.cs:431,445` の「Replaceで列不足/重複に失敗」は、前段のReadTableで既に拒否され、Replaceへ到達しない。型付きTableの構造検証テストも別にある。 | テスト名と実際の検証段階を合わせ、構造検証の同じ意味のテストを集約する。書込専用のgetter・値変換の検査とは混同しない。失敗箇所を分離して確認してから整理する。 |
 | R5 | コンパイル補助は生成コードの警告を既定で成功扱いにする。F6/F9は全既存テスト成功でも残った。 | 全テストを厳格化して意図を変えるのでなく、利用側の設定を代表するコンパイル契約を追加する。文字列テスト、構造テスト、実利用テストの責務も分ける。 |
 | R6 | 全体のformat検証に既存の提案62件がある。内訳はCA2263 29、CHARSET 12、CA1861/IDE1006/IMPORTS各4、CA1822 3、IDE0305 2、CA2208/IDE0037/IDE0230/IDE0290各1。 | 文字コード・usingなどの機械的整理と、意図のあるテスト名/インスタンスメンバーへの抑制を分ける。テスト用メンバーをstatic化して意味を変えない。62件を62個の不具合とは扱わない。 |
-| R7 | 以前の精査記録が修正済みの問題を未解決に見せていた。再開メモにも前回作業の状況が残っていた。 | 今回の日付・根拠・完了状況を本書と再開メモへ記録する。CIの導入延期や将来機能を、今回の欠陥として再提案しない。 |
 
 無駄な一時変数は、名前をなくすこと自体を目的にしない。複数回参照する値、評価を一回に固定する値、dynamic境界を明示する値は維持し、文字列化→再解析や繰り返す解釈の削減を優先する。
 
@@ -194,15 +193,6 @@ NuGetのC#製品と優先順位を混ぜない。共有データを壊さず、R
 
 ログは `artifacts/review-20261023/` の `probe-results.txt`、TRX、`format-report.json`、`ruby-results.json` を参照する。これらはローカル調査用で、公開・コミット対象にはしない。
 
-### 進める場合の順序案
-
-1. F1/F2のデータ・ファイル保護、F3/F4の例外後の状態を個別のRedから扱う。
-2. F5/F6/F8-F12/F14のマッピング・生成コード品質・状態の整合性を扱う。F13はpack時の再現から確認する。
-3. F7とD1-D3は対応範囲・期待値を確認してからテストまたは説明へ落とす。
-4. R1-R6は関係する修正のRefactor、または独立した小さな整理として行う。Rubyは別作業単位にする。
-
-実装修正、Skipテスト化、コミットはまだ依頼されていないため行っていない。
-
 ### 前回の指摘の状態
 
 | 2026-09-27の項目 | 2026-10-23時点 |
@@ -218,7 +208,7 @@ NuGetのC#製品と優先順位を混ぜない。共有データを壊さず、R
 
 以下は当時の記録。現在の未解決一覧は上記を参照する。
 
-2026-09-27。公開API、値の変換規則、保存仕様、生成ソースの期待値は変更しない。
+公開API、値の変換規則、保存仕様、生成ソースの期待値は変更していない。変更ファイルは `f93fe33` の差分を参照する。
 
 ### 当時の確認範囲
 
@@ -243,9 +233,7 @@ NuGetのC#製品と優先順位を混ぜない。共有データを壊さず、R
 - MSBuildタスクは、入力設定、更新判定、診断、生成、出力という順序を維持する。生成前に出力ディレクトリを作るなどの副作用変更は行わない。
 - 一時Excelファイルのテスト補助は、入力パスの基準とファイル共有の契約が異なる。共通化のためだけにテストプロジェクト間の依存を増やさない。
 
-### 当時別のRedから扱うとした確認事項
-
-以下は今回のリファクタリングへ修正を混ぜない。仕様を確認してから、理由付きSkipテストとして具体化する候補。
+### 当時の追加調査
 
 #### 1. 公開スクリプトの出力先保護
 
@@ -259,7 +247,6 @@ NuGetのC#製品と優先順位を混ぜない。共有データを壊さず、R
 - 対象: `scripts/Normalize-ChangedTextFiles.ps1`。
 - コードと実行で確認した事実: `UTF8Encoding(true).GetBytes("x")` は `120` のみを返し、BOMを自動付加しない。現在のツールは `GetPreamble()` を使わず、読み込んだBOM文字も除いていない。そのためBOMなしC#への付加、BOM付き非C#からの除去を行えない。
 - テスト案: BOMなしC#にはBOMを付加する。BOM付きMarkdownからはBOMを除く。正規化を繰り返してもバイト列は変わらない。
-- 今回の対応: 変更したC#のエンコードは `dotnet format whitespace` とバイト列の検査で確認する。ツールの挙動変更は別件とする。
 
 #### 3. テスト用PowerShell起動時の出力回収
 
@@ -282,23 +269,3 @@ NuGetのC#製品と優先順位を混ぜない。共有データを壊さず、R
 - 最初の生成系テストは、実行制限によって子プロセスがユーザーの `NuGet.Config` を読めず、12件失敗した。必要なアクセス権でMSBuild連携25件の成功を確認した。
 - 解析器付きビルドは警告・エラーなし。SARIFの既存提案には、型比較のジェネリック版、テスト用メンバーのstatic化、定数配列などがある。テストの意図を変えるstatic化や全ファイルの機械的修正はしていない。
 - ソリューション全体の `dotnet format --verify-no-changes --severity info` は、未変更ファイルのBOM、using順序、コレクション式なども指摘する。変更箇所の検証と、既存の指摘がすべて解消されたことを混同しない。
-
-### 当時の変更ファイル
-
-| 区分 | ファイル |
-| --- | --- |
-| ランタイム | `CSharp/SpreadsheetAsData/CellRangeReference.cs` |
-| ランタイム | `CSharp/SpreadsheetAsData/CellRangeCollection.cs` |
-| ランタイム | `CSharp/SpreadsheetAsData/WorkbookCellRangeCollection.cs` |
-| ランタイム | `CSharp/SpreadsheetAsData/WorksheetCollection.cs` |
-| ランタイム | `CSharp/SpreadsheetAsData/TableColumnCollection.cs` |
-| ランタイム | `CSharp/SpreadsheetAsData/Workbook.cs` |
-| ランタイム | `CSharp/SpreadsheetAsData/Table.Generic.cs` |
-| ランタイム | `CSharp/SpreadsheetAsData/TableValueConversion.cs`（抽出） |
-| 保存 | `CSharp/SpreadsheetAsData/DocumentSession.cs` |
-| コード生成 | `CSharp/SpreadsheetAsData.CodeGeneration/WorkbookWrapperComponents.cs` |
-| コード生成 | `CSharp/SpreadsheetAsData.CodeGeneration/GeneratedTypeNames.cs`（抽出） |
-| テスト | `CSharp/SpreadsheetAsData.CodeGenerationのテスト/WorkbookWrapperComponentsのテスト.cs` |
-| テスト補助 | `CSharp/SpreadsheetAsData.CodeGenerationのテスト/テスト補助/GeneratedCodeInspection.cs` |
-| テスト補助 | `CSharp/SpreadsheetAsData.CodeGenerationのテスト/テスト補助/MSBuild連携テストプロジェクト.cs` |
-| 精査記録 | `docs/refactoring-review.md` |
