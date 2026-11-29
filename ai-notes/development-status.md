@@ -1,14 +1,14 @@
 # 開発再開メモ
 
-更新: 2026-11-28。現在の作業だけを上書き更新し、過去の経過はGit履歴を参照する。
+更新: 2026-11-29。現在の作業だけを上書き更新し、過去の経過はGit履歴を参照する。
 
 ## 現在の作業
 
-* 目的: `NameMappings` の生成名の先頭にある書式文字を診断する。[非公開GitHub Project](https://github.com/users/HrmsTrsmgs/projects/1)の「SpreadsheetAsData: C# 生成名の先頭で書式文字を拒否する」。
-* 基準: PR #19取り込み後の `origin/master`（`9f570a6`）。元の作業ツリーの `codex/reject-leading-format` で検証完了。
-* 変更: 先頭の `U+200C` の既存Skipを解除。書式文字を既存の後続専用グループに移し、途中の文字の許容は維持した。
+* 目的: C# 15 の `union` で失敗する DocFX のAPIドキュメント生成を復旧する。[非公開GitHub Project](https://github.com/users/HrmsTrsmgs/projects/1)の「SpreadsheetAsData: DocFXのC# 15対応を復旧する」。
+* 基準: `origin/main` の `ed2fb74`。元の作業ツリーの `codex/update-docfx` でローカルツールを2.78.5から2.81.0へ更新した。ライブラリと配布パッケージの依存は変更していない。
 
 ## 検証と次回
 
-* .NET SDK 11.0.100、MTP。コード生成診断クラスのRedは201件成功、対象の1件が診断なしで失敗。Greenは202件成功。全C#テストは858件成功、失敗・Skipなし。アナライザー付き非増分ビルドは警告・エラーなし。`dotnet format` は既存の `CellRange.cs` の `CA2208` のみ。`git diff --check` は成功。Rubyは未変更のため未実行。
-* 次の着手点: `main` 宛てPRを確認し、マージの指示後に取り込む。
+* 旧版は `union` を解析できず終了コード1。SDK 11.0.100のライブラリビルドは成功。更新後は `./scripts/serve-csharp-api-docs.ps1 -BuildOnly` と `./scripts/build-github-pages.ps1 -OutputPath <新規のローカル出力先>` が警告・エラー0件で成功。`TypedValue` の新規YAML、HTML、相互参照と、Pages用の出力への収録を確認。DocFXは型ページの宣言を `struct` と表示する。
+* 生成物と旧出力の退避はGit管理外。製品コードに変更がないためユニットテストは未実行。GitHub Pagesへの公開は未実施。
+* 取り込み: `main` 宛てのPRで取り込む。完了の状態とPRへの参照はGitHub Projectに記録する。取り込み後の着手項目は未選定。
