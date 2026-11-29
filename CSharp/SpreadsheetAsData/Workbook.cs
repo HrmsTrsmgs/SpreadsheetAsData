@@ -236,6 +236,8 @@ public class Workbook : IDisposable
     /// 読み取りと同じ名前対応を使用します。例えば属性のないCellNameは、cell_nameという定義名へ書き込みます。
     /// getterを持たない書き込み専用プロパティは無視します。
     /// シートローカル定義名を明示する場合は、属性のWorksheetNameも指定してください。
+    /// 書き込みを始める前に、対象の定義名・テーブルとテーブル列の対応を検証します。
+    /// 対応する定義名、テーブル、テーブル列がない場合は、ブックへ書き込まず例外を投げます。
     /// </remarks>
     public void Replace<T>(T data) =>
         dataMapper.Replace(data);

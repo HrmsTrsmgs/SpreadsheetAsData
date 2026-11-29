@@ -38,13 +38,28 @@ sealed class WorkbookDataMapper(Workbook book)
 
     internal void Replace<T>(T data)
     {
-        foreach (var (property, target) in
+        var replacements = (
             from property in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
             where property.CanRead
-            select (property, Target: ResolveTarget(property)))
+            select (property, Target: ResolveReplacementTarget(property))
+        ).ToArray();
+
+        foreach (var (property, target) in replacements)
         {
             ReplacePropertyValue(property, target, data);
         }
+    }
+
+    /// <summary>
+    /// 書き込み先を解決し、テーブルは列対応を検証済みの型付きテーブルにします。
+    /// </summary>
+    PropertyTarget ResolveReplacementTarget(PropertyInfo property)
+    {
+        var target = ResolveTarget(property);
+        // Enumerate<T>は型付きテーブルのインスタンスを返します。
+        return target is Table table
+            ? (Table)CreateTypedTable(table, TableRowType(property))!
+            : target;
     }
 
     static void ReplacePropertyValue<T>(PropertyInfo property, PropertyTarget target, T data)
@@ -117,15 +132,13 @@ sealed class WorkbookDataMapper(Workbook book)
     /// <summary>
     /// 実行時に決まる行データ型に対応した置換処理を呼び出します。
     /// </summary>
-    static void ReplaceTableRows(Table table, Type rowType, object? rows) =>
+    static void ReplaceTableRows(Table typedTable, Type rowType, object? rows) =>
         (
             from method in typeof(Table<>).MakeGenericType(rowType).GetMethods()
             where method.Name == nameof(Table<>.Replace)
             select method
         ).Single()
-        .Invoke(
-            CreateTypedTable(table, rowType),
-            [rows]);
+        .Invoke(typedTable, [rows]);
 
     CellRange DefinedNameRange(PropertyInfo property, SpreadsheetNameAttribute? attribute)
     {

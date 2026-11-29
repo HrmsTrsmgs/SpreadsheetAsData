@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
 using FluentAssertions;
 using Marimo.SpreadsheetAsData;
 using Marimo.SpreadsheetAsData.Test.テスト補助;
@@ -1170,6 +1171,55 @@ public class Workbookのテスト : IDisposable
             .Should().Equal(4d, 5d, 6d);
     }
 
+    [Fact]
+    public void Replaceはテーブル欠落時にどの書き込み先も変更しません()
+    {
+        using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
+        IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
+
+        var failure = Record.Exception(() => tested.Replace(
+            new { 型付き行マッピング = rows, 存在しないテーブル = rows }));
+
+        tested.Tables["型付き行マッピング"].Rows
+            .Select(it => it["数値2"].Value)
+            .Should().Equal(1d, 2d, 3d);
+        failure.Should().NotBeNull();
+    }
+
+    [Fact]
+    public void Replaceは列欠落時にどの書き込み先も変更しません()
+    {
+        using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
+        IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
+        IEnumerable<MissingColumnRow> otherRows = [new() { 存在しない列 = 5 }];
+
+        var failure = Record.Exception(() => tested.Replace(
+            new { 型付き行マッピング = rows, 別テーブル列検証 = otherRows }));
+
+        tested.Tables["型付き行マッピング"].Rows
+            .Select(it => it["数値2"].Value)
+            .Should().Equal(1d, 2d, 3d);
+        var mappingFailure = failure.Should().BeOfType<TargetInvocationException>().Which
+            .InnerException.Should().BeOfType<TableMappingException>().Which;
+        mappingFailure.TableName.Should().Be("別テーブル列検証");
+        mappingFailure.ColumnName.Should().Be("存在しない列");
+    }
+
+    [Fact]
+    public void Replaceは定義名欠落時にどの書き込み先も変更しません()
+    {
+        using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
+        IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
+
+        var failure = Record.Exception(() => tested.Replace(
+            new { 型付き行マッピング = rows, 存在しない定義名 = "新しい値" }));
+
+        tested.Tables["型付き行マッピング"].Rows
+            .Select(it => it["数値2"].Value)
+            .Should().Equal(1d, 2d, 3d);
+        failure.Should().NotBeNull();
+    }
+
     [Fact(Skip = "Replace欠落診断 01: テーブルを属性で指定した場合の診断が未実装。Excel上のテーブル名を例外で示せるようになったら解除。")]
     public void Replaceは欠落したテーブルを属性で指定したExcel名で報告します()
     {
@@ -1212,6 +1262,27 @@ public class Workbookのテスト : IDisposable
         var replace = () => tested.Replace(new MissingNameScopeData { MissingValue = "更新" });
 
         replace.Should().Throw<Exception>().WithMessage("*MissingSheet*");
+    }
+
+    [Fact(Skip = "Replace欠落診断 06: 自動名前対応で欠落したテーブルの診断は保留。対応先の名前が例外に含まれるようにする段階で解除。")]
+    public void Replaceは自動名前対応で欠落したテーブルの名前を報告します()
+    {
+        using var tested = Workbook.Open(@"TestData\テーブル.xlsx");
+        IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
+
+        var replace = () => tested.Replace(new { 存在しないテーブル = rows });
+
+        replace.Should().Throw<Exception>().WithMessage("*存在しないテーブル*");
+    }
+
+    [Fact(Skip = "Replace欠落診断 07: 自動名前対応で欠落した定義名の診断は保留。対応先の名前が例外に含まれるようにする段階で解除。")]
+    public void Replaceは自動名前対応で欠落した定義名を報告します()
+    {
+        using var tested = Workbook.Open(@"TestData\テーブル.xlsx");
+
+        var replace = () => tested.Replace(new { 存在しない定義名 = "新しい値" });
+
+        replace.Should().Throw<Exception>().WithMessage("*存在しない定義名*");
     }
 
     [Fact(Skip = "Replace欠落許容 01: 書き込み先の欠落を許す指定が未実装。テーブル単位のスキップを指定できるようになったら解除。")]
@@ -1640,6 +1711,11 @@ public class Workbookのテスト : IDisposable
     {
         public int 数値2 { get; set; }
 
+        public int 存在しない列 { get; set; }
+    }
+
+    public sealed class MissingColumnRow
+    {
         public int 存在しない列 { get; set; }
     }
 
