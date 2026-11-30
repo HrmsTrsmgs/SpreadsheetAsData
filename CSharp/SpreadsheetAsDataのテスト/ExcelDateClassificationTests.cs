@@ -1,4 +1,5 @@
-﻿using FluentAssertions;
+﻿using DocumentFormat.OpenXml.Spreadsheet;
+using FluentAssertions;
 using Xunit;
 
 namespace Marimo.SpreadsheetAsData.Test;
@@ -137,12 +138,16 @@ public sealed class ExcelDateClassificationTests
         ExcelDateClassification.IsDateOrTimeFormat("yyyy年mm月dd日(0)").Should().BeFalse();
     }
 
-    [Theory]
-    [InlineData(DateFormat)]
-    [InlineData("0;yyyy")]
-    public void 範囲内の数値に日時書式があれば日付シリアル値です(string formatCode)
+    [Fact]
+    public void IsDateSerialValueはセル型が数値で範囲内の値に日時書式があればtrueを返します()
     {
-        ExcelDateClassification.IsDateSerialValue(46356.4375, formatCode, date1904: false).Should().BeTrue();
+        ExcelDateClassification.IsDateSerialValue("46356.4375", CellValues.Number, DateFormat, date1904: false).Should().BeTrue();
+    }
+
+    [Fact]
+    public void IsDateSerialValueはセル型を省略しても範囲内の数値に日時書式があればtrueを返します()
+    {
+        ExcelDateClassification.IsDateSerialValue("46356.4375", null, "0;yyyy", date1904: false).Should().BeTrue();
     }
 
     [Theory]
@@ -150,87 +155,90 @@ public sealed class ExcelDateClassificationTests
     [InlineData("[$-F800]0")]
     [InlineData(null)]
     [InlineData("")]
-    public void 数値が範囲内でも日時を表す書式コードがなければ日付シリアル値になりません(string? formatCode)
+    public void IsDateSerialValueは範囲内の数値でも日時書式がなければfalseを返します(string? formatCode)
     {
-        ExcelDateClassification.IsDateSerialValue(46356.4375, formatCode, date1904: false).Should().BeFalse();
+        ExcelDateClassification.IsDateSerialValue("46356.4375", CellValues.Number, formatCode, date1904: false).Should().BeFalse();
     }
 
     [Theory]
-    [InlineData("46356.4375", Skip = "Excel日時セル判定 07: 数値に見える文字列を判定するときに解除")]
+    [InlineData("46356.4375")]
     [InlineData("", Skip = "Excel日時セル判定 08: 空文字列を判定するときに解除")]
-    public void 日時書式があっても数値に見える文字列は日付シリアル値になりません(string text)
+    public void IsDateSerialValueは日時書式があってもセル型が文字列ならfalseを返します(string valueString)
     {
-        ExcelDateClassification.IsDateSerialValue(text, DateFormat, date1904: false).Should().BeFalse();
+        ExcelDateClassification.IsDateSerialValue(valueString, CellValues.String, DateFormat, date1904: false).Should().BeFalse();
     }
 
     [Theory]
-    [InlineData(false, Skip = "Excel日時セル判定 09: 偽の真偽値を判定するときに解除")]
-    [InlineData(true, Skip = "Excel日時セル判定 10: 真の真偽値を判定するときに解除")]
-    public void 日時書式があっても真偽値は日付シリアル値になりません(bool value)
+    [InlineData("0", Skip = "Excel日時セル判定 09: 偽の真偽値を判定するときに解除")]
+    [InlineData("1", Skip = "Excel日時セル判定 10: 真の真偽値を判定するときに解除")]
+    public void IsDateSerialValueは日時書式があってもセル型が真偽値ならfalseを返します(string valueString)
     {
-        ExcelDateClassification.IsDateSerialValue(value, DateFormat, date1904: false).Should().BeFalse();
+        ExcelDateClassification.IsDateSerialValue(valueString, CellValues.Boolean, DateFormat, date1904: false).Should().BeFalse();
     }
 
     [Fact(Skip = "Excel日時セル判定 11: 空白セルを判定するときに解除")]
-    public void 日時書式があっても空白セルは日付シリアル値になりません()
+    public void IsDateSerialValueは日時書式があっても空白セルならfalseを返します()
     {
-        ExcelDateClassification.IsDateSerialValue(new BlankValue(), DateFormat, date1904: false).Should().BeFalse();
+        ExcelDateClassification.IsDateSerialValue(null, null, DateFormat, date1904: false).Should().BeFalse();
     }
 
     [Fact(Skip = "Excel日時セル判定 12: すでに日時型の値を判定するときに解除")]
-    public void すでに日時型を持つ値は数値のシリアル値として扱いません()
+    public void IsDateSerialValueはセル型が日時ならfalseを返します()
     {
-        ExcelDateClassification.IsDateSerialValue(new DateTime(2026, 11, 30, 10, 30, 0), DateFormat, date1904: false)
-            .Should().BeFalse();
+        ExcelDateClassification.IsDateSerialValue(
+            "2026-11-30T10:30:00",
+            CellValues.Date,
+            DateFormat,
+            date1904: false).Should().BeFalse();
     }
 
     [Theory]
-    [InlineData(double.NaN, Skip = "Excel日時セル判定 13: NaNを判定するときに解除")]
-    [InlineData(double.PositiveInfinity, Skip = "Excel日時セル判定 14: 正の無限大を判定するときに解除")]
-    [InlineData(double.NegativeInfinity, Skip = "Excel日時セル判定 15: 負の無限大を判定するときに解除")]
-    public void 有限でない数は日付シリアル値になりません(double value)
+    [InlineData("NaN", Skip = "Excel日時セル判定 13: NaNを判定するときに解除")]
+    [InlineData("Infinity", Skip = "Excel日時セル判定 14: 正の無限大を判定するときに解除")]
+    [InlineData("-Infinity", Skip = "Excel日時セル判定 15: 負の無限大を判定するときに解除")]
+    public void IsDateSerialValueは有限でない数ならfalseを返します(string valueString)
     {
-        ExcelDateClassification.IsDateSerialValue(value, DateFormat, date1904: false).Should().BeFalse();
+        ExcelDateClassification.IsDateSerialValue(valueString, CellValues.Number, DateFormat, date1904: false).Should().BeFalse();
     }
 
     [Theory]
-    [InlineData(0d, Skip = "Excel日時セル判定 16: 1900日付システムの下限を判定するときに解除")]
-    [InlineData(1e-8, Skip = "Excel日時セル判定 17: 1900日付システムの下限直後を判定するときに解除")]
-    [InlineData(59d, Skip = "Excel日時セル判定 18: シリアル値60の前日を判定するときに解除")]
-    [InlineData(60d, Skip = "Excel日時セル判定 19: Excel上の1900年2月29日を判定するときに解除")]
-    [InlineData(61d, Skip = "Excel日時セル判定 20: シリアル値60の翌日を判定するときに解除")]
-    [InlineData(2958465.99999999, Skip = "Excel日時セル判定 21: 1900日付システムの9999年12月31日の時刻を判定するときに解除")]
-    public void Excelの1900日付システムの日付範囲内の数値は日付シリアル値です(double serial)
+    [InlineData("0", Skip = "Excel日時セル判定 16: 1900日付システムの下限を判定するときに解除")]
+    [InlineData("1e-8", Skip = "Excel日時セル判定 17: 1900日付システムの下限直後を判定するときに解除")]
+    [InlineData("59", Skip = "Excel日時セル判定 18: シリアル値60の前日を判定するときに解除")]
+    [InlineData("60", Skip = "Excel日時セル判定 19: Excel上の1900年2月29日を判定するときに解除")]
+    [InlineData("61", Skip = "Excel日時セル判定 20: シリアル値60の翌日を判定するときに解除")]
+    [InlineData("2958465.99999999", Skip = "Excel日時セル判定 21: 1900日付システムの9999年12月31日の時刻を判定するときに解除")]
+    public void IsDateSerialValueは1900日付システムで日付範囲内の数値ならtrueを返します(string serial)
     {
-        ExcelDateClassification.IsDateSerialValue(serial, DateFormat, date1904: false).Should().BeTrue();
+        ExcelDateClassification.IsDateSerialValue(serial, CellValues.Number, DateFormat, date1904: false).Should().BeTrue();
     }
 
     [Theory]
-    [InlineData(-1e-8, Skip = "Excel日時セル判定 22: 1900日付システムの下限を下回る数値を判定するときに解除")]
-    [InlineData(2958465.9999999995, Skip = "Excel日時セル判定 23: 1900日付システムの上限に最も近い下側の値をExcelが日付型にしないことを判定するときに解除")]
-    [InlineData(2958466d, Skip = "Excel日時セル判定 24: 1900日付システムの最終日の翌日の開始を判定するときに解除")]
-    [InlineData(2958466.00000001, Skip = "Excel日時セル判定 25: 1900日付システムの上限直後を判定するときに解除")]
-    public void Excelの1900日付システムの日付範囲外の数値は日付シリアル値になりません(double serial)
+    [InlineData("-1e-8", Skip = "Excel日時セル判定 22: 1900日付システムの下限を下回る数値を判定するときに解除")]
+    [InlineData("2958465.9999999995", Skip = "Excel日時セル判定 23: 1900日付システムの上限に最も近い下側の値をExcelが日付型にしないことを判定するときに解除")]
+    [InlineData("2958466", Skip = "Excel日時セル判定 24: 1900日付システムの最終日の翌日の開始を判定するときに解除")]
+    [InlineData("2958466.00000001", Skip = "Excel日時セル判定 25: 1900日付システムの上限直後を判定するときに解除")]
+    public void IsDateSerialValueは1900日付システムで日付範囲外の数値ならfalseを返します(string serial)
     {
-        ExcelDateClassification.IsDateSerialValue(serial, DateFormat, date1904: false).Should().BeFalse();
+        ExcelDateClassification.IsDateSerialValue(serial, CellValues.Number, DateFormat, date1904: false).Should().BeFalse();
     }
 
     [Theory]
-    [InlineData(0d, Skip = "Excel日時セル判定 26: 1904日付システムの下限を判定するときに解除")]
-    [InlineData(1e-8, Skip = "Excel日時セル判定 27: 1904日付システムの下限直後を判定するときに解除")]
-    [InlineData(2957003.99999999, Skip = "Excel日時セル判定 28: 1904日付システムの9999年12月31日の時刻を判定するときに解除")]
-    public void Excelの1904日付システムの日付範囲内の数値は日付シリアル値です(double serial)
+    [InlineData("0", Skip = "Excel日時セル判定 26: 1904日付システムの下限を判定するときに解除")]
+    [InlineData("1e-8", Skip = "Excel日時セル判定 27: 1904日付システムの下限直後を判定するときに解除")]
+    [InlineData("2957003.99999999", Skip = "Excel日時セル判定 28: 1904日付システムの9999年12月31日の時刻を判定するときに解除")]
+    public void IsDateSerialValueは1904日付システムで日付範囲内の数値ならtrueを返します(string serial)
     {
-        ExcelDateClassification.IsDateSerialValue(serial, DateFormat, date1904: true).Should().BeTrue();
+        ExcelDateClassification.IsDateSerialValue(serial, CellValues.Number, DateFormat, date1904: true).Should().BeTrue();
     }
 
     [Theory]
-    [InlineData(-1e-8, Skip = "Excel日時セル判定 29: 1904日付システムの下限を下回る数値を判定するときに解除")]
-    [InlineData(2957003.9999999995, Skip = "Excel日時セル判定 30: 1904日付システムの上限に最も近い下側の値をExcelが日付型にしないことを判定するときに解除")]
-    [InlineData(2957004d, Skip = "Excel日時セル判定 31: 1904日付システムの最終日の翌日の開始を判定するときに解除")]
-    [InlineData(2957004.00000001, Skip = "Excel日時セル判定 32: 1904日付システムの上限直後を判定するときに解除")]
-    public void Excelの1904日付システムの日付範囲外の数値は日付シリアル値になりません(double serial)
+    [InlineData("-1e-8", Skip = "Excel日時セル判定 29: 1904日付システムの下限を下回る数値を判定するときに解除")]
+    [InlineData("2957003.9999999995", Skip = "Excel日時セル判定 30: 1904日付システムの上限に最も近い下側の値をExcelが日付型にしないことを判定するときに解除")]
+    [InlineData("2957004", Skip = "Excel日時セル判定 31: 1904日付システムの最終日の翌日の開始を判定するときに解除")]
+    [InlineData("2957004.00000001", Skip = "Excel日時セル判定 32: 1904日付システムの上限直後を判定するときに解除")]
+    public void IsDateSerialValueは1904日付システムで日付範囲外の数値ならfalseを返します(string serial)
     {
-        ExcelDateClassification.IsDateSerialValue(serial, DateFormat, date1904: true).Should().BeFalse();
+        ExcelDateClassification.IsDateSerialValue(serial, CellValues.Number, DateFormat, date1904: true).Should().BeFalse();
     }
 }

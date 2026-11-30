@@ -1,4 +1,6 @@
-﻿using System.Text.RegularExpressions;
+﻿using System.Globalization;
+using System.Text.RegularExpressions;
+using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace Marimo.SpreadsheetAsData;
 
@@ -77,8 +79,14 @@ static partial class ExcelDateClassification
     private static partial Regex FormatTokenPattern();
 
     /// <summary>
-    /// 型が分かったセル値と表示書式コードから、日付シリアル値かどうかを判定します。
+    /// セルの値要素と型属性、および表示書式コードから、日付シリアル値かどうかを判定します。
     /// </summary>
-    internal static bool IsDateSerialValue(TypedValue value, string? formatCode, bool date1904) =>
-        IsDateOrTimeFormat(formatCode);
+    internal static bool IsDateSerialValue(
+        string? valueString,
+        CellValues? cellType,
+        string? formatCode,
+        bool date1904) =>
+        (cellType is null || cellType == CellValues.Number)
+        && double.TryParse(valueString, CultureInfo.InvariantCulture, out _)
+        && IsDateOrTimeFormat(formatCode);
 }
