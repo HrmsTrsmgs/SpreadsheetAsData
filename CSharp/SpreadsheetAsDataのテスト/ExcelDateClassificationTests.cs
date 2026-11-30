@@ -149,7 +149,7 @@ public sealed class ExcelDateClassificationTests
     [InlineData("0.00")]
     [InlineData("[$-F800]0")]
     [InlineData(null)]
-    [InlineData("", Skip = "Excel日時セル判定 06: 空の書式コードを持つ数値を判定するときに解除")]
+    [InlineData("")]
     public void 数値が範囲内でも日時を表す書式コードがなければ日付シリアル値になりません(string? formatCode)
     {
         ExcelDateClassification.IsDateSerialValue(46356.4375, formatCode, date1904: false).Should().BeFalse();
