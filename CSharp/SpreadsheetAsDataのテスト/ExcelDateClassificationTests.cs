@@ -194,7 +194,7 @@ public sealed class ExcelDateClassificationTests
 
     [Theory]
     [InlineData("NaN")]
-    [InlineData("Infinity", Skip = "Excel日時セル判定 14: 正の無限大を判定するときに解除")]
+    [InlineData("Infinity")]
     [InlineData("-Infinity", Skip = "Excel日時セル判定 15: 負の無限大を判定するときに解除")]
     public void IsDateSerialValueは有限でない数ならfalseを返します(string valueString)
     {
