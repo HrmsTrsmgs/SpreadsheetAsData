@@ -208,6 +208,22 @@ public sealed class コード生成型付きTableのテスト : IDisposable
     }
 
     [Fact]
+    public void 生成されたBook型のReplaceは既定で定義名欠落時にどの書き込み先も変更しません()
+    {
+        var generatedAssembly = GeneratedCodeInspection.AssemblyFrom(
+            GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath));
+        var bookType = generatedAssembly.GeneratedType("BasicStructureBook");
+        using var tested = bookType.InvokeStaticMethod<Workbook>(
+            "Open", temporaryFiles.Copy(BasicStructureExcelFilePath));
+        IEnumerable<ReadTableComparison> rows = [new() { CustomerId = 1, Amount = 99.5, Description = "更新" }];
+
+        var replace = () => tested.Replace(new { SalesDetail = rows, 存在しない定義名 = "新しい値" });
+
+        replace.Should().Throw<Exception>();
+        tested.Tables["sales_detail"].Rows.Select(it => it["Amount"].Value).Should().Equal(10.5d, 20.5d);
+    }
+
+    [Fact]
     public void 生成されたBook型のReplaceはOpenで欠落を許すと存在しないテーブルを飛ばします()
     {
         var filePath = temporaryFiles.Copy(BasicStructureExcelFilePath);

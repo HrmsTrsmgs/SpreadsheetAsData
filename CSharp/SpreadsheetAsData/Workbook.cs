@@ -18,6 +18,7 @@ public class Workbook : IDisposable
     readonly WorkbookDataMapper dataMapper;
     readonly bool allowMissingTables;
     readonly bool allowMissingColumns;
+    readonly bool allowMissingDefinedNames;
 
     /// <summary>
     /// <see cref="Dispose(bool)"/> の多重実行を防ぐための状態です。
@@ -74,7 +75,8 @@ public class Workbook : IDisposable
         : this(
             DocumentSession.Open(filePath),
             allowMissingTables: allowMissingTargets,
-            allowMissingColumns: allowMissingTargets)
+            allowMissingColumns: allowMissingTargets,
+            allowMissingDefinedNames: false)
     {
     }
 
@@ -95,7 +97,8 @@ public class Workbook : IDisposable
         : this(
             DocumentSession.Open(stream),
             allowMissingTables: allowMissingTargets,
-            allowMissingColumns: allowMissingTargets)
+            allowMissingColumns: allowMissingTargets,
+            allowMissingDefinedNames: false)
     {
     }
 
@@ -105,14 +108,17 @@ public class Workbook : IDisposable
     /// <param name="session">ブックとして扱う Open XML ドキュメントのセッション。</param>
     /// <param name="allowMissingTables">置換時に対応するテーブルがないプロパティを無視する場合はtrue。</param>
     /// <param name="allowMissingColumns">置換時に対応する列がないプロパティを無視する場合はtrue。</param>
+    /// <param name="allowMissingDefinedNames">置換時に対応する定義名がないプロパティを無視する場合はtrue。</param>
     Workbook(
         DocumentSession session,
         bool allowMissingTables = true,
-        bool allowMissingColumns = true)
+        bool allowMissingColumns = true,
+        bool allowMissingDefinedNames = true)
     {
         documentSession = session;
         this.allowMissingTables = allowMissingTables;
         this.allowMissingColumns = allowMissingColumns;
+        this.allowMissingDefinedNames = allowMissingDefinedNames;
         Document = session.Document;
         Range = new(this);
         Cell = new(this);
@@ -272,12 +278,11 @@ public class Workbook : IDisposable
     /// getterを持たない書き込み専用プロパティは無視します。
     /// シートローカル定義名を明示する場合は、属性のWorksheetNameも指定してください。
     /// 書き込みを始める前に、対象の定義名・テーブルとテーブル列の対応を検証します。
-    /// <see cref="Open(string)"/>または<see cref="Open(Stream)"/>で開いたブックでは、対応するテーブルがないプロパティを書き込みません。
-    /// 対応する定義名がない場合は例外を投げます。テーブル列がないプロパティは無視します。
+    /// <see cref="Open(string)"/>または<see cref="Open(Stream)"/>で開いたブックでは、対応するテーブル、列、定義名がないプロパティを飛ばします。
     /// 生成Bookでは、<c>Open(..., allowMissingTargets: true)</c>を指定すると、対応するテーブルや列がないプロパティを書き込みません。
     /// </remarks>
     public void Replace<T>(T data) =>
-        dataMapper.Replace(data, allowMissingTables, allowMissingColumns);
+        dataMapper.Replace(data, allowMissingTables, allowMissingColumns, allowMissingDefinedNames);
 
     /// <summary>
     /// 指定した位置のワークシートを取得します。

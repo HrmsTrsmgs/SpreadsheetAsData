@@ -39,12 +39,13 @@ sealed class WorkbookDataMapper(Workbook book)
     internal void Replace<T>(
         T data,
         bool allowMissingTables,
-        bool allowMissingColumns)
+        bool allowMissingColumns,
+        bool allowMissingDefinedNames)
     {
         var replacements = (
             from property in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
             where property.CanRead
-            where !allowMissingTables || !IsMissingTable(property)
+            where !CanSkipMissingTarget(property, allowMissingTables, allowMissingDefinedNames)
             select (property, Target: ResolveReplacementTarget(property, allowMissingColumns))
         ).ToArray();
 
@@ -54,13 +55,13 @@ sealed class WorkbookDataMapper(Workbook book)
         }
     }
 
-    bool IsMissingTable(PropertyInfo property)
+    bool CanSkipMissingTarget(PropertyInfo property, bool allowMissingTables, bool allowMissingDefinedNames)
     {
         var isTableRows = property.PropertyType.IsGenericType
             && property.PropertyType.GetGenericTypeDefinition() == typeof(IEnumerable<>)
             && property.PropertyType.GenericTypeArguments.Single() is { IsClass: true } rowType
             && rowType != typeof(string);
-        if (!isTableRows)
+        if (!(isTableRows ? allowMissingTables : allowMissingDefinedNames))
         {
             return false;
         }
