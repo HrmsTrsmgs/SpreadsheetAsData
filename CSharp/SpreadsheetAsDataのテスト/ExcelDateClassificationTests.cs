@@ -139,7 +139,7 @@ public sealed class ExcelDateClassificationTests
 
     [Theory]
     [InlineData(DateFormat)]
-    [InlineData("0;yyyy", Skip = "Excel日時セル判定 02: 数値表示だが別のセクションに日付記号がある数値を判定するときに解除")]
+    [InlineData("0;yyyy")]
     public void 範囲内の数値に日時書式があれば日付シリアル値です(string formatCode)
     {
         ExcelDateClassification.IsDateSerialValue(46356.4375, formatCode, date1904: false).Should().BeTrue();
