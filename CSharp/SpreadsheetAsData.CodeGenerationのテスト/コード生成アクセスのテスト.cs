@@ -141,8 +141,7 @@ public sealed class コード生成アクセスのテスト
     }
 
     [Theory]
-    [InlineData(BasicStructureExcelFilePath, "BasicStructureBook", WithoutTablesExcelFilePath,
-        Skip = "Read欠落 01: Openで欠落を許しても、Readに必要なテーブルの不在を拒否することを確認する段階で解除。")]
+    [InlineData(BasicStructureExcelFilePath, "BasicStructureBook", WithoutTablesExcelFilePath)]
     [InlineData(BasicStructureExcelFilePath, "BasicStructureBook", @"TestData\コード生成\列不足.xlsx",
         Skip = "Read欠落 02: Openで欠落を許しても、Readに必要な列の不在を拒否することを確認する段階で解除。")]
     [InlineData(DefinedNamesExcelFilePath, "定義名Book", IntegratedExcelFilePath,
