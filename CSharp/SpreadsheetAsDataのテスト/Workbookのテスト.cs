@@ -1269,18 +1269,6 @@ public class Workbookのテスト : IDisposable
         replace.Should().Throw<Exception>().WithMessage("*存在しない定義名*");
     }
 
-    [Fact(Skip = "Replace欠落許容 02: 書き込み先の欠落を許す指定が未実装。存在する列だけに書き込めるようになったら解除。")]
-    public void Replaceは欠落を許したとき存在する列に書き込みます()
-    {
-        using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
-        IEnumerable<PartiallyMappedRow> rows = [new() { 数値2 = 4, 存在しない列 = 5 }];
-
-        ReplaceAllowingMissingTargets(tested, new { 型付き行マッピング = rows });
-
-        tested.Tables["型付き行マッピング"].Rows.Select(it => it["数値2"].Value)
-            .Should().Equal(4d, 2d, 3d);
-    }
-
     [Fact(Skip = "Replace欠落許容 03: 書き込み先の欠落を許す指定が未実装。欠落したブック定義名を飛ばせるようになったら解除。")]
     public void Replaceは欠落を許したとき存在しないブック定義名を飛ばします()
     {
