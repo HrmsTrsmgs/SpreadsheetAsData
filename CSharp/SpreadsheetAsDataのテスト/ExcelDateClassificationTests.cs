@@ -148,7 +148,7 @@ public sealed class ExcelDateClassificationTests
     [Theory]
     [InlineData("0.00")]
     [InlineData("[$-F800]0")]
-    [InlineData(null, Skip = "Excel日時セル判定 05: 書式コードがない数値を判定するときに解除")]
+    [InlineData(null)]
     [InlineData("", Skip = "Excel日時セル判定 06: 空の書式コードを持つ数値を判定するときに解除")]
     public void 数値が範囲内でも日時を表す書式コードがなければ日付シリアル値になりません(string? formatCode)
     {
