@@ -1218,6 +1218,40 @@ public class Workbookのテスト : IDisposable
             .Should().Equal(1d, 2d, 3d);
     }
 
+    [Fact(Skip = "Workbook既定の欠落許容 01: テーブルの欠落を既定で許し、存在するテーブルを更新できるようになったら解除。")]
+    public void Replaceは既定で欠落したテーブルを飛ばします()
+    {
+        using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
+        IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
+
+        tested.Replace(new { 型付き行マッピング = rows, 存在しないテーブル = rows });
+
+        tested.Tables["型付き行マッピング"].Rows.Select(it => it["数値2"].Value)
+            .Should().Equal(4d, 2d, 3d);
+    }
+
+    [Fact(Skip = "Workbook既定の欠落許容 02: 列の欠落を既定で許し、同じテーブルの存在する列を更新できるようになったら解除。")]
+    public void Replaceは既定で欠落した列を飛ばします()
+    {
+        using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
+        IEnumerable<PartiallyMappedRow> rows = [new() { 数値2 = 4, 存在しない列 = 5 }];
+
+        tested.Replace(new { 型付き行マッピング = rows });
+
+        tested.Tables["型付き行マッピング"].Rows.Select(it => it["数値2"].Value)
+            .Should().Equal(4d, 2d, 3d);
+    }
+
+    [Fact(Skip = "Workbook既定の欠落許容 03: 定義名の欠落を既定で許し、存在する定義名を更新できるようになったら解除。")]
+    public void Replaceは既定で欠落した定義名を飛ばします()
+    {
+        using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
+
+        tested.Replace(new { CustomerName = "佐藤花子", 存在しない定義名 = "書き込み先なし" });
+
+        (tested.Cell["CustomerName"].Value as object).Should().Be("佐藤花子");
+    }
+
     [Fact(Skip = "Replace欠落診断 01: テーブルを属性で指定した場合の診断が未実装。Excel上のテーブル名を例外で示せるようになったら解除。")]
     public void Replaceは欠落したテーブルを属性で指定したExcel名で報告します()
     {
