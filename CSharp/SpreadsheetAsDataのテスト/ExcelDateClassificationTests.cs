@@ -176,7 +176,7 @@ public sealed class ExcelDateClassificationTests
         ExcelDateClassification.IsDateSerialValue(valueString, CellValues.Boolean, DateFormat, date1904: false).Should().BeFalse();
     }
 
-    [Fact(Skip = "Excel日時セル判定 11: 空白セルを判定するときに解除")]
+    [Fact]
     public void IsDateSerialValueは日時書式があっても空白セルならfalseを返します()
     {
         ExcelDateClassification.IsDateSerialValue(null, null, DateFormat, date1904: false).Should().BeFalse();
