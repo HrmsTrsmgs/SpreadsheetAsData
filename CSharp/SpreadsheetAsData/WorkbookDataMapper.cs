@@ -36,11 +36,12 @@ sealed class WorkbookDataMapper(Workbook book)
     static object? ReadCellValue(TypedValue value, Type propertyType) =>
         value is BlankValue && propertyType == typeof(string) ? "" : value.Value;
 
-    internal void Replace<T>(T data)
+    internal void Replace<T>(T data, bool allowMissingTables)
     {
         var replacements = (
             from property in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
             where property.CanRead
+            where !allowMissingTables || !IsMissingTable(property)
             select (property, Target: ResolveReplacementTarget(property))
         ).ToArray();
 
@@ -48,6 +49,16 @@ sealed class WorkbookDataMapper(Workbook book)
         {
             ReplacePropertyValue(property, target, data);
         }
+    }
+
+    bool IsMissingTable(PropertyInfo property)
+    {
+        var isTableRows = property.PropertyType.IsGenericType
+            && property.PropertyType.GetGenericTypeDefinition() == typeof(IEnumerable<>)
+            && property.PropertyType.GenericTypeArguments.Single() is { IsClass: true } rowType
+            && rowType != typeof(string);
+        return isTableRows
+            && FindTable(property, property.GetCustomAttribute<SpreadsheetNameAttribute>()?.Name) is null;
     }
 
     /// <summary>

@@ -262,9 +262,9 @@ MSBuild連携では、対象Excelファイルをプロジェクト内の相対�
 生成Book型を別プロジェクトから使う場合は、利用側アプリの実行先に同じ相対パスでExcelファイルを配置するか、`Open(path)` で明示的に開いてください。
 
 生成Bookの `Open(path)` と `Open(stream)` は、既定で生成元との構造を照合します。
-`Open(path, validateTemplate: false)` または `Open(stream, validateTemplate: false)` を使うと、生成元との構造照合を省略します。`true` を指定した場合も既定と同じく、生成元のシート、テーブルの名前と所属シート、列名、ブックとシートの定義名を照合します。
-必要な要素がない場合、テーブルの所属シートが異なる場合、または単一セルの定義名が複数セルを参照している場合は `InvalidDataException` が発生します。
-照合を省いて開いた場合も、`Read()` や `Replace(data)` で使うテーブルや列は、それぞれの操作のマッピング規則に従います。
+`Open(path, allowMissingTargets: true)` または `Open(stream, allowMissingTargets: true)` を指定すると、存在しないシート、テーブル、列、定義名を許容します。同名テーブルが別シートにある場合や、単一セルの定義名が複数セルを参照する場合は `InvalidDataException` が発生します。
+この指定で開いた生成Bookの `Replace(data)` は、書き込み先テーブルが存在しない場合にそのテーブルを飛ばします。既存テーブルの列や定義名が不足する場合、置換時にそれらの書き込みは許容されません。
+`Read()` はこの指定による欠落許容を引き継がず、必要な要素がなければその操作で失敗します。
 
 ```csharp
 using Generated;

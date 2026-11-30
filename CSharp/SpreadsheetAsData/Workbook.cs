@@ -16,6 +16,7 @@ public class Workbook : IDisposable
     /// ブック内の定義名とExcelテーブルをデータオブジェクトへ対応付けます。
     /// </summary>
     readonly WorkbookDataMapper dataMapper;
+    readonly bool allowMissingTargets;
 
     /// <summary>
     /// <see cref="Dispose(bool)"/> の多重実行を防ぐための状態です。
@@ -59,17 +60,33 @@ public class Workbook : IDisposable
     /// 派生した型付きブックから、指定したファイルをブックとして開きます。
     /// </summary>
     /// <param name="filePath">開く Spreadsheet ファイルのパス。</param>
-    protected Workbook(string filePath) : this(DocumentSession.Open(filePath))
+    protected Workbook(string filePath) : this(filePath, allowMissingTargets: false)
     {
     }
+
+    /// <summary>
+    /// 派生した型付きブックから、指定したファイルを開き、欠落した書き込み先の扱いを設定します。
+    /// </summary>
+    /// <param name="filePath">開く Spreadsheet ファイルのパス。</param>
+    /// <param name="allowMissingTargets">欠落した書き込み先を許容する場合は <see langword="true"/>。</param>
+    protected Workbook(string filePath, bool allowMissingTargets) : this(DocumentSession.Open(filePath)) =>
+        this.allowMissingTargets = allowMissingTargets;
 
     /// <summary>
     /// 派生した型付きブックから、指定したストリーム上のファイルを開きます。
     /// </summary>
     /// <param name="stream">開く Spreadsheet ファイルを格納したストリーム。</param>
-    protected Workbook(Stream stream) : this(DocumentSession.Open(stream))
+    protected Workbook(Stream stream) : this(stream, allowMissingTargets: false)
     {
     }
+
+    /// <summary>
+    /// 派生した型付きブックから、指定したストリーム上のファイルを開き、欠落した書き込み先の扱いを設定します。
+    /// </summary>
+    /// <param name="stream">開く Spreadsheet ファイルを格納したストリーム。</param>
+    /// <param name="allowMissingTargets">欠落した書き込み先を許容する場合は <see langword="true"/>。</param>
+    protected Workbook(Stream stream, bool allowMissingTargets) : this(DocumentSession.Open(stream)) =>
+        this.allowMissingTargets = allowMissingTargets;
 
     /// <summary>
     /// 既に開かれた Open XML ドキュメントのセッションを所有するブックを作成します。
@@ -237,10 +254,11 @@ public class Workbook : IDisposable
     /// getterを持たない書き込み専用プロパティは無視します。
     /// シートローカル定義名を明示する場合は、属性のWorksheetNameも指定してください。
     /// 書き込みを始める前に、対象の定義名・テーブルとテーブル列の対応を検証します。
-    /// 対応する定義名、テーブル、テーブル列がない場合は、ブックへ書き込まず例外を投げます。
+    /// 通常は対応する定義名、テーブル、テーブル列がない場合に例外を投げます。
+    /// <c>Open(..., allowMissingTargets: true)</c>で開いた生成Bookでは、対応するテーブルがないデータプロパティを書き込みません。
     /// </remarks>
     public void Replace<T>(T data) =>
-        dataMapper.Replace(data);
+        dataMapper.Replace(data, allowMissingTargets);
 
     /// <summary>
     /// 指定した位置のワークシートを取得します。
