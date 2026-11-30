@@ -104,11 +104,11 @@ public class Workbook : IDisposable
     /// </summary>
     /// <param name="session">ブックとして扱う Open XML ドキュメントのセッション。</param>
     /// <param name="allowMissingTables">置換時に対応するテーブルがないプロパティを無視する場合はtrue。</param>
-    /// <param name="allowMissingColumns">置換時に対応する列がない場合を許容する場合はtrue。</param>
+    /// <param name="allowMissingColumns">置換時に対応する列がないプロパティを無視する場合はtrue。</param>
     Workbook(
         DocumentSession session,
         bool allowMissingTables = true,
-        bool allowMissingColumns = false)
+        bool allowMissingColumns = true)
     {
         documentSession = session;
         this.allowMissingTables = allowMissingTables;
@@ -273,7 +273,7 @@ public class Workbook : IDisposable
     /// シートローカル定義名を明示する場合は、属性のWorksheetNameも指定してください。
     /// 書き込みを始める前に、対象の定義名・テーブルとテーブル列の対応を検証します。
     /// <see cref="Open(string)"/>または<see cref="Open(Stream)"/>で開いたブックでは、対応するテーブルがないプロパティを書き込みません。
-    /// 対応する定義名やテーブル列がない場合は例外を投げます。
+    /// 対応する定義名がない場合は例外を投げます。テーブル列がないプロパティは無視します。
     /// 生成Bookでは、<c>Open(..., allowMissingTargets: true)</c>を指定すると、対応するテーブルや列がないプロパティを書き込みません。
     /// </remarks>
     public void Replace<T>(T data) =>

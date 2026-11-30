@@ -1,5 +1,4 @@
 ﻿using System.Diagnostics.CodeAnalysis;
-using System.Reflection;
 using FluentAssertions;
 using Marimo.SpreadsheetAsData;
 using Marimo.SpreadsheetAsData.Test.テスト補助;
@@ -1172,24 +1171,6 @@ public class Workbookのテスト : IDisposable
     }
 
     [Fact]
-    public void Replaceは列欠落時にどの書き込み先も変更しません()
-    {
-        using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
-        IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
-        IEnumerable<MissingColumnRow> otherRows = [new() { 存在しない列 = 5 }];
-
-        var replace = () => tested.Replace(new { 型付き行マッピング = rows, 別テーブル列検証 = otherRows });
-
-        var mappingFailure = replace.Should().ThrowExactly<TargetInvocationException>().Which
-            .InnerException.Should().BeOfType<TableMappingException>().Which;
-        mappingFailure.TableName.Should().Be("別テーブル列検証");
-        mappingFailure.ColumnName.Should().Be("存在しない列");
-        tested.Tables["型付き行マッピング"].Rows
-            .Select(it => it["数値2"].Value)
-            .Should().Equal(1d, 2d, 3d);
-    }
-
-    [Fact]
     public void Replaceは定義名欠落時にどの書き込み先も変更しません()
     {
         using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
@@ -1216,7 +1197,7 @@ public class Workbookのテスト : IDisposable
             .Should().Equal(4d, 2d, 3d);
     }
 
-    [Fact(Skip = "Workbook既定の欠落許容 02: 列の欠落を既定で許し、同じテーブルの存在する列を更新できるようになったら解除。")]
+    [Fact]
     public void Replaceは既定で欠落した列を飛ばします()
     {
         using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
@@ -1711,11 +1692,6 @@ public class Workbookのテスト : IDisposable
     {
         public int 数値2 { get; set; }
 
-        public int 存在しない列 { get; set; }
-    }
-
-    public sealed class MissingColumnRow
-    {
         public int 存在しない列 { get; set; }
     }
 

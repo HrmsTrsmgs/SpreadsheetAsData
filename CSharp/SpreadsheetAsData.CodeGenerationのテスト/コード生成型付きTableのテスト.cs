@@ -188,6 +188,26 @@ public sealed class コード生成型付きTableのテスト : IDisposable
     }
 
     [Fact]
+    public void 生成されたBook型のReplaceは既定で列欠落時にどの書き込み先も変更しません()
+    {
+        var generatedAssembly = GeneratedCodeInspection.AssemblyFrom(
+            GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath));
+        var bookType = generatedAssembly.GeneratedType("BasicStructureBook");
+        using var tested = bookType.InvokeStaticMethod<Workbook>(
+            "Open", temporaryFiles.Copy(BasicStructureExcelFilePath));
+        IEnumerable<ReadTableComparison> salesRows = [new() { CustomerId = 1, Amount = 99.5, Description = "更新" }];
+        IEnumerable<MissingColumnRow> productRows = [new() { 存在しない列 = 5 }];
+
+        var replace = () => tested.Replace(new { SalesDetail = salesRows, ProductList = productRows });
+
+        var mappingFailure = replace.Should().ThrowExactly<TargetInvocationException>().Which
+            .InnerException.Should().BeOfType<TableMappingException>().Which;
+        mappingFailure.TableName.Should().Be("ProductList");
+        mappingFailure.ColumnName.Should().Be("存在しない列");
+        tested.Tables["sales_detail"].Rows.Select(it => it["Amount"].Value).Should().Equal(10.5d, 20.5d);
+    }
+
+    [Fact]
     public void 生成されたBook型のReplaceはOpenで欠落を許すと存在しないテーブルを飛ばします()
     {
         var filePath = temporaryFiles.Copy(BasicStructureExcelFilePath);
@@ -366,6 +386,11 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         rowType.GetProperty("Description")?.SetValue(row, source.Description);
 
         return row;
+    }
+
+    sealed class MissingColumnRow
+    {
+        public int 存在しない列 { get; set; }
     }
 
     sealed class ReadTableComparison
