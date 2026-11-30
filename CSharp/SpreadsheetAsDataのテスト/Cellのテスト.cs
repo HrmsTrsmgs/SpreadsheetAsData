@@ -90,7 +90,7 @@ public class Cellのテスト : IDisposable
 
     [Theory]
     [InlineData("A2", 9, 15, 20)]
-    [InlineData("C2", 10, 30, 0, Skip = "Excel日時 02: 組み込みの日時書式から日時を取得できるようになったら解除")]
+    [InlineData("C2", 10, 30, 0)]
     public void Valueプロパティは日時書式のシリアル値を日時として読み込みます(
         string address, int hour, int minute, int second)
     {
@@ -122,6 +122,39 @@ public class Cellのテスト : IDisposable
 
         (book.Sheets["SalesData"].Cells["A2"].Value as object)
             .Should().Be(46356.38564814815);
+    }
+
+    [Theory]
+    [InlineData(14u)]
+    [InlineData(15u)]
+    [InlineData(16u)]
+    [InlineData(17u)]
+    public void Valueプロパティは組み込み日付書式のシリアル値を日時として読み込みます(uint formatId)
+    {
+        using var book = Workbook.Open(CopyWithBuiltInNumberFormat(formatId));
+
+        (book.Sheets["SalesData"].Cells["C2"].Value as object)
+            .Should().Be(new DateTime(2026, 11, 30, 10, 30, 0));
+    }
+
+    [Fact]
+    public void Valueプロパティは組み込み数値書式の値を数値として読み込みます()
+    {
+        using var book = Workbook.Open(CopyWithBuiltInNumberFormat(2));
+
+        (book.Sheets["SalesData"].Cells["C2"].Value as object).Should().Be(46356.4375);
+    }
+
+    string CopyWithBuiltInNumberFormat(uint formatId)
+    {
+        var filePath = temporaryFiles.Copy("DateTimeTable.xlsx");
+        using var document = Packaging.SpreadsheetDocument.Open(filePath, true);
+        var stylesheet = document.WorkbookPart?.WorkbookStylesPart?.Stylesheet
+            ?? throw new InvalidOperationException();
+        var format = stylesheet.Descendants<Spreadsheet.CellFormat>()
+            .Single(it => it.NumberFormatId?.Value == 22u);
+        format.NumberFormatId = formatId;
+        return filePath;
     }
 
     string CopyWithNumberFormat(string formatCode)
@@ -240,7 +273,7 @@ public class Cellのテスト : IDisposable
     }
 
     [Theory]
-    [InlineData("Book1.xlsx", "いろいろなデータ", "A3")]
+    [InlineData("インラインとリッチテキスト.xlsx", "Sheet1", "B2")]
     [InlineData("文字列セル.xlsx", "Sheet1", "A1")]
     [InlineData("Book1.xlsx", "いろいろなデータ", "A2")]
     public void Valueプロパティは文字列や真偽値のセルを数値で上書きできます(
