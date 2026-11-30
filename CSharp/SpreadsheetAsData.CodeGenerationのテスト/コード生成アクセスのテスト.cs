@@ -118,9 +118,10 @@ public sealed class コード生成アクセスのテスト
     [InlineData(@"TestData\コード生成\列不足.xlsx")]
     public void 生成されたBook型は欠落を許すとテーブルや列が不足するファイルも開けます(string excelFilePath)
     {
-        var usage = CompileOpenAllowingMissingTargets();
+        var bookType = CompileBookType(BasicStructureExcelFilePath, "BasicStructureBook");
+        const bool allowMissingTargets = true;
 
-        using var tested = usage.InvokeStaticMethod<Workbook>("OpenPath", excelFilePath);
+        using var tested = bookType.InvokeStaticMethod<Workbook>("Open", excelFilePath, allowMissingTargets);
 
         tested.Sheets.Keys.Should().Equal("SalesData", "ProductMaster");
     }
@@ -130,46 +131,33 @@ public sealed class コード生成アクセスのテスト
     [InlineData(@"TestData\コード生成\列不足.xlsx")]
     public void 生成されたBook型は欠落を許すとテーブルや列が不足するStreamも開けます(string excelFilePath)
     {
-        var usage = CompileOpenAllowingMissingTargets();
+        var bookType = CompileBookType(BasicStructureExcelFilePath, "BasicStructureBook");
+        const bool allowMissingTargets = true;
         using var stream = new MemoryStream(File.ReadAllBytes(excelFilePath));
 
-        using var tested = usage.InvokeStaticMethod<Workbook>("OpenStream", stream);
+        using var tested = bookType.InvokeStaticMethod<Workbook>("Open", stream, allowMissingTargets);
 
         tested.Sheets.Keys.Should().Equal("SalesData", "ProductMaster");
     }
 
     [Theory]
     [InlineData(BasicStructureExcelFilePath, "BasicStructureBook", WithoutTablesExcelFilePath,
-        Skip = "Read欠落 01: 生成BookのReadの欠落ケース確認待ち。照合を省いて開いても必要なテーブルの欠落を拒否することを確認する段階で解除。")]
+        Skip = "Read欠落 01: Openで欠落を許しても、Readに必要なテーブルの不在を拒否することを確認する段階で解除。")]
     [InlineData(BasicStructureExcelFilePath, "BasicStructureBook", @"TestData\コード生成\列不足.xlsx",
-        Skip = "Read欠落 02: 生成BookのReadの欠落ケース確認待ち。照合を省いて開いても必要な列の欠落を拒否することを確認する段階で解除。")]
+        Skip = "Read欠落 02: Openで欠落を許しても、Readに必要な列の不在を拒否することを確認する段階で解除。")]
     [InlineData(DefinedNamesExcelFilePath, "定義名Book", IntegratedExcelFilePath,
-        Skip = "Read欠落 03: 生成BookのReadの欠落ケース確認待ち。照合を省いて開いても必要な定義名の欠落を拒否することを確認する段階で解除。")]
-    public void 生成されたBook型はOpenの照合を省いてもReadに必要な項目がなければ失敗します(
+        Skip = "Read欠落 03: Openで欠落を許しても、Readに必要な定義名の不在を拒否することを確認する段階で解除。")]
+    public void 生成されたBook型はOpenで欠落を許してもReadに必要な項目がなければ失敗します(
         string sourceExcelFilePath, string bookTypeName, string openedExcelFilePath)
     {
-        using var book = CompileBookType(sourceExcelFilePath, bookTypeName)
-            .InvokeStaticMethod<Workbook>("Open", openedExcelFilePath, false);
-        dynamic bookAccessor = book;
+        var bookType = CompileBookType(sourceExcelFilePath, bookTypeName);
+        const bool allowMissingTargets = true;
+        using var tested = bookType.InvokeStaticMethod<Workbook>("Open", openedExcelFilePath, allowMissingTargets);
 
-        var failure = Record.Exception(() => { _ = bookAccessor.Read(); });
+        dynamic bookAccessor = tested;
+        var read = () => { _ = bookAccessor.Read(); };
 
-        failure.Should().NotBeNull();
-        failure.Should().NotBeOfType<RuntimeBinderException>();
-    }
-
-    [Fact(Skip = "Replace欠落診断 05: Openと既定Replaceの接続確認待ち。Openの照合省略とReplaceの欠落許容が独立することを確認する段階で解除。")]
-    public void 生成されたBook型はOpenの照合を省いても既定のReplaceでは欠落を拒否します()
-    {
-        using var temporaryFiles = new TemporaryExcelFiles();
-        var usage = CompileBookReplacement(allowMissingTargets: false);
-        using var book = usage.InvokeStaticMethod<Workbook>(
-            "Open", temporaryFiles.Copy(@"TestData\コード生成\列不足.xlsx"));
-
-        var replace = () => usage.InvokeStaticMethod<Workbook>("Replace", book);
-
-        replace.Should().Throw<TargetInvocationException>();
-        (book.Tables["sales_detail"].Rows.First()["Amount"].Value as object).Should().Be(10.5d);
+        read.Should().Throw<Exception>().Which.Should().NotBeOfType<RuntimeBinderException>();
     }
 
     [Fact(Skip = "Replace欠落許容 09: 書き込み先の欠落を許す指定が未実装。異なるスコープの同名が曖昧な場合にエラーを返せるようになったら解除。")]
@@ -179,68 +167,10 @@ public sealed class コード生成アクセスのテスト
         using var book = Workbook.Open(temporaryFiles.Copy(@"TestData\コード生成\定義名.xlsx"));
         dynamic bookAccessor = book;
 
-        var failure = Record.Exception(() => bookAccessor.Replace(
-            new { Total = 42d }, allowMissingTargets: true));
+        var replace = () => { bookAccessor.Replace(new { Total = 42d }, allowMissingTargets: true); };
 
-        failure.Should().NotBeNull();
-        failure.Should().NotBeOfType<RuntimeBinderException>();
+        replace.Should().Throw<Exception>().Which.Should().NotBeOfType<RuntimeBinderException>();
     }
-
-    [Fact]
-    public void 生成されたBook型のReplaceはOpenで欠落を許すと存在しないテーブルを飛ばします()
-    {
-        using var temporaryFiles = new TemporaryExcelFiles();
-        var filePath = temporaryFiles.Copy(BasicStructureExcelFilePath);
-        RenameProductTable(filePath);
-
-        var usage = CompileReplaceAllowingMissingTargets();
-        using var tested = usage.InvokeStaticMethod<Workbook>("Open", filePath);
-        usage.InvokeStaticMethod<Workbook>("Replace", tested);
-
-        tested.Tables["sales_detail"].Rows.Select(it => it["Amount"].Value).Should().Equal(99.5d, 20.5d);
-    }
-
-    static void RenameProductTable(string filePath)
-    {
-        using var document = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(filePath, true);
-        var table = (
-            from sheet in document.WorkbookPart!.WorksheetParts
-            from part in sheet.TableDefinitionParts
-            let candidate = part.Table
-            where candidate?.Name?.Value == "ProductList"
-            select candidate
-        ).Single() ?? throw new InvalidDataException();
-        table.Name = "OtherProducts";
-        table.DisplayName = "OtherProducts";
-    }
-
-    static Type CompileReplaceAllowingMissingTargets() =>
-        GeneratedSourceCompiler.Compile(
-            [
-                .. GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath),
-                """
-                using Marimo.SpreadsheetAsData;
-
-                namespace Generated;
-
-                public static class Usage
-                {
-                    public static BasicStructureBook Open(string filePath) =>
-                        BasicStructureBook.Open(filePath, allowMissingTargets: true);
-
-                    public static Workbook Replace(Workbook book)
-                    {
-                        ((BasicStructureBook)book).Replace(new BasicStructureData
-                        {
-                            SalesDetail = [new() { CustomerId = 1, Amount = 99.5, Description = "更新" }],
-                            ProductList = [new() { Id = 1, Name = "product-a" }]
-                        });
-                        return book;
-                    }
-                }
-                """
-            ])
-            .GeneratedType("Usage");
 
     [Fact]
     public void 生成されたBook型は必要なシートがないファイルをOpenすると失敗します()
@@ -851,61 +781,6 @@ public sealed class コード生成アクセスのテスト
         tested.Range.Should().NotBeNull();
         tested.Cells.Should().NotBeNull();
     }
-
-    /// <summary>
-    /// 照合を省いて開いた生成Bookを実際の型付きAPIで置換する利用例をコンパイルします。
-    /// </summary>
-    static Type CompileBookReplacement(bool allowMissingTargets) =>
-        GeneratedSourceCompiler.Compile(
-            [
-                .. GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath),
-                $$"""
-                using Marimo.SpreadsheetAsData;
-
-                namespace Generated;
-
-                public static class Usage
-                {
-                    public static BasicStructureBook Open(string filePath) =>
-                        BasicStructureBook.Open(filePath, validateTemplate: false);
-
-                    public static Workbook Replace(Workbook book)
-                    {
-                        ((BasicStructureBook)book).Replace(
-                            new BasicStructureData
-                            {
-                                SalesDetail = [new() { CustomerId = 1, Amount = 99.5, Description = "更新" }]
-                            }{{(allowMissingTargets ? ", allowMissingTargets: true" : "")}});
-                        return book;
-                    }
-                }
-                """
-            ])
-            .GeneratedType("Usage");
-
-    /// <summary>
-    /// 型付きの戻り値と名前付き引数を実際の利用コードとしてコンパイルします。
-    /// </summary>
-    static Type CompileOpenAllowingMissingTargets() =>
-        GeneratedSourceCompiler.Compile(
-            [
-                .. GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath),
-                """
-                using System.IO;
-
-                namespace Generated;
-
-                public static class Usage
-                {
-                    public static BasicStructureBook OpenPath(string filePath) =>
-                        BasicStructureBook.Open(filePath, allowMissingTargets: true);
-
-                    public static BasicStructureBook OpenStream(Stream stream) =>
-                        BasicStructureBook.Open(stream, allowMissingTargets: true);
-                }
-                """
-            ])
-            .GeneratedType("Usage");
 
     /// <summary>
     /// Openの検証とは別に、各ケースの設定で生成したソースをその場でコンパイルします。

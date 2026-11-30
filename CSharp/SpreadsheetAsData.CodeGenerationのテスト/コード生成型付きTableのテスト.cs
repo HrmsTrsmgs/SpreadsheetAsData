@@ -1,4 +1,5 @@
-﻿using FluentAssertions;
+﻿using System.Reflection;
+using FluentAssertions;
 using Marimo.SpreadsheetAsData;
 using Marimo.SpreadsheetAsData.CodeGeneration.Test.テスト補助;
 using Xunit;
@@ -171,6 +172,26 @@ public sealed class コード生成型付きTableのテスト : IDisposable
     }
 
     [Fact]
+    public void 生成されたBook型のReplaceはOpenで欠落を許すと存在しないテーブルを飛ばします()
+    {
+        var filePath = temporaryFiles.Copy(BasicStructureExcelFilePath);
+        RenameProductListTable(filePath, "OtherProducts");
+        var generatedAssembly = GeneratedCodeInspection.AssemblyFrom(
+            GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath));
+        var bookType = generatedAssembly.GeneratedType("BasicStructureBook");
+        const bool allowMissingTargets = true;
+        using var tested = bookType.InvokeStaticMethod<Workbook>("Open", filePath, allowMissingTargets);
+
+        dynamic data = CreateBookDataWithSalesDetail(generatedAssembly, (1, 99.5, "更新"));
+        data.ProductList = (dynamic)CreateProductRows(generatedAssembly.GeneratedType("ProductList"), (1, "product-a"));
+
+        dynamic bookAccessor = tested;
+        bookAccessor.Replace(data);
+
+        tested.Tables["sales_detail"].Rows.Select(it => it["Amount"].Value).Should().Equal(99.5d, 20.5d);
+    }
+
+    [Fact]
     public void 生成されたBook型のReplaceはOpenで欠落を許すと存在する列に書き込みます()
     {
         var generatedAssembly = GeneratedCodeInspection.AssemblyFrom(
@@ -180,14 +201,30 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         const bool allowMissingTargets = true;
         using var tested = bookType.InvokeStaticMethod<Workbook>("Open", filePath, allowMissingTargets);
 
-        dynamic data = generatedAssembly.GeneratedInstance<object>("BasicStructureData");
-        dynamic replacement = CreateRows(generatedAssembly.GeneratedType("SalesDetail"), (1, 99.5, "更新"));
-        data.SalesDetail = replacement;
-
+        dynamic data = CreateBookDataWithSalesDetail(generatedAssembly, (1, 99.5, "更新"));
         dynamic bookAccessor = tested;
         bookAccessor.Replace(data);
 
         tested.Tables["sales_detail"].Rows.Select(it => it["Amount"].Value).Should().Equal(99.5d, 20.5d);
+    }
+
+    [Fact(Skip = "Replace欠落診断 05: Openの照合省略とReplaceの欠落許容が独立する旧案。現行仕様に沿った確認項目を決めるまで保留。")]
+    public void 生成されたBook型はOpenの照合を省いても既定のReplaceでは欠落を拒否します()
+    {
+        var generatedAssembly = GeneratedCodeInspection.AssemblyFrom(
+            GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath));
+        var bookType = generatedAssembly.GeneratedType("BasicStructureBook");
+        var filePath = temporaryFiles.Copy(@"TestData\コード生成\列不足.xlsx");
+        const bool allowMissingTargets = true;
+        using var tested = bookType.InvokeStaticMethod<Workbook>("Open", filePath, allowMissingTargets);
+        var data = CreateBookDataWithSalesDetail(generatedAssembly, (1, 99.5, "更新"));
+        var replaceMethod = bookType.GetMethod(nameof(Workbook.Replace), [data.GetType()])
+            ?? throw new MissingMethodException(bookType.Name, nameof(Workbook.Replace));
+
+        var replace = () => replaceMethod.Invoke(tested, [data]);
+
+        replace.Should().Throw<TargetInvocationException>();
+        (tested.Tables["sales_detail"].Rows.First()["Amount"].Value as object).Should().Be(10.5d);
     }
 
     [Fact]
@@ -253,6 +290,39 @@ public sealed class コード生成型付きTableのテスト : IDisposable
             row.Amount,
             row.Description
         );
+
+    static object CreateBookDataWithSalesDetail(
+        Assembly generatedAssembly,
+        (int CustomerId, double Amount, string Description) salesDetail)
+    {
+        dynamic data = generatedAssembly.GeneratedInstance<object>("BasicStructureData");
+        data.SalesDetail = (dynamic)CreateRows(generatedAssembly.GeneratedType("SalesDetail"), salesDetail);
+        return data;
+    }
+
+    static Array CreateProductRows(Type rowType, (int Id, string Name) product)
+    {
+        dynamic row = Activator.CreateInstance(rowType) ?? throw new InvalidOperationException(rowType.Name);
+        row.Id = product.Id;
+        row.Name = product.Name;
+        var rows = Array.CreateInstance(rowType, 1);
+        rows.SetValue((object)row, 0);
+        return rows;
+    }
+
+    static void RenameProductListTable(string filePath, string name)
+    {
+        using var document = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(filePath, true);
+        var table = (
+            from sheet in document.WorkbookPart!.WorksheetParts
+            from part in sheet.TableDefinitionParts
+            let candidate = part.Table
+            where candidate?.Name?.Value == "ProductList"
+            select candidate
+        ).Single() ?? throw new InvalidDataException();
+        table.Name = name;
+        table.DisplayName = name;
+    }
 
     static Array CreateRows(
         Type rowType,

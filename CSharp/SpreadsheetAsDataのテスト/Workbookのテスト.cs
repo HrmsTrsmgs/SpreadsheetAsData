@@ -1177,13 +1177,12 @@ public class Workbookのテスト : IDisposable
         using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
         IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
 
-        var failure = Record.Exception(() => tested.Replace(
-            new { 型付き行マッピング = rows, 存在しないテーブル = rows }));
+        var replace = () => tested.Replace(new { 型付き行マッピング = rows, 存在しないテーブル = rows });
 
+        replace.Should().Throw<Exception>();
         tested.Tables["型付き行マッピング"].Rows
             .Select(it => it["数値2"].Value)
             .Should().Equal(1d, 2d, 3d);
-        failure.Should().NotBeNull();
     }
 
     [Fact]
@@ -1193,16 +1192,15 @@ public class Workbookのテスト : IDisposable
         IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
         IEnumerable<MissingColumnRow> otherRows = [new() { 存在しない列 = 5 }];
 
-        var failure = Record.Exception(() => tested.Replace(
-            new { 型付き行マッピング = rows, 別テーブル列検証 = otherRows }));
+        var replace = () => tested.Replace(new { 型付き行マッピング = rows, 別テーブル列検証 = otherRows });
 
-        tested.Tables["型付き行マッピング"].Rows
-            .Select(it => it["数値2"].Value)
-            .Should().Equal(1d, 2d, 3d);
-        var mappingFailure = failure.Should().BeOfType<TargetInvocationException>().Which
+        var mappingFailure = replace.Should().ThrowExactly<TargetInvocationException>().Which
             .InnerException.Should().BeOfType<TableMappingException>().Which;
         mappingFailure.TableName.Should().Be("別テーブル列検証");
         mappingFailure.ColumnName.Should().Be("存在しない列");
+        tested.Tables["型付き行マッピング"].Rows
+            .Select(it => it["数値2"].Value)
+            .Should().Equal(1d, 2d, 3d);
     }
 
     [Fact]
@@ -1211,13 +1209,13 @@ public class Workbookのテスト : IDisposable
         using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
         IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
 
-        var failure = Record.Exception(() => tested.Replace(
-            new { 型付き行マッピング = rows, 存在しない定義名 = "新しい値" }));
+        var replace = () => tested.Replace(
+            new { 型付き行マッピング = rows, 存在しない定義名 = "新しい値" });
 
+        replace.Should().Throw<Exception>();
         tested.Tables["型付き行マッピング"].Rows
             .Select(it => it["数値2"].Value)
             .Should().Equal(1d, 2d, 3d);
-        failure.Should().NotBeNull();
     }
 
     [Fact(Skip = "Replace欠落診断 01: テーブルを属性で指定した場合の診断が未実装。Excel上のテーブル名を例外で示せるようになったら解除。")]
@@ -1356,11 +1354,9 @@ public class Workbookのテスト : IDisposable
         using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
         IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
 
-        var failure = Record.Exception(() => ReplaceAllowingMissingTargets(
-            tested, new { CustomerName = rows }));
+        var replace = () => ReplaceAllowingMissingTargets(tested, new { CustomerName = rows });
 
-        failure.Should().NotBeNull();
-        failure.Should().NotBeOfType<RuntimeBinderException>();
+        replace.Should().Throw<Exception>().Which.Should().NotBeOfType<RuntimeBinderException>();
     }
 
     [Fact(Skip = "Replace欠落許容 08: 書き込み先の欠落を許す指定が未実装。定義名に対応するデータと同名のテーブルを誤って選ばないことを検証できるようになったら解除。")]
@@ -1368,11 +1364,9 @@ public class Workbookのテスト : IDisposable
     {
         using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
 
-        var failure = Record.Exception(() => ReplaceAllowingMissingTargets(
-            tested, new { 型付き行マッピング = "定義名に書き込む値" }));
+        var replace = () => ReplaceAllowingMissingTargets(tested, new { 型付き行マッピング = "定義名に書き込む値" });
 
-        failure.Should().NotBeNull();
-        failure.Should().NotBeOfType<RuntimeBinderException>();
+        replace.Should().Throw<Exception>().Which.Should().NotBeOfType<RuntimeBinderException>();
     }
 
     [Fact(Skip = "Replace欠落許容 11: 書き込み先の欠落を許す指定が未実装。定義名の所属シートがない場合にその書き込み先を飛ばせるようになったら解除。")]
@@ -1397,11 +1391,9 @@ public class Workbookのテスト : IDisposable
         using var tested = Workbook.Open(filePath);
         IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
 
-        var failure = Record.Exception(() => ReplaceAllowingMissingTargets(
-            tested, new { ReplacementRows = rows }));
+        var replace = () => ReplaceAllowingMissingTargets(tested, new { ReplacementRows = rows });
 
-        failure.Should().NotBeNull();
-        failure.Should().NotBeOfType<RuntimeBinderException>();
+        replace.Should().Throw<Exception>().Which.Should().NotBeOfType<RuntimeBinderException>();
     }
 
     /// <summary>
@@ -1425,7 +1417,7 @@ public class Workbookのテスト : IDisposable
     }
 
     /// <summary>
-    /// 欠落許容の公開APIが確定するまで、仮の名前付き引数で利用例を表します。
+    /// 通常のWorkbookで欠落許容を指定する公開APIが決まるまで、Skipテストで仮の呼び出しを表します。
     /// </summary>
     static void ReplaceAllowingMissingTargets<T>(Workbook book, T data)
     {
