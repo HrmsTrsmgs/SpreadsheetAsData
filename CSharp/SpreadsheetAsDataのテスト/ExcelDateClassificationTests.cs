@@ -182,7 +182,7 @@ public sealed class ExcelDateClassificationTests
         ExcelDateClassification.IsDateSerialValue(null, null, DateFormat, date1904: false).Should().BeFalse();
     }
 
-    [Fact(Skip = "Excel日時セル判定 12: すでに日時型の値を判定するときに解除")]
+    [Fact]
     public void IsDateSerialValueはセル型が日時ならfalseを返します()
     {
         ExcelDateClassification.IsDateSerialValue(
