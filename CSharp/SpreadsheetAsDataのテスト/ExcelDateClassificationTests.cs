@@ -162,7 +162,7 @@ public sealed class ExcelDateClassificationTests
 
     [Theory]
     [InlineData("46356.4375")]
-    [InlineData("", Skip = "Excel日時セル判定 08: 空文字列を判定するときに解除")]
+    [InlineData("")]
     public void IsDateSerialValueは日時書式があってもセル型が文字列ならfalseを返します(string valueString)
     {
         ExcelDateClassification.IsDateSerialValue(valueString, CellValues.String, DateFormat, date1904: false).Should().BeFalse();
