@@ -170,7 +170,7 @@ public sealed class ExcelDateClassificationTests
 
     [Theory]
     [InlineData("0")]
-    [InlineData("1", Skip = "Excel日時セル判定 10: 真の真偽値を判定するときに解除")]
+    [InlineData("1")]
     public void IsDateSerialValueは日時書式があってもセル型が真偽値ならfalseを返します(string valueString)
     {
         ExcelDateClassification.IsDateSerialValue(valueString, CellValues.Boolean, DateFormat, date1904: false).Should().BeFalse();
