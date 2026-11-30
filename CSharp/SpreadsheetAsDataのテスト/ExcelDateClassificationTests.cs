@@ -11,12 +11,12 @@ public sealed class ExcelDateClassificationTests
     const string DateFormat = "yyyy-mm-dd hh:mm:ss";
 
     [Theory]
-    [InlineData("yyyy", "\"yyyy\"", Skip = "Excel日時書式の対照 01: 年の記号と引用された表示文字を区別するときに解除")]
-    [InlineData("h:mm AM/PM", "AM/PM", Skip = "Excel日時書式の対照 02: 時刻と午前午後の表示指定だけの書式を区別するときに解除")]
-    [InlineData("B2m", "B2", Skip = "Excel日時書式の対照 03: 月の記号を持つ書式と暦の選択だけの書式を区別するときに解除")]
-    [InlineData("0;0;yyyy;@", "0;0;0;@", Skip = "Excel日時書式の対照 04: 第3セクションの年の記号と数値記号を区別するときに解除")]
-    [InlineData("[$-F800]dddd\\,\\ mmmm\\ dd\\,\\ yyyy", "[$-F800]0", Skip = "Excel日時書式の対照 05: システム日付指定の後に日時記号があるかを判定するときに解除")]
-    [InlineData("[$-F400]h:mm:ss\\ AM/PM", "[$-F400]0", Skip = "Excel日時書式の対照 06: システム時刻指定の後に時刻記号があるかを判定するときに解除")]
+    [InlineData("yyyy", "\"yyyy\"")]
+    [InlineData("h:mm AM/PM", "AM/PM")]
+    [InlineData("B2m", "B2")]
+    [InlineData("0;0;yyyy;@", "0;0;0;@")]
+    [InlineData("[$-F800]dddd\\,\\ mmmm\\ dd\\,\\ yyyy", "[$-F800]0")]
+    [InlineData("[$-F400]h:mm:ss\\ AM/PM", "[$-F400]0")]
     public void 日時記号が書式として有効かどうかで判定が分かれます(string dateTimeFormat, string otherFormat)
     {
         ExcelDateClassification.IsDateOrTimeFormat(dateTimeFormat).Should().BeTrue();
@@ -24,114 +24,114 @@ public sealed class ExcelDateClassificationTests
     }
 
     [Theory]
-    [InlineData("mm", Skip = "Excel日時書式判定 01: 月だけの書式を判定するときに解除")]
-    [InlineData("dd", Skip = "Excel日時書式判定 02: 日だけの書式を判定するときに解除")]
-    [InlineData("h", Skip = "Excel日時書式判定 03: 時だけの書式を判定するときに解除")]
-    [InlineData("mm:ss", Skip = "Excel日時書式判定 04: 分と秒の書式を判定するときに解除")]
-    [InlineData("ss", Skip = "Excel日時書式判定 05: 秒だけの書式を判定するときに解除")]
-    [InlineData("ss.000", Skip = "Excel日時書式判定 06: 秒の小数部を含む書式を判定するときに解除")]
-    [InlineData("yyyy\"年\"mm\"月\"dd\"日\"", Skip = "Excel日時書式判定 07: 単位を引用した日付書式を判定するときに解除")]
+    [InlineData("mm")]
+    [InlineData("dd")]
+    [InlineData("h")]
+    [InlineData("mm:ss")]
+    [InlineData("ss")]
+    [InlineData("ss.000")]
+    [InlineData("yyyy\"年\"mm\"月\"dd\"日\"")]
     public void 日時記号がある書式は日時書式です(string formatCode)
     {
         ExcelDateClassification.IsDateOrTimeFormat(formatCode).Should().BeTrue();
     }
 
     [Theory]
-    [InlineData("[h]", Skip = "Excel日時書式判定 08: 経過時間の時間書式を判定するときに解除")]
-    [InlineData("[hh]:mm", Skip = "Excel日時書式判定 09: 2桁の経過時間の時間書式を判定するときに解除")]
-    [InlineData("[m]", Skip = "Excel日時書式判定 10: 経過時間の分書式を判定するときに解除")]
-    [InlineData("[mm]:ss", Skip = "Excel日時書式判定 11: 2桁の経過時間の分書式を判定するときに解除")]
-    [InlineData("[s].000", Skip = "Excel日時書式判定 12: 小数秒を含む経過時間書式を判定するときに解除")]
-    [InlineData("[ss]", Skip = "Excel日時書式判定 13: 2桁の経過時間の秒書式を判定するときに解除")]
+    [InlineData("[h]")]
+    [InlineData("[hh]:mm")]
+    [InlineData("[m]")]
+    [InlineData("[mm]:ss")]
+    [InlineData("[s].000")]
+    [InlineData("[ss]")]
     public void 経過時間の記号がある書式もStrict保存では日付型の対象です(string formatCode)
     {
         ExcelDateClassification.IsDateOrTimeFormat(formatCode).Should().BeTrue();
     }
 
     [Theory]
-    [InlineData("g", Skip = "Excel日時書式判定 14: 元号の書式を判定するときに解除")]
-    [InlineData("e", Skip = "Excel日時書式判定 15: 元号年の書式を判定するときに解除")]
-    [InlineData("aaa", Skip = "Excel日時書式判定 16: 曜日の略称書式を判定するときに解除")]
-    [InlineData("aaaa", Skip = "Excel日時書式判定 17: 曜日の正式名書式を判定するときに解除")]
-    [InlineData("bb", Skip = "Excel日時書式判定 18: 仏暦の年の短い書式を判定するときに解除")]
-    [InlineData("bbbb", Skip = "Excel日時書式判定 19: 仏暦の年の長い書式を判定するときに解除")]
-    [InlineData("[$-41E]bbbb", Skip = "Excel日時書式判定 20: ロケールを指定した暦年の書式を判定するときに解除")]
+    [InlineData("g")]
+    [InlineData("e")]
+    [InlineData("aaa")]
+    [InlineData("aaaa")]
+    [InlineData("bb")]
+    [InlineData("bbbb")]
+    [InlineData("[$-41E]bbbb")]
     public void 元号や曜日や仏暦の年を表す書式は日時書式です(string formatCode)
     {
         ExcelDateClassification.IsDateOrTimeFormat(formatCode).Should().BeTrue();
     }
 
     [Theory]
-    [InlineData("General", Skip = "Excel日時書式判定 21: 標準書式を判定するときに解除")]
-    [InlineData("G/標準", Skip = "Excel日時書式判定 22: 日本語環境の標準書式を判定するときに解除")]
-    [InlineData(";;;", Skip = "Excel日時書式判定 23: 値を表示しない書式を判定するときに解除")]
-    [InlineData("0", Skip = "Excel日時書式判定 24: 整数書式を判定するときに解除")]
-    [InlineData("0.00", Skip = "Excel日時書式判定 25: 小数書式を判定するときに解除")]
-    [InlineData("0%", Skip = "Excel日時書式判定 26: 割合書式を判定するときに解除")]
-    [InlineData("# ?/?", Skip = "Excel日時書式判定 27: 分数書式を判定するときに解除")]
-    [InlineData("0.00E+00", Skip = "Excel日時書式判定 28: 正の指数記号を含む科学表記を判定するときに解除")]
-    [InlineData("0.0E-00", Skip = "Excel日時書式判定 29: 負の指数記号を含む科学表記を判定するときに解除")]
-    [InlineData("@", Skip = "Excel日時書式判定 30: 文字列用の書式を判定するときに解除")]
-    [InlineData("A/P", Skip = "Excel日時書式判定 31: 午前午後の省略指定だけの書式を判定するときに解除")]
-    [InlineData("B1", Skip = "Excel日時書式判定 32: 暦の指定だけの書式を判定するときに解除")]
+    [InlineData("General")]
+    [InlineData("G/標準")]
+    [InlineData(";;;")]
+    [InlineData("0")]
+    [InlineData("0.00")]
+    [InlineData("0%")]
+    [InlineData("# ?/?")]
+    [InlineData("0.00E+00")]
+    [InlineData("0.0E-00")]
+    [InlineData("@")]
+    [InlineData("A/P")]
+    [InlineData("B1")]
     public void 通常の数値書式や日時の補助指定だけでは日時書式になりません(string formatCode)
     {
         ExcelDateClassification.IsDateOrTimeFormat(formatCode).Should().BeFalse();
     }
 
     [Theory]
-    [InlineData("\\a", Skip = "Excel日時書式判定 33: エスケープされた曜日記号を判定するときに解除")]
-    [InlineData("\\a\\a", Skip = "Excel日時書式判定 34: 続けてエスケープされた文字を判定するときに解除")]
-    [InlineData("0\"days\" ", Skip = "Excel日時書式判定 35: 単位を引用した数値書式を判定するときに解除")]
-    [InlineData("0\\d", Skip = "Excel日時書式判定 36: 日付記号をエスケープした数値書式を判定するときに解除")]
-    [InlineData("0_y", Skip = "Excel日時書式判定 37: 日時記号を空白幅の指定に使った数値書式を判定するときに解除")]
-    [InlineData("0*d", Skip = "Excel日時書式判定 38: 日時記号を埋め文字に使った数値書式を判定するときに解除")]
-    [InlineData("[$USD-409]0.00", Skip = "Excel日時書式判定 39: 通貨と地域を指定した数値書式を判定するときに解除")]
-    [InlineData("[DBNum1][$-411]0", Skip = "Excel日時書式判定 40: 漢数字で表示する数値書式を判定するときに解除")]
-    [InlineData("[赤]0.00", Skip = "Excel日時書式判定 41: 色を指定した数値書式を判定するときに解除")]
+    [InlineData("\\a")]
+    [InlineData("\\a\\a")]
+    [InlineData("0\"days\" ")]
+    [InlineData("0\\d")]
+    [InlineData("0_y")]
+    [InlineData("0*d")]
+    [InlineData("[$USD-409]0.00")]
+    [InlineData("[DBNum1][$-411]0")]
+    [InlineData("[赤]0.00")]
     public void 引用やエスケープや装飾に含まれる文字は日時記号として扱いません(string formatCode)
     {
         ExcelDateClassification.IsDateOrTimeFormat(formatCode).Should().BeFalse();
     }
 
     [Theory]
-    [InlineData("[青]yyyy", Skip = "Excel日時書式判定 42: 色を指定した年の書式を判定するときに解除")]
-    [InlineData("[DBNum1][$-411]ggge\"年\"m\"月\"d\"日\"", Skip = "Excel日時書式判定 43: 漢数字と元号を指定した日付書式を判定するときに解除")]
-    [InlineData("\"0\"yyyy", Skip = "Excel日時書式判定 44: 0を固定文字として含む年の書式を判定するときに解除")]
+    [InlineData("[青]yyyy")]
+    [InlineData("[DBNum1][$-411]ggge\"年\"m\"月\"d\"日\"")]
+    [InlineData("\"0\"yyyy")]
     public void 補助指定や表示用の文字と並んでいても日時記号があれば日時書式です(string formatCode)
     {
         ExcelDateClassification.IsDateOrTimeFormat(formatCode).Should().BeTrue();
     }
 
     [Theory]
-    [InlineData("yyyy;0", Skip = "Excel日時書式判定 45: 正数用セクションの日付書式を判定するときに解除")]
-    [InlineData("0;yyyy", Skip = "Excel日時書式判定 46: 正数は数値表示だが負数用セクションに日付記号がある書式を判定するときに解除")]
-    [InlineData("0;0;yyyy", Skip = "Excel日時書式判定 47: ゼロ用セクションの日付書式を判定するときに解除")]
-    [InlineData("[>46000]0;[<0]0;yyyy", Skip = "Excel日時書式判定 48: 条件外のセクションに日付記号がある書式を判定するときに解除")]
-    [InlineData("[>=5]0;[<3]ss;0", Skip = "Excel日時書式判定 49: 別の値条件のセクションに時刻記号がある書式を判定するときに解除")]
-    [InlineData("0\"literal;year\";0;yyyy", Skip = "Excel日時書式判定 50: 引用内の区切りを含む第3セクションの日付書式を判定するときに解除")]
+    [InlineData("yyyy;0")]
+    [InlineData("0;yyyy")]
+    [InlineData("0;0;yyyy")]
+    [InlineData("[>46000]0;[<0]0;yyyy")]
+    [InlineData("[>=5]0;[<3]ss;0")]
+    [InlineData("0\"literal;year\";0;yyyy")]
     public void 数値用のセクションに日時記号があれば表示に使わない場合も日時書式です(string formatCode)
     {
         ExcelDateClassification.IsDateOrTimeFormat(formatCode).Should().BeTrue();
     }
 
     [Theory]
-    [InlineData("0\"literal;year\";0", Skip = "Excel日時書式判定 51: 引用内のセミコロンと日時に見える文字を含む書式を判定するときに解除")]
-    [InlineData("0;0;0;\"yyyy\"@", Skip = "Excel日時書式判定 52: 文字列用の第4セクションに日時の文字を表示する書式を判定するときに解除")]
+    [InlineData("0\"literal;year\";0")]
+    [InlineData("0;0;0;\"yyyy\"@")]
     public void 区切りや文字列用セクションにある表示文字だけでは日時書式になりません(string formatCode)
     {
         ExcelDateClassification.IsDateOrTimeFormat(formatCode).Should().BeFalse();
     }
 
     [Theory]
-    [InlineData(null, Skip = "Excel日時書式判定 53: 書式コードがない場合を判定するときに解除")]
-    [InlineData("", Skip = "Excel日時書式判定 54: 書式コードが空の場合を判定するときに解除")]
+    [InlineData(null)]
+    [InlineData("")]
     public void 書式コードがなければ日時書式になりません(string? formatCode)
     {
         ExcelDateClassification.IsDateOrTimeFormat(formatCode).Should().BeFalse();
     }
 
-    [Fact(Skip = "Excel日時書式判定 55: Excelが拒否する日時と通常の数値記号の混在書式を判定するときに解除")]
+    [Fact]
     public void 同じセクションに日付記号と通常の数値プレースホルダーを混ぜると日時書式になりません()
     {
         ExcelDateClassification.IsDateOrTimeFormat("yyyy年mm月dd日(0)").Should().BeFalse();
