@@ -171,6 +171,26 @@ public sealed class コード生成型付きTableのテスト : IDisposable
     }
 
     [Fact]
+    public void 生成されたBook型のReplaceはOpenで欠落を許すと存在する列に書き込みます()
+    {
+        var generatedAssembly = GeneratedCodeInspection.AssemblyFrom(
+            GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath));
+        var bookType = generatedAssembly.GeneratedType("BasicStructureBook");
+        var filePath = temporaryFiles.Copy(@"TestData\コード生成\列不足.xlsx");
+        const bool allowMissingTargets = true;
+        using var tested = bookType.InvokeStaticMethod<Workbook>("Open", filePath, allowMissingTargets);
+
+        dynamic data = generatedAssembly.GeneratedInstance<object>("BasicStructureData");
+        dynamic replacement = CreateRows(generatedAssembly.GeneratedType("SalesDetail"), (1, 99.5, "更新"));
+        data.SalesDetail = replacement;
+
+        dynamic bookAccessor = tested;
+        bookAccessor.Replace(data);
+
+        tested.Tables["sales_detail"].Rows.Select(it => it["Amount"].Value).Should().Equal(99.5d, 20.5d);
+    }
+
+    [Fact]
     public void 生成されたTableのReplaceは手書きPOCOのReplaceと同じセル値を保存します()
     {
         var filePath = temporaryFiles.Copy(BasicStructureExcelFilePath);

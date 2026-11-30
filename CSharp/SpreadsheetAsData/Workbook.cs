@@ -255,7 +255,7 @@ public class Workbook : IDisposable
     /// シートローカル定義名を明示する場合は、属性のWorksheetNameも指定してください。
     /// 書き込みを始める前に、対象の定義名・テーブルとテーブル列の対応を検証します。
     /// 通常は対応する定義名、テーブル、テーブル列がない場合に例外を投げます。
-    /// <c>Open(..., allowMissingTargets: true)</c>で開いた生成Bookでは、対応するテーブルがないデータプロパティを書き込みません。
+    /// <c>Open(..., allowMissingTargets: true)</c>で開いた生成Bookでは、対応するテーブルや列がないデータプロパティを書き込みません。
     /// </remarks>
     public void Replace<T>(T data) =>
         dataMapper.Replace(data, allowMissingTargets);

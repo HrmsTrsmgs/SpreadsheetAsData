@@ -36,13 +36,13 @@ sealed class WorkbookDataMapper(Workbook book)
     static object? ReadCellValue(TypedValue value, Type propertyType) =>
         value is BlankValue && propertyType == typeof(string) ? "" : value.Value;
 
-    internal void Replace<T>(T data, bool allowMissingTables)
+    internal void Replace<T>(T data, bool allowMissingTargets)
     {
         var replacements = (
             from property in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
             where property.CanRead
-            where !allowMissingTables || !IsMissingTable(property)
-            select (property, Target: ResolveReplacementTarget(property))
+            where !allowMissingTargets || !IsMissingTable(property)
+            select (property, Target: ResolveReplacementTarget(property, allowMissingTargets))
         ).ToArray();
 
         foreach (var (property, target) in replacements)
@@ -64,12 +64,12 @@ sealed class WorkbookDataMapper(Workbook book)
     /// <summary>
     /// 書き込み先を解決し、テーブルは列対応を検証済みの型付きテーブルにします。
     /// </summary>
-    PropertyTarget ResolveReplacementTarget(PropertyInfo property)
+    PropertyTarget ResolveReplacementTarget(PropertyInfo property, bool allowMissingTargets)
     {
         var target = ResolveTarget(property);
         // Enumerate<T>は型付きテーブルのインスタンスを返します。
         return target is Table table
-            ? (Table)CreateTypedTable(table, TableRowType(property))!
+            ? (Table)CreateTypedTable(table, TableRowType(property), allowMissingTargets)!
             : target;
     }
 
@@ -130,10 +130,12 @@ sealed class WorkbookDataMapper(Workbook book)
     /// <summary>
     /// 実行時に決まる行データ型を使用して型付きテーブルを作成します。
     /// </summary>
-    static object? CreateTypedTable(Table table, Type rowType) =>
+    static object? CreateTypedTable(Table table, Type rowType, bool allowMissingColumns = false) =>
         (
-            from method in typeof(Table).GetMethods()
-            where method.Name == nameof(Table.Enumerate)
+            from method in typeof(Table).GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+            where method.Name == (allowMissingColumns
+                ? nameof(Table.EnumerateForReplacement)
+                : nameof(Table.Enumerate))
             where method.IsGenericMethodDefinition
             select method
         ).Single()

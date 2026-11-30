@@ -193,7 +193,7 @@ public sealed class コード生成アクセスのテスト
         var filePath = temporaryFiles.Copy(BasicStructureExcelFilePath);
         RenameProductTable(filePath);
 
-        var usage = CompileReplaceWithMissingTable();
+        var usage = CompileReplaceAllowingMissingTargets();
         using var tested = usage.InvokeStaticMethod<Workbook>("Open", filePath);
         usage.InvokeStaticMethod<Workbook>("Replace", tested);
 
@@ -214,7 +214,7 @@ public sealed class コード生成アクセスのテスト
         table.DisplayName = "OtherProducts";
     }
 
-    static Type CompileReplaceWithMissingTable() =>
+    static Type CompileReplaceAllowingMissingTargets() =>
         GeneratedSourceCompiler.Compile(
             [
                 .. GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath),
@@ -233,7 +233,7 @@ public sealed class コード生成アクセスのテスト
                         ((BasicStructureBook)book).Replace(new BasicStructureData
                         {
                             SalesDetail = [new() { CustomerId = 1, Amount = 99.5, Description = "更新" }],
-                            ProductList = [new() { Id = 1, Name = "書き込み先なし" }]
+                            ProductList = [new() { Id = 1, Name = "product-a" }]
                         });
                         return book;
                     }
@@ -241,19 +241,6 @@ public sealed class コード生成アクセスのテスト
                 """
             ])
             .GeneratedType("Usage");
-
-    [Fact(Skip = "Replace欠落許容 10: 生成Bookの欠落を許す書き込みが未実装。生成された型から明示指定で残っている列を更新できるようになったら解除。")]
-    public void 生成されたBook型は欠落を許すReplaceで存在する列を書き換えます()
-    {
-        using var temporaryFiles = new TemporaryExcelFiles();
-        var usage = CompileBookReplacement(allowMissingTargets: true);
-        using var book = usage.InvokeStaticMethod<Workbook>(
-            "Open", temporaryFiles.Copy(@"TestData\コード生成\列不足.xlsx"));
-
-        usage.InvokeStaticMethod<Workbook>("Replace", book);
-
-        (book.Tables["sales_detail"].Rows.First()["Amount"].Value as object).Should().Be(99.5d);
-    }
 
     [Fact]
     public void 生成されたBook型は必要なシートがないファイルをOpenすると失敗します()
