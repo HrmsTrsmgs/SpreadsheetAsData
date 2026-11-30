@@ -80,5 +80,5 @@ static partial class ExcelDateClassification
     /// 型が分かったセル値と表示書式コードから、日付シリアル値かどうかを判定します。
     /// </summary>
     internal static bool IsDateSerialValue(TypedValue value, string? formatCode, bool date1904) =>
-        true;
+        IsDateOrTimeFormat(formatCode);
 }

@@ -146,7 +146,7 @@ public sealed class ExcelDateClassificationTests
     }
 
     [Theory]
-    [InlineData("0.00", Skip = "Excel日時セル判定 03: 通常の数値書式が付いた数値を判定するときに解除")]
+    [InlineData("0.00")]
     [InlineData("[$-F800]0", Skip = "Excel日時セル判定 04: 画面上だけ日付として表示される数値を判定するときに解除")]
     [InlineData(null, Skip = "Excel日時セル判定 05: 書式コードがない数値を判定するときに解除")]
     [InlineData("", Skip = "Excel日時セル判定 06: 空の書式コードを持つ数値を判定するときに解除")]
