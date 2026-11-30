@@ -143,8 +143,7 @@ public sealed class コード生成アクセスのテスト
     [Theory]
     [InlineData(BasicStructureExcelFilePath, "BasicStructureBook", WithoutTablesExcelFilePath)]
     [InlineData(BasicStructureExcelFilePath, "BasicStructureBook", @"TestData\コード生成\列不足.xlsx")]
-    [InlineData(DefinedNamesExcelFilePath, "定義名Book", IntegratedExcelFilePath,
-        Skip = "Read欠落 03: Openで欠落を許しても、Readに必要な定義名の不在を拒否することを確認する段階で解除。")]
+    [InlineData(DefinedNamesExcelFilePath, "定義名Book", IntegratedExcelFilePath)]
     public void 生成されたBook型はOpenで欠落を許してもReadに必要な項目がなければ失敗します(
         string sourceExcelFilePath, string bookTypeName, string openedExcelFilePath)
     {
