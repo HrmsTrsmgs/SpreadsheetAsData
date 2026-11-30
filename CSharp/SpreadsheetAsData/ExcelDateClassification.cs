@@ -88,7 +88,6 @@ static partial class ExcelDateClassification
         bool date1904) =>
         (cellType is null || cellType == CellValues.Number)
         && double.TryParse(valueString, CultureInfo.InvariantCulture, out var value)
-        && !double.IsNaN(value)
-        && !double.IsPositiveInfinity(value)
+        && double.IsFinite(value)
         && IsDateOrTimeFormat(formatCode);
 }
