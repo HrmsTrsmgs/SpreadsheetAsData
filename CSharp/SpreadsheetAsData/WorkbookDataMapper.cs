@@ -36,13 +36,16 @@ sealed class WorkbookDataMapper(Workbook book)
     static object? ReadCellValue(TypedValue value, Type propertyType) =>
         value is BlankValue && propertyType == typeof(string) ? "" : value.Value;
 
-    internal void Replace<T>(T data, bool allowMissingTargets)
+    internal void Replace<T>(
+        T data,
+        bool allowMissingTables,
+        bool allowMissingColumns)
     {
         var replacements = (
             from property in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
             where property.CanRead
-            where !allowMissingTargets || !IsMissingTable(property)
-            select (property, Target: ResolveReplacementTarget(property, allowMissingTargets))
+            where !allowMissingTables || !IsMissingTable(property)
+            select (property, Target: ResolveReplacementTarget(property, allowMissingColumns))
         ).ToArray();
 
         foreach (var (property, target) in replacements)
@@ -57,9 +60,22 @@ sealed class WorkbookDataMapper(Workbook book)
             && property.PropertyType.GetGenericTypeDefinition() == typeof(IEnumerable<>)
             && property.PropertyType.GenericTypeArguments.Single() is { IsClass: true } rowType
             && rowType != typeof(string);
-        return isTableRows
-            && FindTable(property, property.GetCustomAttribute<SpreadsheetNameAttribute>()?.Name) is null;
+        if (!isTableRows)
+        {
+            return false;
+        }
+
+        var attribute = property.GetCustomAttribute<SpreadsheetNameAttribute>();
+        return FindTable(property, attribute?.Name) is null && !HasRangeTarget(property, attribute);
     }
+
+    bool HasRangeTarget(PropertyInfo property, SpreadsheetNameAttribute? attribute) =>
+        attribute is not null
+            ? book.DefinedNames.Any(definedName =>
+                definedName.Name == attribute.Name
+                    && definedName.Worksheet?.Name == attribute.WorksheetName)
+                || CellRangeReference.TryParse(attribute.Name, out _)
+            : book.DefinedNames.Any(definedName => definedName.Name.ToCSharpIdentifier() == property.Name);
 
     /// <summary>
     /// 書き込み先を解決し、テーブルは列対応を検証済みの型付きテーブルにします。
