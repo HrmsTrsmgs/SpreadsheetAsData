@@ -74,6 +74,7 @@ static class TableValueConversion
         {
             int number => (double)number,
             double number => number,
+            DateTime dateTime => dateTime,
             string text => text,
             bool boolean => boolean,
             _ => default

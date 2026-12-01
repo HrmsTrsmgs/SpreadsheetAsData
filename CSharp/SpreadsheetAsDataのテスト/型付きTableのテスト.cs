@@ -74,7 +74,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Equal(new DateTime(2026, 11, 30, 9, 15, 20), new DateTime(2026, 11, 30, 11, 0, 0));
     }
 
-    [Fact(Skip = "Excel日時 05: テーブル行のDateTimeをセルへ書き込めるようになったら解除")]
+    [Fact]
     public void 型付きTableのReplaceでDateTimeプロパティを書き込んで保存できます()
     {
         var filePath = temporaryFiles.Copy("DateTimeTable.xlsx");
