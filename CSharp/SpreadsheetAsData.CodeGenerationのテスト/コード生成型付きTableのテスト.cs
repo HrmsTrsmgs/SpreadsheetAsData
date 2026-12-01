@@ -260,7 +260,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         tested.Tables["sales_detail"].Rows.Select(it => it["Amount"].Value).Should().Equal(99.5d, 20.5d);
     }
 
-    [Fact(Skip = "Replace欠落診断 05: Openの照合省略とReplaceの欠落許容が独立する旧案。現行仕様に沿った確認項目を決めるまで保留。")]
+    [Fact(Skip = "Replace欠落診断旧案 01: Openの照合省略とReplaceの欠落許容が独立する旧案。現行仕様に沿った確認項目を決めるまで保留。")]
     public void 生成されたBook型はOpenの照合を省いても既定のReplaceでは欠落を拒否します()
     {
         var generatedAssembly = GeneratedCodeInspection.AssemblyFrom(

@@ -1248,7 +1248,7 @@ public class Workbookのテスト : IDisposable
         replace.Should().Throw<Exception>().WithMessage("*MissingSheet*");
     }
 
-    [Fact(Skip = "Replace欠落診断 06: 自動名前対応で欠落したテーブルの診断は保留。対応先の名前が例外に含まれるようにする段階で解除。")]
+    [Fact(Skip = "Replace欠落診断 05: 自動名前対応で欠落したテーブルの診断は保留。対応先の名前が例外に含まれるようにする段階で解除。")]
     public void Replaceは自動名前対応で欠落したテーブルの名前を報告します()
     {
         using var tested = Workbook.Open(@"TestData\テーブル.xlsx");
@@ -1259,7 +1259,7 @@ public class Workbookのテスト : IDisposable
         replace.Should().Throw<Exception>().WithMessage("*存在しないテーブル*");
     }
 
-    [Fact(Skip = "Replace欠落診断 07: 自動名前対応で欠落した定義名の診断は保留。対応先の名前が例外に含まれるようにする段階で解除。")]
+    [Fact(Skip = "Replace欠落診断 06: 自動名前対応で欠落した定義名の診断は保留。対応先の名前が例外に含まれるようにする段階で解除。")]
     public void Replaceは自動名前対応で欠落した定義名を報告します()
     {
         using var tested = Workbook.Open(@"TestData\テーブル.xlsx");
