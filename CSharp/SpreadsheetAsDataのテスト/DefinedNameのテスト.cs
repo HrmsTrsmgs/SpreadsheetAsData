@@ -53,7 +53,7 @@ public class DefinedNameのテスト
         book.DefinedNames.Single(it => it.Name == "EmptyText").Value.Should().BeOfType<string>().Which.Should().Be(string.Empty);
     }
 
-    [Fact(Skip = "定義名の定数 3 真偽値の定数への対応前のため保留。TRUEの読み取りを扱うときに解除します。")]
+    [Fact]
     public void Valueは定義名のTRUEを真偽値のtrueとして返します()
     {
         using var book = Workbook.Open(@"TestData\定義名の定数\真の定数.xlsx");

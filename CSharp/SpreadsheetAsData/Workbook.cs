@@ -160,6 +160,11 @@ public partial class Workbook : IDisposable
             return value;
         }
 
+        if (bool.TryParse(text, out var logicalValue))
+        {
+            return logicalValue;
+        }
+
         var match = PlainStringConstantPattern().Match(text);
         return match.Success ? match.Groups["value"].Value.Replace("\"\"", "\"") : null;
     }
