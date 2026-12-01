@@ -69,7 +69,7 @@ public class DefinedNameのテスト
         book.DefinedNames.Single(it => it.Name == "Disabled").Value.Should().BeOfType<bool>().Which.Should().BeFalse();
     }
 
-    [Fact(Skip = "定義名の定数 5 定数対応後のRangeの回帰確認を保留。数値定数で範囲を取得する場合の例外を直接確認するときに解除します。")]
+    [Fact]
     public void Rangeは数値定数の定義名に対してNotSupportedExceptionをスローします()
     {
         using var book = Workbook.Open(@"TestData\定義名の定数\数値定数.xlsx");
