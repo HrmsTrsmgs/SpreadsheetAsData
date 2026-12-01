@@ -132,9 +132,7 @@ public class Cellのテスト : IDisposable
     [Theory]
     [InlineData(
         "EpochSample", 2030, 12, 1, 10, 30)]
-    [InlineData(
-        "SerialZero", 1904, 1, 1, 0, 0,
-        Skip = "Excel日時セル読取 05: Strict形式の時刻のないISO日付の読み取りに着手したら解除")]
+    [InlineData("SerialZero", 1904, 1, 1, 0, 0)]
     public void ValueプロパティはStrict形式の日付型のセルを保存された暦日時として読み込みます(
         string definedName, int year, int month, int day, int hour, int minute)
     {
