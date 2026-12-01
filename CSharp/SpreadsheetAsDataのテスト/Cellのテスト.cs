@@ -155,7 +155,7 @@ public class Cellのテスト : IDisposable
     [Theory]
     [InlineData("yyyy-mm-dd hh:mm:ss")]
     [InlineData("dd/mm/yyyy")]
-    [InlineData("hh:mm:ss.000", Skip = "Excel日時セル読取 07: セル型に数値を明示した時刻書式の読み取りに着手したら解除")]
+    [InlineData("hh:mm:ss.000")]
     public void Valueプロパティは異なるユーザー定義日時書式も日時として読み込みます(string formatCode)
     {
         using var book = Workbook.Open(CopyWithNumberFormat(formatCode));
