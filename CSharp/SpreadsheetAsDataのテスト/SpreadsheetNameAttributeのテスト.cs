@@ -17,11 +17,12 @@ public class SpreadsheetNameAttributeのテスト
     [Fact]
     public void コンストラクターはnullの名前を拒否します()
     {
-        var action = () =>
-        {
-            // nullableを認識しない呼び出し元からのnullを、実行時にも拒否することを検証します。
-            _ = new SpreadsheetNameAttribute(null!);
-        };
+        var action =
+            () =>
+            {
+                // nullableを認識しない呼び出し元からのnullを、実行時にも拒否することを検証します。
+                _ = new SpreadsheetNameAttribute(null!);
+            };
 
         action
             .Should().Throw<ArgumentNullException>()
@@ -31,10 +32,11 @@ public class SpreadsheetNameAttributeのテスト
     [Fact]
     public void コンストラクターは空の名前を拒否します()
     {
-        var action = () =>
-        {
-            _ = new SpreadsheetNameAttribute("");
-        };
+        var action =
+            () =>
+            {
+                _ = new SpreadsheetNameAttribute("");
+            };
 
         action
             .Should().Throw<ArgumentException>()

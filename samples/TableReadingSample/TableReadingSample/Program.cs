@@ -1,9 +1,10 @@
 ﻿using Marimo.SpreadsheetAsData;
 
-var workbookPath = Path.Combine(
-    AppContext.BaseDirectory,
-    "SampleData",
-    "orders.xlsx");
+var workbookPath =
+    Path.Combine(
+        AppContext.BaseDirectory,
+        "SampleData",
+        "orders.xlsx");
 
 using var book = Workbook.Open(workbookPath);
 

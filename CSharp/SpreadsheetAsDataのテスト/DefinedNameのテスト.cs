@@ -18,4 +18,187 @@ public class DefinedNameのテスト
             .Single(it => it.Name == "cell_name")
             .ToString().Should().Be("cell_name");
     }
+
+    [Fact]
+    public void Valueは定義名の数値定数を返します()
+    {
+        using var book = Workbook.Open(@"TestData\定義名の定数\数値定数.xlsx");
+        var tested = book.DefinedNames.Single(it => it.Name == "TaxRate");
+
+        tested.Value.Should().BeOfType<double>().Which.Should().Be(0.1);
+    }
+
+    [Fact]
+    public void Valueは定義名の文字列定数を返します()
+    {
+        using var book = Workbook.Open(@"TestData\定義名の定数\文字列定数.xlsx");
+        var tested = book.DefinedNames.Single(it => it.Name == "Greeting");
+
+        tested.Value.Should().BeOfType<string>().Which.Should().Be("Hello");
+    }
+
+    [Fact]
+    public void Valueは定義名の文字列定数の引用符を復元します()
+    {
+        using var book = Workbook.Open(@"TestData\定義名の定数\引用符を含む文字列定数.xlsx");
+
+        book.DefinedNames.Single(it => it.Name == "QuotedText").Value.Should().BeOfType<string>().Which.Should().Be("He said \"OK\"");
+    }
+
+    [Fact]
+    public void Valueは空文字列の定数を空文字列として返します()
+    {
+        using var book = Workbook.Open(@"TestData\定義名の定数\空文字列定数.xlsx");
+
+        book.DefinedNames.Single(it => it.Name == "EmptyText").Value.Should().BeOfType<string>().Which.Should().Be(string.Empty);
+    }
+
+    [Fact]
+    public void Valueは定義名のTRUEを真偽値のtrueとして返します()
+    {
+        using var book = Workbook.Open(@"TestData\定義名の定数\真の定数.xlsx");
+
+        book.DefinedNames.Single(it => it.Name == "Enabled").Value.Should().BeOfType<bool>().Which.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Valueは定義名のFALSEを真偽値のfalseとして返します()
+    {
+        using var book = Workbook.Open(@"TestData\定義名の定数\偽の定数.xlsx");
+
+        book.DefinedNames.Single(it => it.Name == "Disabled").Value.Should().BeOfType<bool>().Which.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Rangeは数値定数の定義名に対してNotSupportedExceptionをスローします()
+    {
+        using var book = Workbook.Open(@"TestData\定義名の定数\数値定数.xlsx");
+        var tested = book.DefinedNames.Single(it => it.Name == "TaxRate");
+
+        var action = () => tested.Range;
+
+        action.Should().ThrowExactly<NotSupportedException>();
+    }
+
+    [Fact]
+    public void Valueは定義名が参照する数式セルの保存済み計算結果を返します()
+    {
+        using var book = Workbook.Open(@"TestData\定義名の数式\計算結果を保存した数式セル.xlsx");
+
+        book.DefinedNames.Single(it => it.Name == "CachedTotal").Value.Should().Be(3d);
+    }
+
+    [Fact]
+    public void Valueは定義名が参照する数式セルに保存済み計算結果がなければエラーにします()
+    {
+        using var book = Workbook.Open(@"TestData\定義名の数式\計算結果を保存していない数式セル.xlsx");
+        var tested = book.DefinedNames.Single(it => it.Name == "PendingTotal");
+
+        var action = () => tested.Value;
+
+        action.Should().ThrowExactly<InvalidOperationException>();
+    }
+
+    [Fact]
+    public void Valueは定義名自体が数式で保存済み計算結果がなければエラーにします()
+    {
+        using var book = Workbook.Open(@"TestData\定義名の数式\定義名自体が数式.xlsx");
+        var tested = book.DefinedNames.Single(it => it.Name == "CalculatedTotal");
+
+        var action = () => tested.Value;
+
+        action.Should().ThrowExactly<InvalidOperationException>();
+    }
+
+    [Fact]
+    public void Valueは外部セルの保存値を返します()
+    {
+        using var book = Workbook.Open(@"TestData\定義名の外部キャッシュ\参照先のキャッシュあり.xlsx");
+
+        book.DefinedNames.Single(it => it.Name == "RemoteAmount").Value.Should().Be(142d);
+    }
+
+    [Fact]
+    public void Valueは外部の参照先セルに保存値がなければエラーにします()
+    {
+        using var book = Workbook.Open(@"TestData\定義名の外部キャッシュ\参照先のキャッシュなし.xlsx");
+        var tested = book.DefinedNames.Single(it => it.Name == "RemoteAmount");
+
+        var action = () => tested.Value;
+
+        action.Should().ThrowExactly<InvalidOperationException>();
+    }
+
+    [Fact]
+    public void Valueは外部セルに保存された文字列を返します()
+    {
+        using var book = Workbook.Open(@"TestData\定義名の外部キャッシュ\文字列と真偽値のキャッシュ.xlsx");
+
+        book.DefinedNames.Single(it => it.Name == "RemoteLabel").Value.Should().BeOfType<string>().Which.Should().Be("Ready");
+    }
+
+    [Fact]
+    public void Valueは外部セルに保存された真偽値のtrueを返します()
+    {
+        using var book = Workbook.Open(@"TestData\定義名の外部キャッシュ\文字列と真偽値のキャッシュ.xlsx");
+
+        book.DefinedNames.Single(it => it.Name == "RemoteApproved").Value.Should().BeOfType<bool>().Which.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Valueは外部セルに保存された真偽値のfalseを返します()
+    {
+        using var book = Workbook.Open(@"TestData\定義名の外部キャッシュ\文字列と真偽値のキャッシュ.xlsx");
+
+        book.DefinedNames.Single(it => it.Name == "RemotePending").Value.Should().BeOfType<bool>().Which.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Valueは外部リンクにシートキャッシュがなければエラーにします()
+    {
+        using var book = Workbook.Open(@"TestData\定義名の外部キャッシュ\シートキャッシュなし.xlsx");
+        var tested = book.DefinedNames.Single(it => it.Name == "RemoteAmount");
+
+        var action = () => tested.Value;
+
+        action.Should().ThrowExactly<InvalidOperationException>();
+    }
+
+    [Fact]
+    public void Valueは外部のキャッシュセルに保存値がなければエラーにします()
+    {
+        using var book = Workbook.Open(@"TestData\定義名の外部キャッシュ\キャッシュセルに値なし.xlsx");
+        var tested = book.DefinedNames.Single(it => it.Name == "RemoteAmount");
+
+        var action = () => tested.Value;
+
+        action.Should().ThrowExactly<InvalidOperationException>();
+    }
+
+    [Fact]
+    public void Valueは空白を含む外部シート名が引用されていても保存値を返します()
+    {
+        using var book = Workbook.Open(@"TestData\定義名の外部キャッシュ\引用された外部シート名.xlsx");
+
+        book.DefinedNames.Single(it => it.Name == "RemoteAmount").Value.Should().Be(56d);
+    }
+
+    [Fact]
+    public void Valueはブックの外部参照順で選んだリンクの保存値を返します()
+    {
+        using var book = Workbook.Open(@"TestData\定義名の外部キャッシュ\外部リンクの順序が異なる.xlsx");
+
+        book.DefinedNames.Single(it => it.Name == "RemoteAmount").Value.Should().Be(305d);
+    }
+
+    [Fact]
+    public void Rangeは外部セルを参照する定義名に対してNotSupportedExceptionをスローします()
+    {
+        using var book = Workbook.Open(@"TestData\定義名の外部キャッシュ\参照先のキャッシュあり.xlsx");
+        var tested = book.DefinedNames.Single(it => it.Name == "RemoteAmount");
+
+        var action = () => tested.Range;
+
+        action.Should().ThrowExactly<NotSupportedException>();
+    }
 }

@@ -258,9 +258,10 @@ static class WorkbookWrapperComponents
         CodeGenerationOptions options)
     {
         var propertyName = options.GeneratedName(table.Name);
-        var attributeDeclaration = table.Name.ToCSharpIdentifier() == propertyName
-            ? ""
-            : $"    [{ReferencedAttributeName(table.Worksheet.Book, options)}({StringLiteral(table.Name)})]{Environment.NewLine}";
+        var attributeDeclaration =
+            table.Name.ToCSharpIdentifier() == propertyName
+                ? ""
+                : $"    [{ReferencedAttributeName(table.Worksheet.Book, options)}({StringLiteral(table.Name)})]{Environment.NewLine}";
 
         return $$"""
 
@@ -279,13 +280,15 @@ static class WorkbookWrapperComponents
         bool isSingleCell,
         CodeGenerationOptions options)
     {
-        var propertyTypeName = isSingleCell
-            ? CellValueTypeName(definedName.Range.TopLeftCell.TypedValue)
-            : "IEnumerable<IEnumerable<dynamic?>>";
+        var propertyTypeName =
+            isSingleCell
+                ? CellValueTypeName(definedName.Range.TopLeftCell.TypedValue)
+                : "IEnumerable<IEnumerable<dynamic?>>";
         var propertyName = options.GeneratedName(definedName);
-        var scopeDescription = definedName.Worksheet is { } worksheet
-            ? $"ワークシート「{worksheet.Name}」の"
-            : "";
+        var scopeDescription =
+            definedName.Worksheet is { } worksheet
+                ? $"ワークシート「{worksheet.Name}」の"
+                : "";
         var rangeDescription = isSingleCell ? "セル" : "セル範囲";
 
         return
@@ -316,9 +319,10 @@ static class WorkbookWrapperComponents
             return "";
         }
 
-        var worksheetArgument = definedName.Worksheet is null
-            ? ""
-            : $", WorksheetName = {StringLiteral(definedName.Worksheet.Name)}";
+        var worksheetArgument =
+            definedName.Worksheet is null
+                ? ""
+                : $", WorksheetName = {StringLiteral(definedName.Worksheet.Name)}";
 
         return $"[{ReferencedAttributeName(definedName.Range.TopLeftCell.Book, options)}({StringLiteral(definedName.Name)}{worksheetArgument})]{Environment.NewLine}    ";
     }

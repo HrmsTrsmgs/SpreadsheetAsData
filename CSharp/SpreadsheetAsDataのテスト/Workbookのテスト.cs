@@ -54,10 +54,11 @@ public class Workbookのテスト : IDisposable
         var filePath = temporaryFiles.Copy("Book1.xlsx");
         using var tested = Workbook.Open(filePath);
 
-        var action = () =>
-        {
-            using var stream = File.Open(filePath, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
-        };
+        var action =
+            () =>
+            {
+                using var stream = File.Open(filePath, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+            };
 
         action.Should().Throw<IOException>();
     }
@@ -70,10 +71,11 @@ public class Workbookのテスト : IDisposable
         tested.Sheets["いろいろなデータ"].Cell["A1"].Value = 9.9;
         tested.Save();
 
-        var action = () =>
-        {
-            using var stream = File.Open(filePath, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
-        };
+        var action =
+            () =>
+            {
+                using var stream = File.Open(filePath, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+            };
 
         action.Should().Throw<IOException>();
     }
@@ -133,10 +135,11 @@ public class Workbookのテスト : IDisposable
 
         File.ReadAllBytes(filePath).Should().Equal(originalBytes);
 
-        var write = () =>
-        {
-            using var stream = File.Open(filePath, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
-        };
+        var write =
+            () =>
+            {
+                using var stream = File.Open(filePath, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+            };
         write.Should().Throw<IOException>();
 
         tested.Save();
@@ -147,8 +150,9 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void OpenはMemoryStream上のブックを開きます()
     {
-        using var stream = new MemoryStream(
-            File.ReadAllBytes(@"TestData\Book1.xlsx"));
+        using var stream =
+            new MemoryStream(
+                File.ReadAllBytes(@"TestData\Book1.xlsx"));
         using var tested = Workbook.Open(stream);
 
         tested.Sheets.Keys
@@ -159,10 +163,11 @@ public class Workbookのテスト : IDisposable
     public void Openは空ファイルを拒否し失敗後にファイルを解放します()
     {
         var filePath = temporaryFiles.Copy("空ファイル.xlsx");
-        var tested = () =>
-        {
-            using var book = Workbook.Open(filePath);
-        };
+        var tested =
+            () =>
+            {
+                using var book = Workbook.Open(filePath);
+            };
 
         tested.Should().Throw<Exception>();
         using var stream = File.Open(filePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
@@ -172,8 +177,9 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Openは読み取り専用のStream上のブックを開きます()
     {
-        using var stream = new MemoryStream(
-            File.ReadAllBytes(@"TestData\文字列セル.xlsx"), writable: false);
+        using var stream =
+            new MemoryStream(
+                File.ReadAllBytes(@"TestData\文字列セル.xlsx"), writable: false);
         using var tested = Workbook.Open(stream);
 
         (tested.Sheets["Sheet1"].Cell["A1"].Value as object).Should().Be("直接文字列");
@@ -182,8 +188,9 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void OpenはシークできないStream上のブックを開きます()
     {
-        using var stream = new NonSeekableReadStream(
-            File.OpenRead(@"TestData\文字列セル.xlsx"));
+        using var stream =
+            new NonSeekableReadStream(
+                File.OpenRead(@"TestData\文字列セル.xlsx"));
         using var tested = Workbook.Open(stream);
 
         (tested.Sheets["Sheet1"].Cell["A1"].Value as object).Should().Be("直接文字列");
@@ -194,8 +201,9 @@ public class Workbookのテスト : IDisposable
     [InlineData(17)]
     public void OpenはStreamの現在位置をブックの先頭として読み込みます(int prefixLength)
     {
-        using var stream = new MemoryStream(
-            [.. new byte[prefixLength], .. File.ReadAllBytes(@"TestData\文字列セル.xlsx")]);
+        using var stream =
+            new MemoryStream(
+                [.. new byte[prefixLength], .. File.ReadAllBytes(@"TestData\文字列セル.xlsx")]);
         stream.Position = prefixLength;
         using var tested = Workbook.Open(stream);
 
@@ -209,10 +217,11 @@ public class Workbookのテスト : IDisposable
     {
         using var source = new MemoryStream();
         using Stream stream = seekable ? source : new NonSeekableReadStream(source);
-        var tested = () =>
-        {
-            using var book = Workbook.Open(stream);
-        };
+        var tested =
+            () =>
+            {
+                using var book = Workbook.Open(stream);
+            };
 
         tested.Should().Throw<Exception>();
         stream.CanRead.Should().BeTrue();
@@ -227,10 +236,11 @@ public class Workbookのテスト : IDisposable
 
         using (var stream = File.Open(filePath, FileMode.Open, FileAccess.Write))
         {
-            var tested = () =>
-            {
-                using var book = Workbook.Open(stream);
-            };
+            var tested =
+                () =>
+                {
+                    using var book = Workbook.Open(stream);
+                };
 
             tested.Should().Throw<Exception>();
             stream.CanWrite.Should().BeTrue();
@@ -242,13 +252,15 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Openは再圧縮でサイズが増えるブックも固定容量のMemoryStreamで開いて閉じられます()
     {
-        using var stream = new MemoryStream(
-            File.ReadAllBytes(@"TestData\再圧縮でサイズが増えるブック.xlsx"));
+        using var stream =
+            new MemoryStream(
+                File.ReadAllBytes(@"TestData\再圧縮でサイズが増えるブック.xlsx"));
 
-        var tested = () =>
-        {
-            using var book = Workbook.Open(stream);
-        };
+        var tested =
+            () =>
+            {
+                using var book = Workbook.Open(stream);
+            };
 
         tested.Should().NotThrow();
     }
@@ -256,10 +268,11 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void OpenはFileStream上のブックを開きます()
     {
-        using var stream = File.Open(
-            temporaryFiles.Copy("Book1.xlsx"),
-            FileMode.Open,
-            FileAccess.ReadWrite);
+        using var stream =
+            File.Open(
+                temporaryFiles.Copy("Book1.xlsx"),
+                FileMode.Open,
+                FileAccess.ReadWrite);
         using var tested = Workbook.Open(stream);
 
         tested.Sheets.Keys
@@ -269,11 +282,13 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Openは検証指定を省略した場合不正なOOXMLも開きます()
     {
-        var action = () =>
-        {
-            using var book = Workbook.Open(
-                temporaryFiles.Copy("不正なOOXML.xlsx"));
-        };
+        var action =
+            () =>
+            {
+                using var book =
+                    Workbook.Open(
+                        temporaryFiles.Copy("不正なOOXML.xlsx"));
+            };
 
         action.Should().NotThrow();
     }
@@ -281,12 +296,14 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Openは検証しない場合不正なOOXMLも開きます()
     {
-        var action = () =>
-        {
-            using var book = Workbook.Open(
-                temporaryFiles.Copy("不正なOOXML.xlsx"),
-                validate: false);
-        };
+        var action =
+            () =>
+            {
+                using var book =
+                    Workbook.Open(
+                        temporaryFiles.Copy("不正なOOXML.xlsx"),
+                        validate: false);
+            };
 
         action.Should().NotThrow();
     }
@@ -294,12 +311,14 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Openは検証する場合正常なOOXMLを開きます()
     {
-        var action = () =>
-        {
-            using var book = Workbook.Open(
-                temporaryFiles.Copy("文字列セル.xlsx"),
-                validate: true);
-        };
+        var action =
+            () =>
+            {
+                using var book =
+                    Workbook.Open(
+                        temporaryFiles.Copy("文字列セル.xlsx"),
+                        validate: true);
+            };
 
         action.Should().NotThrow();
     }
@@ -308,12 +327,14 @@ public class Workbookのテスト : IDisposable
     public void Openは不正なOOXMLの検証で失敗するとファイルの束縛を解除します()
     {
         var filePath = temporaryFiles.Copy("不正なOOXML.xlsx");
-        var action = () =>
-        {
-            using var book = Workbook.Open(
-                filePath,
-                validate: true);
-        };
+        var action =
+            () =>
+            {
+                using var book =
+                    Workbook.Open(
+                        filePath,
+                        validate: true);
+            };
 
         action.Should().Throw<InvalidDataException>();
         FluentActions.Invoking(() => File.Delete(filePath)).Should().NotThrow();
@@ -322,8 +343,9 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Disposeは呼び出し側から渡されたStreamを閉じません()
     {
-        using var stream = new MemoryStream(
-            File.ReadAllBytes(@"TestData\Book1.xlsx"));
+        using var stream =
+            new MemoryStream(
+                File.ReadAllBytes(@"TestData\Book1.xlsx"));
         var tested = Workbook.Open(stream);
 
         tested.Dispose();
@@ -335,8 +357,9 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Stream版でも定義名からオブジェクトを読み込みます()
     {
-        using var stream = new MemoryStream(
-            File.ReadAllBytes(@"TestData\定義名.xlsx"));
+        using var stream =
+            new MemoryStream(
+                File.ReadAllBytes(@"TestData\定義名.xlsx"));
         using var tested = Workbook.Open(stream);
 
         tested.Read<WorkbookData>()
@@ -527,9 +550,10 @@ public class Workbookのテスト : IDisposable
     public void Stream版のSaveは拡張可否によらず元のStreamを変更せずに拒否します(bool expandable)
     {
         var original = File.ReadAllBytes(@"TestData\定義名.xlsx");
-        using var stream = expandable
-            ? new MemoryStream()
-            : new MemoryStream(new byte[original.Length]);
+        using var stream =
+            expandable
+                ? new MemoryStream()
+                : new MemoryStream(new byte[original.Length]);
         stream.Write(original);
         stream.Position = 0;
 
@@ -611,11 +635,13 @@ public class Workbookのテスト : IDisposable
     {
         using var tested = Workbook.Open(@"TestData\テーブル.xlsx");
 
-        var action = () =>
-        {
-            _ = tested.ReadTable<TestMappedRow>("missing")
-                .ToArray();
-        };
+        var action =
+            () =>
+            {
+                _ =
+                    tested.ReadTable<TestMappedRow>("missing")
+                        .ToArray();
+            };
 
         action
             .Should().Throw<KeyNotFoundException>();
@@ -1069,9 +1095,10 @@ public class Workbookのテスト : IDisposable
     public void ReadはSpreadsheetName属性で指定した複数セル定義名からオブジェクトを読み込みます()
     {
         using var tested = Workbook.Open(@"TestData\定義名.xlsx");
-        var expected = tested.Range["book_range"].Values
-            .Select(it => it.ToArray())
-            .ToArray();
+        var expected =
+            tested.Range["book_range"].Values
+                .Select(it => it.ToArray())
+                .ToArray();
 
         tested.Read<AttributedWorkbookRangeData>()
             .Values
@@ -1123,10 +1150,10 @@ public class Workbookのテスト : IDisposable
             new NullableWorkbookTableData
             {
                 空白数値マッピング =
-                [
-                    new NullableTableRowData { 数値 = null, 小数 = null, 真偽値 = null },
-                    new NullableTableRowData { 数値 = 10, 小数 = 2.5, 真偽値 = true }
-                ]
+                    [
+                        new NullableTableRowData { 数値 = null, 小数 = null, 真偽値 = null },
+                        new NullableTableRowData { 数値 = 10, 小数 = 2.5, 真偽値 = true }
+                    ]
             });
 
         var rows = tested.Tables["空白数値マッピング"].Rows.ToArray();
@@ -1158,11 +1185,11 @@ public class Workbookのテスト : IDisposable
             new WorkbookTableData
             {
                 型付き行マッピング =
-                [
-                    new TestMappedRow { IntegerValue = 4 },
-                    new TestMappedRow { IntegerValue = 5 },
-                    new TestMappedRow { IntegerValue = 6 }
-                ]
+                    [
+                        new TestMappedRow { IntegerValue = 4 },
+                        new TestMappedRow { IntegerValue = 5 },
+                        new TestMappedRow { IntegerValue = 6 }
+                    ]
             });
 
         tested.Tables["型付き行マッピング"].Rows
@@ -1337,11 +1364,11 @@ public class Workbookのテスト : IDisposable
             new AttributedWorkbookTableData
             {
                 OrderLines =
-                [
-                    new TestMappedRow { IntegerValue = 4 },
-                    new TestMappedRow { IntegerValue = 5 },
-                    new TestMappedRow { IntegerValue = 6 }
-                ]
+                    [
+                        new TestMappedRow { IntegerValue = 4 },
+                        new TestMappedRow { IntegerValue = 5 },
+                        new TestMappedRow { IntegerValue = 6 }
+                    ]
             });
 
         tested.Tables["型付き行マッピング"].Rows
@@ -1432,13 +1459,13 @@ public class Workbookのテスト : IDisposable
     {
         using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
         IEnumerable<IEnumerable<object?>> replacement =
-        [
-            ["a", "b"],
-            ["c", "d"],
-            ["e", "f"],
-            ["g", "h"],
-            ["i", "j"]
-        ];
+            [
+                ["a", "b"],
+                ["c", "d"],
+                ["e", "f"],
+                ["g", "h"],
+                ["i", "j"]
+            ];
 
         tested.Replace(
             new AttributedWorkbookRangeData

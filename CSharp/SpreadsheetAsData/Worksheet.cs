@@ -100,12 +100,13 @@ public class Worksheet
     Cell CreateCell(CellName cellName)
     {
         var cellReference = cellName.ToString();
-        var cellXml = (
-            from xml in WorksheetXml.Descendants<Spreadsheet.Cell>()
-            let reference = xml.CellReference?.Value ?? throw new NotSupportedException()
-            where reference == cellReference
-            select xml
-        ).SingleOrDefault();
+        var cellXml =
+            (
+                from xml in WorksheetXml.Descendants<Spreadsheet.Cell>()
+                let reference = xml.CellReference?.Value ?? throw new NotSupportedException()
+                where reference == cellReference
+                select xml
+            ).SingleOrDefault();
 
         return cellXml is null
             ? new(this, cellReference)

@@ -71,11 +71,12 @@ public class WorksheetCollection : IReadOnlyList<Worksheet>, IReadOnlyDictionary
     /// <returns>指定した名前のワークシートが存在する場合は true。</returns>
     public bool TryGetValue(string key, [MaybeNullWhen(false)] out Worksheet value)
     {
-        value = (
-            from item in items
-            where item.Name == key
-            select item
-        ).SingleOrDefault();
+        value =
+            (
+                from item in items
+                where item.Name == key
+                select item
+            ).SingleOrDefault();
 
         return value != null;
     }

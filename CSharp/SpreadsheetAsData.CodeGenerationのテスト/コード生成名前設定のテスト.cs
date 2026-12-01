@@ -15,9 +15,10 @@ public sealed class コード生成名前設定のテスト
     public void 書式文字を含む定義名から生成Dataプロパティへ値を読み込みます()
     {
         const string excelFilePath = @"TestData\コード生成\FormattingCharacter.xlsx";
-        using var book = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(excelFilePath))
-            .GeneratedInstance<Workbook>("FormattingCharacterBook", excelFilePath);
+        using var book =
+            GeneratedCodeInspection
+                .AssemblyFrom(GeneratedCodeInspection.GenerateSources(excelFilePath))
+                .GeneratedInstance<Workbook>("FormattingCharacterBook", excelFilePath);
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         object tested = dataAccessor.CustomerName;
@@ -40,10 +41,11 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void NameMappingsはExcelテーブル名へ適用されます()
     {
-        var tested = GeneratedCodeInspection.SyntaxFrom(
-            GeneratedCodeInspection.GenerateSources(
-                SimpleNameMappingsExcelFilePath,
-                options => options.NameMappings["sales_detail"] = "OrderLine"));
+        var tested =
+            GeneratedCodeInspection.SyntaxFrom(
+                GeneratedCodeInspection.GenerateSources(
+                    SimpleNameMappingsExcelFilePath,
+                    options => options.NameMappings["sales_detail"] = "OrderLine"));
 
         tested.TypeNames.Should().Contain(["OrderLine", "OrderLineTable"]);
         tested.GeneratedType("簡易名前置換Book")
@@ -61,10 +63,11 @@ public sealed class コード生成名前設定のテスト
             .GenerateSources(
                 SimpleNameMappingsExcelFilePath,
                 options =>
-                    options.NameMappings = new()
-                    {
-                        ["cust_id"] = "CustomerID"
-                    })
+                    options.NameMappings =
+                        new()
+                        {
+                            ["cust_id"] = "CustomerID"
+                        })
             .TypeDeclaration("SalesDetail")
             .PropertyDeclaration("CustomerID")
             .Should().NotBeNull();
@@ -73,9 +76,10 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void NameMappingsは対象種類を指定せず同じ元名へ適用されます()
     {
-        var sources = GeneratedCodeInspection.GenerateSources(
-            SimpleNameMappingsExcelFilePath,
-            options => options.NameMappings["data"] = "MappedData");
+        var sources =
+            GeneratedCodeInspection.GenerateSources(
+                SimpleNameMappingsExcelFilePath,
+                options => options.NameMappings["data"] = "MappedData");
 
         sources.TypeDeclaration("MappedDataSheet").Should().NotBeNull();
         sources.TypeDeclaration("簡易名前置換Book")
@@ -85,14 +89,16 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void NameMappingsは文脈付きキーで同じ元列名をテーブルごとに異なる名前へ変更できます()
     {
-        var sources = GeneratedCodeInspection.GenerateSources(
-            ContextualNameMappingsExcelFilePath,
-            options =>
-                options.NameMappings = new()
-                {
-                    ["customers.id"] = "CustomerId",
-                    ["products.id"] = "ProductId"
-                });
+        var sources =
+            GeneratedCodeInspection.GenerateSources(
+                ContextualNameMappingsExcelFilePath,
+                options =>
+                    options.NameMappings =
+                        new()
+                        {
+                            ["customers.id"] = "CustomerId",
+                            ["products.id"] = "ProductId"
+                        });
 
         sources.TypeDeclaration("Customers")
             .PropertyDeclaration("CustomerId").Should().NotBeNull();
@@ -103,14 +109,16 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void NameMappingsは文脈付きキーでブック定義名とシートローカル定義名を区別できます()
     {
-        var sources = GeneratedCodeInspection.GenerateSources(
-            ContextualNameMappingsExcelFilePath,
-            options =>
-                options.NameMappings = new()
-                {
-                    ["book.total"] = "GrandTotal",
-                    ["sales_data.total"] = "SheetTotal"
-                });
+        var sources =
+            GeneratedCodeInspection.GenerateSources(
+                ContextualNameMappingsExcelFilePath,
+                options =>
+                    options.NameMappings =
+                        new()
+                        {
+                            ["book.total"] = "GrandTotal",
+                            ["sales_data.total"] = "SheetTotal"
+                        });
 
         sources.TypeDeclaration("文脈付き名前置換Book")
             .PropertyDeclaration("GrandTotal").Should().NotBeNull();
@@ -125,11 +133,12 @@ public sealed class コード生成名前設定のテスト
             .GenerateSources(
                 ContextualNameMappingsExcelFilePath,
                 options =>
-                    options.NameMappings = new()
-                    {
-                        ["id"] = "MappedId",
-                        ["customers.id"] = "CustomerId"
-                    })
+                    options.NameMappings =
+                        new()
+                        {
+                            ["id"] = "MappedId",
+                            ["customers.id"] = "CustomerId"
+                        })
             .TypeDeclaration("Customers")
             .PropertyDeclaration("CustomerId")
             .Should().NotBeNull();
@@ -138,19 +147,21 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void NameMappingsで変更した生成DataプロパティへExcelテーブルの行データを読み込みます()
     {
-        using var book = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    SimpleNameMappingsExcelFilePath,
-                    options =>
-                        options.NameMappings = new()
-                        {
-                            ["sales_detail"] = "OrderLine",
-                            ["sales_detail.sales_detail"] = "SalesDetailValue"
-                        }))
-            .GeneratedInstance<Workbook>(
-                "簡易名前置換Book",
-                SimpleNameMappingsExcelFilePath);
+        using var book =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        SimpleNameMappingsExcelFilePath,
+                        options =>
+                            options.NameMappings =
+                                new()
+                                {
+                                    ["sales_detail"] = "OrderLine",
+                                    ["sales_detail.sales_detail"] = "SalesDetailValue"
+                                }))
+                .GeneratedInstance<Workbook>(
+                    "簡易名前置換Book",
+                    SimpleNameMappingsExcelFilePath);
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         IEnumerable<object> rows = dataAccessor.OrderLine;
@@ -164,19 +175,21 @@ public sealed class コード生成名前設定のテスト
     public void NameMappingsで変更した生成DataプロパティからExcelテーブルへ書き込みます()
     {
         using var temporaryFiles = new TemporaryExcelFiles();
-        using var book = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    SimpleNameMappingsExcelFilePath,
-                    options =>
-                        options.NameMappings = new()
-                        {
-                            ["sales_detail"] = "OrderLine",
-                            ["sales_detail.sales_detail"] = "SalesDetailValue"
-                        }))
-            .GeneratedInstance<Workbook>(
-                "簡易名前置換Book",
-                temporaryFiles.Copy(SimpleNameMappingsExcelFilePath));
+        using var book =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        SimpleNameMappingsExcelFilePath,
+                        options =>
+                            options.NameMappings =
+                                new()
+                                {
+                                    ["sales_detail"] = "OrderLine",
+                                    ["sales_detail.sales_detail"] = "SalesDetailValue"
+                                }))
+                .GeneratedInstance<Workbook>(
+                    "簡易名前置換Book",
+                    temporaryFiles.Copy(SimpleNameMappingsExcelFilePath));
         dynamic bookAccessor = book;
         var data = bookAccessor.Read();
         data.OrderLine = Enumerable.ToArray(data.OrderLine);
@@ -191,14 +204,15 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void NameMappingsで変更した生成Dataプロパティへ定義名の値を読み込みます()
     {
-        using var book = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    DefinedNamesWithoutCollisionsExcelFilePath,
-                    options => options.NameMappings["book.main_cell"] = "PrimaryCell"))
-            .GeneratedInstance<Workbook>(
-                "定義名Book",
-                DefinedNamesWithoutCollisionsExcelFilePath);
+        using var book =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        DefinedNamesWithoutCollisionsExcelFilePath,
+                        options => options.NameMappings["book.main_cell"] = "PrimaryCell"))
+                .GeneratedInstance<Workbook>(
+                    "定義名Book",
+                    DefinedNamesWithoutCollisionsExcelFilePath);
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         object? tested = dataAccessor.PrimaryCell;
@@ -210,14 +224,15 @@ public sealed class コード生成名前設定のテスト
     public void NameMappingsで変更した生成Dataプロパティから定義名へ書き込みます()
     {
         using var temporaryFiles = new TemporaryExcelFiles();
-        using var book = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    DefinedNamesWithoutCollisionsExcelFilePath,
-                    options => options.NameMappings["book.main_cell"] = "PrimaryCell"))
-            .GeneratedInstance<Workbook>(
-                "定義名Book",
-                temporaryFiles.Copy(DefinedNamesWithoutCollisionsExcelFilePath));
+        using var book =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        DefinedNamesWithoutCollisionsExcelFilePath,
+                        options => options.NameMappings["book.main_cell"] = "PrimaryCell"))
+                .GeneratedInstance<Workbook>(
+                    "定義名Book",
+                    temporaryFiles.Copy(DefinedNamesWithoutCollisionsExcelFilePath));
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         dataAccessor.PrimaryCell = "changed";
@@ -230,20 +245,22 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void NameMappingsで変更した生成Data範囲プロパティへ定義名の値を読み込みます()
     {
-        using var book = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    DefinedNamesWithoutCollisionsExcelFilePath,
-                    options => options.NameMappings["book.main_range"] = "PrimaryRange"))
-            .GeneratedInstance<Workbook>(
-                "定義名Book",
-                DefinedNamesWithoutCollisionsExcelFilePath);
+        using var book =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        DefinedNamesWithoutCollisionsExcelFilePath,
+                        options => options.NameMappings["book.main_range"] = "PrimaryRange"))
+                .GeneratedInstance<Workbook>(
+                    "定義名Book",
+                    DefinedNamesWithoutCollisionsExcelFilePath);
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         IEnumerable<IEnumerable<object?>> tested = dataAccessor.PrimaryRange;
-        var rows = tested
-            .Select(it => it.ToArray())
-            .ToArray();
+        var rows =
+            tested
+                .Select(it => it.ToArray())
+                .ToArray();
 
         rows[0].Should().Equal("main", "range");
         rows[1].Should().Equal(100d, 200d);
@@ -253,21 +270,22 @@ public sealed class コード生成名前設定のテスト
     public void NameMappingsで変更した生成Data範囲プロパティから定義名へ書き込みます()
     {
         using var temporaryFiles = new TemporaryExcelFiles();
-        using var book = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    DefinedNamesWithoutCollisionsExcelFilePath,
-                    options => options.NameMappings["book.main_range"] = "PrimaryRange"))
-            .GeneratedInstance<Workbook>(
-                "定義名Book",
-                temporaryFiles.Copy(DefinedNamesWithoutCollisionsExcelFilePath));
+        using var book =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        DefinedNamesWithoutCollisionsExcelFilePath,
+                        options => options.NameMappings["book.main_range"] = "PrimaryRange"))
+                .GeneratedInstance<Workbook>(
+                    "定義名Book",
+                    temporaryFiles.Copy(DefinedNamesWithoutCollisionsExcelFilePath));
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         IEnumerable<IEnumerable<object?>> replacement =
-        [
-            ["changed", "values"],
-            [300d, 400d]
-        ];
+            [
+                ["changed", "values"],
+                [300d, 400d]
+            ];
         dataAccessor.PrimaryRange = replacement;
 
         bookAccessor.Replace(dataAccessor);
@@ -281,14 +299,15 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void 文脈付きNameMappingsで変更した生成Dataプロパティへシートローカル定義名の値を読み込みます()
     {
-        using var book = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    DefinedNamesWithoutCollisionsExcelFilePath,
-                    options => options.NameMappings["sales_data.local_cell"] = "PrimaryLocalCell"))
-            .GeneratedInstance<Workbook>(
-                "定義名Book",
-                DefinedNamesWithoutCollisionsExcelFilePath);
+        using var book =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        DefinedNamesWithoutCollisionsExcelFilePath,
+                        options => options.NameMappings["sales_data.local_cell"] = "PrimaryLocalCell"))
+                .GeneratedInstance<Workbook>(
+                    "定義名Book",
+                    DefinedNamesWithoutCollisionsExcelFilePath);
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         object? tested = dataAccessor.PrimaryLocalCell;
@@ -300,14 +319,15 @@ public sealed class コード生成名前設定のテスト
     public void 文脈付きNameMappingsで変更した生成Dataプロパティからシートローカル定義名へ書き込みます()
     {
         using var temporaryFiles = new TemporaryExcelFiles();
-        using var book = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    DefinedNamesWithoutCollisionsExcelFilePath,
-                    options => options.NameMappings["sales_data.local_cell"] = "PrimaryLocalCell"))
-            .GeneratedInstance<Workbook>(
-                "定義名Book",
-                temporaryFiles.Copy(DefinedNamesWithoutCollisionsExcelFilePath));
+        using var book =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        DefinedNamesWithoutCollisionsExcelFilePath,
+                        options => options.NameMappings["sales_data.local_cell"] = "PrimaryLocalCell"))
+                .GeneratedInstance<Workbook>(
+                    "定義名Book",
+                    temporaryFiles.Copy(DefinedNamesWithoutCollisionsExcelFilePath));
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         dataAccessor.PrimaryLocalCell = 2d;
@@ -321,20 +341,22 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void 文脈付きNameMappingsで変更した生成Data範囲プロパティへシートローカル定義名の値を読み込みます()
     {
-        using var book = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    DefinedNamesWithoutCollisionsExcelFilePath,
-                    options => options.NameMappings["sales_data.local_range"] = "PrimaryLocalRange"))
-            .GeneratedInstance<Workbook>(
-                "定義名Book",
-                DefinedNamesWithoutCollisionsExcelFilePath);
+        using var book =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        DefinedNamesWithoutCollisionsExcelFilePath,
+                        options => options.NameMappings["sales_data.local_range"] = "PrimaryLocalRange"))
+                .GeneratedInstance<Workbook>(
+                    "定義名Book",
+                    DefinedNamesWithoutCollisionsExcelFilePath);
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         IEnumerable<IEnumerable<object?>> tested = dataAccessor.PrimaryLocalRange;
-        var rows = tested
-            .Select(it => it.ToArray())
-            .ToArray();
+        var rows =
+            tested
+                .Select(it => it.ToArray())
+                .ToArray();
 
         rows[0].Should().Equal(1d, 10.5d);
         rows[1].Should().Equal(2d, 20.5d);
@@ -344,21 +366,22 @@ public sealed class コード生成名前設定のテスト
     public void 文脈付きNameMappingsで変更した生成Data範囲プロパティからシートローカル定義名へ書き込みます()
     {
         using var temporaryFiles = new TemporaryExcelFiles();
-        using var book = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    DefinedNamesWithoutCollisionsExcelFilePath,
-                    options => options.NameMappings["sales_data.local_range"] = "PrimaryLocalRange"))
-            .GeneratedInstance<Workbook>(
-                "定義名Book",
-                temporaryFiles.Copy(DefinedNamesWithoutCollisionsExcelFilePath));
+        using var book =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        DefinedNamesWithoutCollisionsExcelFilePath,
+                        options => options.NameMappings["sales_data.local_range"] = "PrimaryLocalRange"))
+                .GeneratedInstance<Workbook>(
+                    "定義名Book",
+                    temporaryFiles.Copy(DefinedNamesWithoutCollisionsExcelFilePath));
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         IEnumerable<IEnumerable<object?>> replacement =
-        [
-            [3d, 30.5d],
-            [4d, 40.5d]
-        ];
+            [
+                [3d, 30.5d],
+                [4d, 40.5d]
+            ];
         dataAccessor.PrimaryLocalRange = replacement;
 
         bookAccessor.Replace(dataAccessor);

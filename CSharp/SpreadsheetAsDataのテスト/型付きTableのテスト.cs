@@ -505,8 +505,9 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void 型付きTableは属性で指定した列が存在しない場合に失敗します()
     {
-        var thrown = FluentActions.Invoking(() => book.ReadTable<MissingColumnRow>(MappingTableName))
-            .Should().Throw<TableMappingException>();
+        var thrown =
+            FluentActions.Invoking(() => book.ReadTable<MissingColumnRow>(MappingTableName))
+                .Should().Throw<TableMappingException>();
 
         thrown.Which.TableName.Should().Be(MappingTableName);
         thrown.Which.MappingType.Should().Be<MissingColumnRow>();
@@ -521,8 +522,9 @@ public sealed class 型付きTableのテスト : IDisposable
     public void 型付きTableはセル値をプロパティ型へ変換できない場合に失敗します()
     {
         var table = book.ReadTable<StringAsIntegerRow>(MappingTableName);
-        var thrown = FluentActions.Invoking(() => table.ToArray())
-            .Should().Throw<TableMappingException>();
+        var thrown =
+            FluentActions.Invoking(() => table.ToArray())
+                .Should().Throw<TableMappingException>();
 
         thrown.Which.TableName.Should().Be(MappingTableName);
         thrown.Which.MappingType.Should().Be<StringAsIntegerRow>();
@@ -537,8 +539,9 @@ public sealed class 型付きTableのテスト : IDisposable
     public void 型付きTableは小数をintへ変換しようとした場合に失敗します()
     {
         var table = book.ReadTable<FloatingPointAsIntegerRow>(MappingTableName);
-        var thrown = FluentActions.Invoking(() => table.ToArray())
-            .Should().Throw<TableMappingException>();
+        var thrown =
+            FluentActions.Invoking(() => table.ToArray())
+                .Should().Throw<TableMappingException>();
 
         thrown.Which.TableName.Should().Be(MappingTableName);
         thrown.Which.MappingType.Should().Be<FloatingPointAsIntegerRow>();
@@ -554,8 +557,9 @@ public sealed class 型付きTableのテスト : IDisposable
     public void 型付きTableは小数をnullableなintへ変換しようとした場合に失敗します()
     {
         var table = book.ReadTable<NullableIntegerWithBlankRow>(MappingTableName);
-        var thrown = FluentActions.Invoking(() => table.ToArray())
-            .Should().Throw<TableMappingException>();
+        var thrown =
+            FluentActions.Invoking(() => table.ToArray())
+                .Should().Throw<TableMappingException>();
 
         thrown.Which.PropertyType.Should().Be<int?>();
         thrown.Which.SourceValue.Should().Be(4.4);
@@ -590,8 +594,9 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void 型付きTableは複数のプロパティが同じ列を指定した場合に失敗します()
     {
-        var thrown = FluentActions.Invoking(() => book.ReadTable<DuplicateColumnRow>(MappingTableName))
-            .Should().Throw<TableMappingException>();
+        var thrown =
+            FluentActions.Invoking(() => book.ReadTable<DuplicateColumnRow>(MappingTableName))
+                .Should().Throw<TableMappingException>();
 
         thrown.Which.TableName.Should().Be(MappingTableName);
         thrown.Which.MappingType.Should().Be<DuplicateColumnRow>();
@@ -603,8 +608,9 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void 型付きTableは属性を付けたプロパティにpublicなsetterがない場合に失敗します()
     {
-        var thrown = FluentActions.Invoking(() => book.ReadTable<AttributedPropertyWithoutPublicSetterRow>(MappingTableName))
-            .Should().Throw<TableMappingException>();
+        var thrown =
+            FluentActions.Invoking(() => book.ReadTable<AttributedPropertyWithoutPublicSetterRow>(MappingTableName))
+                .Should().Throw<TableMappingException>();
 
         thrown.Which.TableName.Should().Be(MappingTableName);
         thrown.Which.MappingType.Should().Be<AttributedPropertyWithoutPublicSetterRow>();
@@ -620,9 +626,10 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void 型付きTableは属性のない読み取り専用プロパティを無視します()
     {
-        var rows = book
-            .ReadTable<RowWithReadOnlyProperty>(MappingTableName)
-            .ToArray();
+        var rows =
+            book
+                .ReadTable<RowWithReadOnlyProperty>(MappingTableName)
+                .ToArray();
 
         rows
             .Select(row => row.IntegerValue)
@@ -636,8 +643,9 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void 型付きTableはpublicな引数なしコンストラクターがない型では失敗します()
     {
-        var thrown = FluentActions.Invoking(() => book.ReadTable<RowWithoutPublicParameterlessConstructor>(MappingTableName))
-            .Should().Throw<TableMappingException>();
+        var thrown =
+            FluentActions.Invoking(() => book.ReadTable<RowWithoutPublicParameterlessConstructor>(MappingTableName))
+                .Should().Throw<TableMappingException>();
 
         thrown.Which.TableName.Should().Be(MappingTableName);
         thrown.Which.MappingType.Should().Be<RowWithoutPublicParameterlessConstructor>();

@@ -60,13 +60,15 @@ public class Table
     {
         TableDefinitionPart = tableDefinitionPart;
         this.worksheet = worksheet;
-        rangeReference = CellRangeReference.Parse(
-            TableXml.Reference?.Value ?? throw new InvalidDataException());
+        rangeReference =
+            CellRangeReference.Parse(
+                TableXml.Reference?.Value ?? throw new InvalidDataException());
         columns = new(this);
-        rows = [
-            .. from dataRow in DataRowIndexes.WithIndex()
-               select new TableRow(this, dataRow.Index, dataRow.Value)
-        ];
+        rows =
+            [
+                .. from dataRow in DataRowIndexes.WithIndex()
+                   select new TableRow(this, dataRow.Index, dataRow.Value)
+            ];
     }
 
     IEnumerable<uint> DataRowIndexes =>

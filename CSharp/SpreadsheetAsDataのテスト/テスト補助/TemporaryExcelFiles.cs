@@ -18,11 +18,12 @@ sealed class TemporaryExcelFiles : IDisposable
     {
         var copiedPath = NewFilePath();
 
-        using var source = File.Open(
-            Path.Combine("TestData", sourceFileName),
-            FileMode.Open,
-            FileAccess.Read,
-            FileShare.ReadWrite);
+        using var source =
+            File.Open(
+                Path.Combine("TestData", sourceFileName),
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.ReadWrite);
         using var destination = File.Create(copiedPath);
 
         source.CopyTo(destination);

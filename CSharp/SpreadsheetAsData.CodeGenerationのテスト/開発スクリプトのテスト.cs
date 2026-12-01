@@ -18,9 +18,10 @@ public sealed class GitHubPages生成スクリプトのテスト
         var markerPath = Path.Combine(repository.DirectoryPath, "keep.txt");
         File.WriteAllText(markerPath, "keep");
 
-        var outputPath = withTrailingSeparator
-            ? repository.DirectoryPath + Path.DirectorySeparatorChar
-            : repository.DirectoryPath;
+        var outputPath =
+            withTrailingSeparator
+                ? repository.DirectoryPath + Path.DirectorySeparatorChar
+                : repository.DirectoryPath;
         var tested = await repository.RunPages(outputPath);
 
         using var scope = new AssertionScope();
@@ -145,8 +146,9 @@ public sealed class 変更ファイル正規化スクリプトのテスト
 
 sealed class 一時スクリプトリポジトリ : IDisposable
 {
-    internal string DirectoryPath { get; } = Path.Combine(
-        Path.GetTempPath(), "SpreadsheetAsData.Tests", Guid.NewGuid().ToString("N"));
+    internal string DirectoryPath { get; } =
+        Path.Combine(
+            Path.GetTempPath(), "SpreadsheetAsData.Tests", Guid.NewGuid().ToString("N"));
 
     internal 一時スクリプトリポジトリ() =>
         Directory.CreateDirectory(Path.Combine(DirectoryPath, "scripts"));

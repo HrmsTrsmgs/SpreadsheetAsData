@@ -21,11 +21,12 @@ public sealed class コード生成型付きTableのテスト : IDisposable
     [Fact]
     public void 生成されたTableはPOCOをExcel上の順序で列挙します()
     {
-        using var book = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    BasicStructureExcelFilePath))
-            .GeneratedInstance<Workbook>("BasicStructureBook");
+        using var book =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        BasicStructureExcelFilePath))
+                .GeneratedInstance<Workbook>("BasicStructureBook");
 
         dynamic bookAccessor = book;
         IEnumerable<object> salesDetail = bookAccessor.SalesDetail;
@@ -42,11 +43,12 @@ public sealed class コード生成型付きTableのテスト : IDisposable
     [Fact]
     public void 生成されたTableをTableとして扱うと非型付き行を利用できます()
     {
-        using var book = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    BasicStructureExcelFilePath))
-            .GeneratedInstance<Workbook>("BasicStructureBook");
+        using var book =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        BasicStructureExcelFilePath))
+                .GeneratedInstance<Workbook>("BasicStructureBook");
 
         dynamic bookAccessor = book;
         Table tested = bookAccessor.SalesDetail;
@@ -65,9 +67,10 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         }
 
         using var sourceBook = Workbook.Open(excelFilePath);
-        var tested = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(excelFilePath))
-            .GeneratedInstance<IEnumerable<object>>("SalesDetailTable", sourceBook.Tables["sales_detail"]);
+        var tested =
+            GeneratedCodeInspection
+                .AssemblyFrom(GeneratedCodeInspection.GenerateSources(excelFilePath))
+                .GeneratedInstance<IEnumerable<object>>("SalesDetailTable", sourceBook.Tables["sales_detail"]);
 
         tested.Select(it => PropertyValue(it, "Description")).Should().Equal(1d, "b");
     }
@@ -77,9 +80,10 @@ public sealed class コード生成型付きTableのテスト : IDisposable
     {
         const string excelFilePath = @"TestData\コード生成\改行列名.xlsx";
         using var sourceBook = Workbook.Open(excelFilePath, validate: true);
-        var tested = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(excelFilePath))
-            .GeneratedInstance<IEnumerable<object>>("SalesDetailTable", sourceBook.Tables["sales_detail"]);
+        var tested =
+            GeneratedCodeInspection
+                .AssemblyFrom(GeneratedCodeInspection.GenerateSources(excelFilePath))
+                .GeneratedInstance<IEnumerable<object>>("SalesDetailTable", sourceBook.Tables["sales_detail"]);
 
         tested.Select(it => PropertyValue(it, "Customer_id")).Should().Equal(1, 2);
     }
@@ -87,11 +91,12 @@ public sealed class コード生成型付きTableのテスト : IDisposable
     [Fact]
     public void 生成されたTable型からTableの構造情報を使用できます()
     {
-        using var book = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    BasicStructureExcelFilePath))
-            .GeneratedInstance<Workbook>("BasicStructureBook");
+        using var book =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        BasicStructureExcelFilePath))
+                .GeneratedInstance<Workbook>("BasicStructureBook");
 
         dynamic bookAccessor = book;
         Table tested = bookAccessor.SalesDetail;
@@ -107,11 +112,12 @@ public sealed class コード生成型付きTableのテスト : IDisposable
     {
         (object? CustomerId, object? Amount, object? Description)[] generatedRows;
 
-        using (var generatedWorkbook = GeneratedCodeInspection
-                   .AssemblyFrom(
-                       GeneratedCodeInspection.GenerateSources(
-                           BasicStructureExcelFilePath))
-                   .GeneratedInstance<Workbook>("BasicStructureBook"))
+        using (var generatedWorkbook =
+            GeneratedCodeInspection
+                       .AssemblyFrom(
+                           GeneratedCodeInspection.GenerateSources(
+                               BasicStructureExcelFilePath))
+                       .GeneratedInstance<Workbook>("BasicStructureBook"))
         {
             dynamic bookAccessor = generatedWorkbook;
             IEnumerable<object> salesDetail = bookAccessor.SalesDetail;
@@ -128,11 +134,12 @@ public sealed class コード生成型付きTableのテスト : IDisposable
     [Fact]
     public void 生成されたBookのReadは生成されたTableと同じ行データを返します()
     {
-        using var book = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    BasicStructureExcelFilePath))
-            .GeneratedInstance<Workbook>("BasicStructureBook");
+        using var book =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        BasicStructureExcelFilePath))
+                .GeneratedInstance<Workbook>("BasicStructureBook");
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         IEnumerable<object> tested = dataAccessor.SalesDetail;
@@ -145,22 +152,26 @@ public sealed class コード生成型付きTableのテスト : IDisposable
     [Fact]
     public void 生成されたBookのReplaceは生成されたTableのReplaceと同じセル値を書き込みます()
     {
-        var generatedAssembly = GeneratedCodeInspection.AssemblyFrom(
-            GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath));
+        var generatedAssembly =
+            GeneratedCodeInspection.AssemblyFrom(
+                GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath));
         var rowType = generatedAssembly.GeneratedType("SalesDetail");
-        using var tested = generatedAssembly.GeneratedInstance<Workbook>(
-            "BasicStructureBook",
-            temporaryFiles.Copy(BasicStructureExcelFilePath));
-        using var tableBook = generatedAssembly.GeneratedInstance<Workbook>(
-            "BasicStructureBook",
-            temporaryFiles.Copy(BasicStructureExcelFilePath));
+        using var tested =
+            generatedAssembly.GeneratedInstance<Workbook>(
+                "BasicStructureBook",
+                temporaryFiles.Copy(BasicStructureExcelFilePath));
+        using var tableBook =
+            generatedAssembly.GeneratedInstance<Workbook>(
+                "BasicStructureBook",
+                temporaryFiles.Copy(BasicStructureExcelFilePath));
         dynamic bookAccessor = tested;
         dynamic tableBookAccessor = tableBook;
         dynamic dataAccessor = bookAccessor.Read();
-        dynamic replacement = CreateRows(
-            rowType,
-            (10, 1.5, "first"),
-            (20, 2.5, "second"));
+        dynamic replacement =
+            CreateRows(
+                rowType,
+                (10, 1.5, "first"),
+                (20, 2.5, "second"));
         dataAccessor.SalesDetail = replacement;
 
         bookAccessor.Replace(dataAccessor);
@@ -264,33 +275,36 @@ public sealed class コード生成型付きTableのテスト : IDisposable
     public void 生成されたTableのReplaceは手書きPOCOのReplaceと同じセル値を保存します()
     {
         var filePath = temporaryFiles.Copy(BasicStructureExcelFilePath);
-        var generatedAssembly = GeneratedCodeInspection.AssemblyFrom(
-            GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath));
+        var generatedAssembly =
+            GeneratedCodeInspection.AssemblyFrom(
+                GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath));
         var rowType = generatedAssembly.GeneratedType("SalesDetail");
         ReadTableComparison[] replacement =
-        [
-            new()
-            {
-                CustomerId = 10,
-                Amount = 1.5,
-                Description = "first"
-            },
-            new()
-            {
-                CustomerId = 20,
-                Amount = 2.5,
-                Description = "second"
-            }
-        ];
+            [
+                new()
+                {
+                    CustomerId = 10,
+                    Amount = 1.5,
+                    Description = "first"
+                },
+                new()
+                {
+                    CustomerId = 20,
+                    Amount = 2.5,
+                    Description = "second"
+                }
+            ];
 
-        using (var tested = generatedAssembly.GeneratedInstance<Workbook>(
-                   "BasicStructureBook",
-                   filePath))
+        using (var tested =
+            generatedAssembly.GeneratedInstance<Workbook>(
+                       "BasicStructureBook",
+                       filePath))
         {
             dynamic bookAccessor = tested;
-            dynamic generatedRows = CreateRows(
-                rowType,
-                [.. replacement.Select(it => (it.CustomerId, it.Amount, it.Description))]);
+            dynamic generatedRows =
+                CreateRows(
+                    rowType,
+                    [.. replacement.Select(it => (it.CustomerId, it.Amount, it.Description))]);
 
             bookAccessor.SalesDetail.Replace(generatedRows);
             tested.Save();
@@ -375,8 +389,9 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         Type rowType,
         (int CustomerId, double Amount, string Description) source)
     {
-        var row = Activator.CreateInstance(rowType)
-            ?? throw new InvalidOperationException(rowType.Name);
+        var row =
+            Activator.CreateInstance(rowType)
+                ?? throw new InvalidOperationException(rowType.Name);
 
         rowType.GetProperty("CustomerId")?.SetValue(row, source.CustomerId);
         rowType.GetProperty("Amount")?.SetValue(row, source.Amount);

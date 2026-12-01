@@ -20,12 +20,13 @@ public sealed class コード生成型推論のテスト
         string propertyName,
         Type propertyType)
     {
-        var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    DefinedNamesExcelFilePath))
-            .GeneratedType("定義名Data")
-            .GetProperty(propertyName);
+        var tested =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        DefinedNamesExcelFilePath))
+                .GeneratedType("定義名Data")
+                .GetProperty(propertyName);
 
         tested.Should().NotBeNull();
         tested.PropertyType.Should().Be(propertyType);
@@ -42,10 +43,11 @@ public sealed class コード生成型推論のテスト
             book.Save();
         }
 
-        var tested = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(excelFilePath))
-            .GeneratedType($"{Path.GetFileNameWithoutExtension(excelFilePath).ToCSharpIdentifier()}Data")
-            .GetProperty("MainCell");
+        var tested =
+            GeneratedCodeInspection
+                .AssemblyFrom(GeneratedCodeInspection.GenerateSources(excelFilePath))
+                .GeneratedType($"{Path.GetFileNameWithoutExtension(excelFilePath).ToCSharpIdentifier()}Data")
+                .GetProperty("MainCell");
 
         tested.Should().NotBeNull();
         tested.PropertyType.Should().Be<bool>();
@@ -54,12 +56,13 @@ public sealed class コード生成型推論のテスト
     [Fact]
     public void ブックスコープの複数セル定義名を二次元の値列挙となるDataプロパティとして生成します()
     {
-        var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    DefinedNamesExcelFilePath))
-            .GeneratedType("定義名Data")
-            .GetProperty("MainRange");
+        var tested =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        DefinedNamesExcelFilePath))
+                .GeneratedType("定義名Data")
+                .GetProperty("MainRange");
 
         tested.Should().NotBeNull();
         tested.PropertyType.Should().Be<IEnumerable<IEnumerable<object?>>>();
@@ -69,12 +72,13 @@ public sealed class コード生成型推論のテスト
     [Fact]
     public void シートローカルの単一セル定義名を現在値と同じ型のDataプロパティとして生成します()
     {
-        var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    DefinedNamesExcelFilePath))
-            .GeneratedType("定義名Data")
-            .GetProperty("LocalCell");
+        var tested =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        DefinedNamesExcelFilePath))
+                .GeneratedType("定義名Data")
+                .GetProperty("LocalCell");
 
         tested.Should().NotBeNull();
         tested.PropertyType.Should().Be<double>();
@@ -83,12 +87,13 @@ public sealed class コード生成型推論のテスト
     [Fact]
     public void シートローカルの複数セル定義名を二次元の値列挙となるDataプロパティとして生成します()
     {
-        var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    DefinedNamesExcelFilePath))
-            .GeneratedType("定義名Data")
-            .GetProperty("LocalRange");
+        var tested =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        DefinedNamesExcelFilePath))
+                .GeneratedType("定義名Data")
+                .GetProperty("LocalRange");
 
         tested.Should().NotBeNull();
         tested.PropertyType.Should().Be<IEnumerable<IEnumerable<object?>>>();
@@ -103,12 +108,13 @@ public sealed class コード生成型推論のテスト
     public void 自動名前変換で対応する定義名にはSpreadsheetName属性を生成しません(
         string propertyName)
     {
-        var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    DefinedNamesExcelFilePath))
-            .GeneratedType("定義名Data")
-            .GetProperty(propertyName);
+        var tested =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        DefinedNamesExcelFilePath))
+                .GeneratedType("定義名Data")
+                .GetProperty(propertyName);
 
         tested.Should().NotBeNull();
         tested.GetCustomAttribute<SpreadsheetNameAttribute>()
@@ -121,13 +127,15 @@ public sealed class コード生成型推論のテスト
     public void Excelテーブルを生成行データの列挙となるDataプロパティとして生成します(
         string generatedName)
     {
-        var generatedAssembly = GeneratedCodeInspection.AssemblyFrom(
-            GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath));
+        var generatedAssembly =
+            GeneratedCodeInspection.AssemblyFrom(
+                GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath));
         var rowType = generatedAssembly.GeneratedType(generatedName);
         var expectedType = typeof(IEnumerable<>).MakeGenericType(rowType);
-        var tested = generatedAssembly
-            .GeneratedType("BasicStructureData")
-            .GetProperty(generatedName);
+        var tested =
+            generatedAssembly
+                .GeneratedType("BasicStructureData")
+                .GetProperty(generatedName);
 
         tested.Should().NotBeNull();
         tested.PropertyType.Should().Be(expectedType);
@@ -136,11 +144,12 @@ public sealed class コード生成型推論のテスト
     [Fact]
     public void 整数値だけを持つ列をintプロパティとして生成します()
     {
-        var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath))
-            .GeneratedType("SalesDetail")
-            .GetProperty("CustomerId");
+        var tested =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath))
+                .GeneratedType("SalesDetail")
+                .GetProperty("CustomerId");
 
         tested.Should().NotBeNull();
         tested.PropertyType.Should().Be<int>();
@@ -149,11 +158,12 @@ public sealed class コード生成型推論のテスト
     [Fact]
     public void 小数値を持つ列をdoubleプロパティとして生成します()
     {
-        var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath))
-            .GeneratedType("SalesDetail")
-            .GetProperty("Amount");
+        var tested =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath))
+                .GeneratedType("SalesDetail")
+                .GetProperty("Amount");
 
         tested.Should().NotBeNull();
         tested.PropertyType.Should().Be<double>();
@@ -176,10 +186,11 @@ public sealed class コード生成型推論のテスト
             book.Save();
         }
 
-        var tested = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(excelFilePath))
-            .GeneratedType("SalesDetail")
-            .GetProperty("CustomerId");
+        var tested =
+            GeneratedCodeInspection
+                .AssemblyFrom(GeneratedCodeInspection.GenerateSources(excelFilePath))
+                .GeneratedType("SalesDetail")
+                .GetProperty("CustomerId");
 
         tested.Should().NotBeNull();
         tested.PropertyType.Should().Be(propertyType);
@@ -188,11 +199,12 @@ public sealed class コード生成型推論のテスト
     [Fact]
     public void 文字列値を持つ列をstringプロパティとして生成します()
     {
-        var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath))
-            .GeneratedType("SalesDetail")
-            .GetProperty("Description");
+        var tested =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath))
+                .GeneratedType("SalesDetail")
+                .GetProperty("Description");
 
         tested.Should().NotBeNull();
         tested.PropertyType.Should().Be<string>();
@@ -209,10 +221,11 @@ public sealed class コード生成型推論のテスト
             book.Save();
         }
 
-        var tested = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(excelFilePath))
-            .GeneratedType("SalesDetail")
-            .GetProperty("Description");
+        var tested =
+            GeneratedCodeInspection
+                .AssemblyFrom(GeneratedCodeInspection.GenerateSources(excelFilePath))
+                .GeneratedType("SalesDetail")
+                .GetProperty("Description");
 
         tested.Should().NotBeNull();
         tested.GetCustomAttribute<DynamicAttribute>().Should().NotBeNull();
@@ -246,10 +259,11 @@ public sealed class コード生成型推論のテスト
             book.Save();
         }
 
-        var tested = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(excelFilePath))
-            .GeneratedType("SalesDetail")
-            .GetProperty("Description");
+        var tested =
+            GeneratedCodeInspection
+                .AssemblyFrom(GeneratedCodeInspection.GenerateSources(excelFilePath))
+                .GeneratedType("SalesDetail")
+                .GetProperty("Description");
 
         tested.Should().NotBeNull();
         tested.PropertyType.Should().Be<string>();
@@ -266,10 +280,11 @@ public sealed class コード生成型推論のテスト
             book.Save();
         }
 
-        var tested = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(excelFilePath))
-            .GeneratedType("型付き行マッピング")
-            .GetProperty("文字列");
+        var tested =
+            GeneratedCodeInspection
+                .AssemblyFrom(GeneratedCodeInspection.GenerateSources(excelFilePath))
+                .GeneratedType("型付き行マッピング")
+                .GetProperty("文字列");
 
         tested.Should().NotBeNull();
         tested.PropertyType.Should().Be<string>();
@@ -278,11 +293,12 @@ public sealed class コード生成型推論のテスト
     [Fact]
     public void 真偽値だけを持つ列をboolプロパティとして生成します()
     {
-        var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(@"TestData\テーブル.xlsx"))
-            .GeneratedType("型付き行マッピング")
-            .GetProperty("真偽値");
+        var tested =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(@"TestData\テーブル.xlsx"))
+                .GeneratedType("型付き行マッピング")
+                .GetProperty("真偽値");
 
         tested.Should().NotBeNull();
         tested.PropertyType.Should().Be<bool>();
@@ -291,11 +307,12 @@ public sealed class コード生成型推論のテスト
     [Fact]
     public void 整数値と空白を持つ列をnullableなintプロパティとして生成します()
     {
-        var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(@"TestData\テーブル.xlsx"))
-            .GeneratedType("空白数値マッピング")
-            .GetProperty("数値");
+        var tested =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(@"TestData\テーブル.xlsx"))
+                .GeneratedType("空白数値マッピング")
+                .GetProperty("数値");
 
         tested.Should().NotBeNull();
         tested.PropertyType.Should().Be<int?>();
@@ -304,11 +321,12 @@ public sealed class コード生成型推論のテスト
     [Fact]
     public void 真偽値と空白を持つ列をnullableなboolプロパティとして生成します()
     {
-        var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(@"TestData\テーブル.xlsx"))
-            .GeneratedType("空白数値マッピング")
-            .GetProperty("真偽値");
+        var tested =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(@"TestData\テーブル.xlsx"))
+                .GeneratedType("空白数値マッピング")
+                .GetProperty("真偽値");
 
         tested.Should().NotBeNull();
         tested.PropertyType.Should().Be<bool?>();
@@ -317,11 +335,12 @@ public sealed class コード生成型推論のテスト
     [Fact]
     public void 小数値と空白を持つ列をnullableなdoubleプロパティとして生成します()
     {
-        var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(@"TestData\テーブル.xlsx"))
-            .GeneratedType("空白数値マッピング")
-            .GetProperty("小数");
+        var tested =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(@"TestData\テーブル.xlsx"))
+                .GeneratedType("空白数値マッピング")
+                .GetProperty("小数");
 
         tested.Should().NotBeNull();
         tested.PropertyType.Should().Be<double?>();
@@ -330,11 +349,12 @@ public sealed class コード生成型推論のテスト
     [Fact]
     public void 列名と生成プロパティ名が一致する場合は列属性を生成しません()
     {
-        var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath))
-            .GeneratedType("SalesDetail")
-            .GetProperty("Amount");
+        var tested =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath))
+                .GeneratedType("SalesDetail")
+                .GetProperty("Amount");
 
         tested.Should().NotBeNull();
         tested.GetCustomAttribute<SpreadsheetNameAttribute>()
@@ -344,11 +364,12 @@ public sealed class コード生成型推論のテスト
     [Fact]
     public void 列名と生成プロパティ名が異なる場合は列属性に元のExcel列名を設定します()
     {
-        var generatedProperty = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(IntegratedExcelFilePath))
-            .GeneratedType("SalesDetail")
-            .GetProperty("CustomerId");
+        var generatedProperty =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(IntegratedExcelFilePath))
+                .GeneratedType("SalesDetail")
+                .GetProperty("CustomerId");
 
         generatedProperty.Should().NotBeNull();
 

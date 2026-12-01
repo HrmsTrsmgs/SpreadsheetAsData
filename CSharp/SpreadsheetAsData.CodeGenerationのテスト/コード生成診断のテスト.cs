@@ -141,11 +141,12 @@ public sealed class コード生成診断のテスト
         GeneratedCodeInspection
             .GenerateDiagnostics(
                 BasicStructureExcelFilePath,
-                options => options.NameMappings = new()
-                {
-                    ["sales_detail"] = "@SalesDetail",
-                    ["sales_detail.customer_id"] = "SalesDetail"
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        ["sales_detail"] = "@SalesDetail",
+                        ["sales_detail.customer_id"] = "SalesDetail"
+                    })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, "SalesDetail", ["customer_id"]));
     }
@@ -276,11 +277,12 @@ public sealed class コード生成診断のテスト
         GeneratedCodeInspection
             .GenerateDiagnostics(
                 DefinedNamesWithoutCollisionsExcelFilePath,
-                options => options.NameMappings = new()
-                {
-                    [cellMappingKey] = "SharedValue",
-                    [rangeMappingKey] = "SharedValue"
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        [cellMappingKey] = "SharedValue",
+                        [rangeMappingKey] = "SharedValue"
+                    })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, "SharedValue", [cellName, rangeName]));
     }
@@ -291,11 +293,12 @@ public sealed class コード生成診断のテスト
         GeneratedCodeInspection
             .GenerateDiagnostics(
                 DefinedNamesWithoutCollisionsExcelFilePath,
-                options => options.NameMappings = new()
-                {
-                    ["book.main_cell"] = "SalesDetail",
-                    ["sales_data"] = "SalesDetail"
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        ["book.main_cell"] = "SalesDetail",
+                        ["sales_data"] = "SalesDetail"
+                    })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, "SalesDetail", ["main_cell", "sales_data", "sales_detail"]));
     }
@@ -306,11 +309,12 @@ public sealed class コード生成診断のテスト
         GeneratedCodeInspection
             .GenerateDiagnostics(
                 DefinedNamesWithoutCollisionsExcelFilePath,
-                options => options.NameMappings = new()
-                {
-                    ["book.main_cell"] = "SharedValue",
-                    ["sales_data.local_cell"] = "SharedValue"
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        ["book.main_cell"] = "SharedValue",
+                        ["sales_data.local_cell"] = "SharedValue"
+                    })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, "SharedValue", ["main_cell", "local_cell"]));
     }
@@ -340,9 +344,10 @@ public sealed class コード生成診断のテスト
     [Fact]
     public void 異なるテーブルから同じTable型名と行データ型名を生成する場合に両方を診断します()
     {
-        var tested = GeneratedCodeInspection.GenerateDiagnostics(
-            DefinedNamesWithoutCollisionsExcelFilePath,
-            options => options.NameMappings = new() { ["product_list"] = "SalesDetail" });
+        var tested =
+            GeneratedCodeInspection.GenerateDiagnostics(
+                DefinedNamesWithoutCollisionsExcelFilePath,
+                options => options.NameMappings = new() { ["product_list"] = "SalesDetail" });
 
         tested.Should().ContainEquivalentOf(
             new CodeGenerationDiagnostic(true, "SalesDetailTable", ["sales_detail", "product_list"]));
@@ -375,11 +380,12 @@ public sealed class コード生成診断のテスト
         GeneratedCodeInspection
             .GenerateDiagnostics(
                 DefinedNamesWithoutCollisionsExcelFilePath,
-                options => options.NameMappings = new()
-                {
-                    ["book.main_cell"] = equivalentName,
-                    ["book.main_range"] = "SharedValue"
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        ["book.main_cell"] = equivalentName,
+                        ["book.main_range"] = "SharedValue"
+                    })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, "SharedValue", ["main_cell", "main_range"]));
     }
@@ -397,11 +403,12 @@ public sealed class コード生成診断のテスト
         GeneratedCodeInspection
             .GenerateDiagnostics(
                 DefinedNamesWithoutCollisionsExcelFilePath,
-                options => options.NameMappings = new()
-                {
-                    [firstMappingKey] = "Shared\u200CValue",
-                    [secondMappingKey] = "SharedValue"
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        [firstMappingKey] = "Shared\u200CValue",
+                        [secondMappingKey] = "SharedValue"
+                    })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, "SharedValue", [firstSourceName, secondSourceName]));
     }
@@ -438,11 +445,12 @@ public sealed class コード生成診断のテスト
         GeneratedCodeInspection
             .GenerateDiagnostics(
                 DefinedNamesWithoutCollisionsExcelFilePath,
-                options => options.NameMappings = new()
-                {
-                    ["book.main_cell"] = "SharedValue",
-                    ["book.main_range"] = "sharedValue"
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        ["book.main_cell"] = "SharedValue",
+                        ["book.main_range"] = "sharedValue"
+                    })
             .Should().BeEmpty();
     }
 
@@ -452,11 +460,12 @@ public sealed class コード生成診断のテスト
         GeneratedCodeInspection
             .GenerateDiagnostics(
                 DefinedNamesWithoutCollisionsExcelFilePath,
-                options => options.NameMappings = new()
-                {
-                    ["sales_detail.customer_id"] = "SharedValue",
-                    ["product_list.id"] = "SharedValue"
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        ["sales_detail.customer_id"] = "SharedValue",
+                        ["product_list.id"] = "SharedValue"
+                    })
             .Should().BeEmpty();
     }
 
@@ -495,13 +504,14 @@ public sealed class コード生成診断のテスト
         GeneratedCodeInspection
             .GenerateDiagnostics(
                 DefinedNamesWithoutCollisionsExcelFilePath,
-                options => options.NameMappings = new()
-                {
-                    ["sales_data"] = "@@Read",
-                    ["sales_detail"] = "bad-table",
-                    ["book.main_cell"] = "bad.cell",
-                    ["sales_detail.customer_id"] = "bad column"
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        ["sales_data"] = "@@Read",
+                        ["sales_detail"] = "bad-table",
+                        ["book.main_cell"] = "bad.cell",
+                        ["sales_detail.customer_id"] = "bad column"
+                    })
             .Should().BeEquivalentTo<CodeGenerationDiagnostic>(
                 [
                     new(true, "@@Read", ["sales_data"], "sales_data"),

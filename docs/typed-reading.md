@@ -203,17 +203,19 @@ public sealed class OrderBookData
 ```csharp
 using Marimo.SpreadsheetAsData.CodeGeneration;
 
-var sources = WorkbookWrapperGenerator.GenerateSources(
-    "orders.xlsx",
-    options =>
-    {
-        options.Namespace = "MyApp.Spreadsheets";
-        options.NameMappings = new()
+var sources =
+    WorkbookWrapperGenerator.GenerateSources(
+        "orders.xlsx",
+        options =>
         {
-            ["注文一覧"] = "Orders",
-            ["注文一覧.商品名"] = "ProductName"
-        };
-    });
+            options.Namespace = "MyApp.Spreadsheets";
+            options.NameMappings =
+                new()
+                {
+                    ["注文一覧"] = "Orders",
+                    ["注文一覧.商品名"] = "ProductName"
+                };
+        });
 ```
 
 `GenerateSources` はC#ソース文字列の配列を返します。
@@ -299,13 +301,14 @@ Excel上のブック名、シート名、テーブル名、列名、定義名は
 自動変換だけでは意図した名前にならない場合は、`CodeGenerationOptions.NameMappings` で明示的に対応を指定します。
 
 ```csharp
-options.NameMappings = new()
-{
-    ["sales_detail"] = "SalesDetail",
-    ["sales_detail.customer_id"] = "CustomerId",
-    ["book.main_cell"] = "MainCell",
-    ["sales_data.local_cell"] = "LocalCell"
-};
+options.NameMappings =
+    new()
+    {
+        ["sales_detail"] = "SalesDetail",
+        ["sales_detail.customer_id"] = "CustomerId",
+        ["book.main_cell"] = "MainCell",
+        ["sales_data.local_cell"] = "LocalCell"
+    };
 ```
 
 文脈付きキーは、単純キーより優先されます。

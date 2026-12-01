@@ -36,8 +36,9 @@ public sealed class テスト補助のテスト
             {
                 try
                 {
-                    using var process = System.Diagnostics.Process.GetProcessById(
-                        int.Parse(File.ReadAllText(processIdPath)));
+                    using var process =
+                        System.Diagnostics.Process.GetProcessById(
+                            int.Parse(File.ReadAllText(processIdPath)));
                     if (!process.HasExited)
                     {
                         process.Kill(entireProcessTree: true);

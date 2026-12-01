@@ -29,16 +29,17 @@ static class GeneratedSourceCompiler
             from source in sources
             select CSharpSyntaxTree.ParseText(source, path: sourceFilePath);
 
-        var compilation = CSharpCompilation.Create(
-            $"SpreadsheetAsData.Generated.{Guid.NewGuid():N}",
-            syntaxTrees,
-            References,
-            new CSharpCompilationOptions(
-                OutputKind.DynamicallyLinkedLibrary,
-                nullableContextOptions: nullableContextOptions,
-                specificDiagnosticOptions:
-                    from id in warningsAsErrors ?? []
-                    select new KeyValuePair<string, ReportDiagnostic>(id, ReportDiagnostic.Error)));
+        var compilation =
+            CSharpCompilation.Create(
+                $"SpreadsheetAsData.Generated.{Guid.NewGuid():N}",
+                syntaxTrees,
+                References,
+                new CSharpCompilationOptions(
+                    OutputKind.DynamicallyLinkedLibrary,
+                    nullableContextOptions: nullableContextOptions,
+                    specificDiagnosticOptions:
+                        from id in warningsAsErrors ?? []
+                        select new KeyValuePair<string, ReportDiagnostic>(id, ReportDiagnostic.Error)));
 
         using var stream = new MemoryStream();
         var result = compilation.Emit(stream);
