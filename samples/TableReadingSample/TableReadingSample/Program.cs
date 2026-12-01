@@ -31,16 +31,21 @@ foreach (var row in table.Rows)
         $"{row.WorksheetRowIndex}: {row["商品名"].Value} / {row["数量"].Value}");
 }
 
+/// <summary>注文表の一行を受け取り、数量と単価から明細金額を計算するサンプルの行型です。</summary>
 public sealed class OrderRow
 {
+    /// <summary>Excel上の「商品名」に対応付けるプロパティです。</summary>
     [SpreadsheetName("商品名")]
     public string ProductName { get; set; } = "";
 
+    /// <summary>Excel上の「数量」に対応付けるプロパティです。</summary>
     [SpreadsheetName("数量")]
     public int Quantity { get; set; }
 
+    /// <summary>Excel上の「単価」に対応付けるプロパティです。</summary>
     [SpreadsheetName("単価")]
     public double UnitPrice { get; set; }
 
+    /// <summary>注文の数量に単価を掛けた明細金額です。</summary>
     public double TotalPrice => Quantity * UnitPrice;
 }
