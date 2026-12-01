@@ -16,6 +16,9 @@ public class Workbook : IDisposable
     /// ブック内の定義名とExcelテーブルをデータオブジェクトへ対応付けます。
     /// </summary>
     readonly WorkbookDataMapper dataMapper;
+    readonly bool allowMissingTables;
+    readonly bool allowMissingColumns;
+    readonly bool allowMissingDefinedNames;
 
     /// <summary>
     /// <see cref="Dispose(bool)"/> の多重実行を防ぐための状態です。
@@ -59,7 +62,21 @@ public class Workbook : IDisposable
     /// 派生した型付きブックから、指定したファイルをブックとして開きます。
     /// </summary>
     /// <param name="filePath">開く Spreadsheet ファイルのパス。</param>
-    protected Workbook(string filePath) : this(DocumentSession.Open(filePath))
+    protected Workbook(string filePath) : this(filePath, allowMissingTargets: false)
+    {
+    }
+
+    /// <summary>
+    /// 派生した型付きブックから、指定したファイルを開き、欠落した書き込み先の扱いを設定します。
+    /// </summary>
+    /// <param name="filePath">開く Spreadsheet ファイルのパス。</param>
+    /// <param name="allowMissingTargets">欠落した書き込み先を許容する場合は <see langword="true"/>。</param>
+    protected Workbook(string filePath, bool allowMissingTargets)
+        : this(
+            DocumentSession.Open(filePath),
+            allowMissingTables: allowMissingTargets,
+            allowMissingColumns: allowMissingTargets,
+            allowMissingDefinedNames: false)
     {
     }
 
@@ -67,7 +84,21 @@ public class Workbook : IDisposable
     /// 派生した型付きブックから、指定したストリーム上のファイルを開きます。
     /// </summary>
     /// <param name="stream">開く Spreadsheet ファイルを格納したストリーム。</param>
-    protected Workbook(Stream stream) : this(DocumentSession.Open(stream))
+    protected Workbook(Stream stream) : this(stream, allowMissingTargets: false)
+    {
+    }
+
+    /// <summary>
+    /// 派生した型付きブックから、指定したストリーム上のファイルを開き、欠落した書き込み先の扱いを設定します。
+    /// </summary>
+    /// <param name="stream">開く Spreadsheet ファイルを格納したストリーム。</param>
+    /// <param name="allowMissingTargets">欠落した書き込み先を許容する場合は <see langword="true"/>。</param>
+    protected Workbook(Stream stream, bool allowMissingTargets)
+        : this(
+            DocumentSession.Open(stream),
+            allowMissingTables: allowMissingTargets,
+            allowMissingColumns: allowMissingTargets,
+            allowMissingDefinedNames: false)
     {
     }
 
@@ -75,9 +106,19 @@ public class Workbook : IDisposable
     /// 既に開かれた Open XML ドキュメントのセッションを所有するブックを作成します。
     /// </summary>
     /// <param name="session">ブックとして扱う Open XML ドキュメントのセッション。</param>
-    Workbook(DocumentSession session)
+    /// <param name="allowMissingTables">置換時に対応するテーブルがないプロパティを無視する場合はtrue。</param>
+    /// <param name="allowMissingColumns">置換時に対応する列がないプロパティを無視する場合はtrue。</param>
+    /// <param name="allowMissingDefinedNames">置換時に対応する定義名がないプロパティを無視する場合はtrue。</param>
+    Workbook(
+        DocumentSession session,
+        bool allowMissingTables = true,
+        bool allowMissingColumns = true,
+        bool allowMissingDefinedNames = true)
     {
         documentSession = session;
+        this.allowMissingTables = allowMissingTables;
+        this.allowMissingColumns = allowMissingColumns;
+        this.allowMissingDefinedNames = allowMissingDefinedNames;
         Document = session.Document;
         Range = new(this);
         Cell = new(this);
@@ -236,9 +277,12 @@ public class Workbook : IDisposable
     /// 読み取りと同じ名前対応を使用します。例えば属性のないCellNameは、cell_nameという定義名へ書き込みます。
     /// getterを持たない書き込み専用プロパティは無視します。
     /// シートローカル定義名を明示する場合は、属性のWorksheetNameも指定してください。
+    /// 書き込みを始める前に、対象の定義名・テーブルとテーブル列の対応を検証します。
+    /// <see cref="Open(string)"/>または<see cref="Open(Stream)"/>で開いたブックでは、対応するテーブル、列、定義名がないプロパティを飛ばします。
+    /// 生成Bookでは、<c>Open(..., allowMissingTargets: true)</c>を指定すると、対応するテーブルや列がないプロパティを書き込みません。
     /// </remarks>
     public void Replace<T>(T data) =>
-        dataMapper.Replace(data);
+        dataMapper.Replace(data, allowMissingTables, allowMissingColumns, allowMissingDefinedNames);
 
     /// <summary>
     /// 指定した位置のワークシートを取得します。

@@ -106,52 +106,81 @@ public sealed class WorkbookWrapperComponentsのテスト : IDisposable
                     {
                     }
 
-                    public BasicStructureBook(string filePath) : base(filePath)
+                    public BasicStructureBook(string filePath) : this(filePath, allowMissingTargets: false)
+                    {
+                    }
+
+                    BasicStructureBook(string filePath, bool allowMissingTargets) : base(filePath, allowMissingTargets)
                     {
                     }
 
                     /// <summary>
-                    /// 生成元のシート、テーブルとその列、両スコープの定義名を確認して、Excelブックを開きます。
+                    /// 指定したファイルのExcelブックを型付きで開きます。
                     /// </summary>
-                    /// <exception cref="InvalidDataException">生成元のシート、テーブルとその列、両スコープの定義名のいずれかが存在しないか、テーブルの所属シートが異なるか、単一セルの定義名が複数セルを参照しています。</exception>
+                    /// <param name="filePath">開くExcelファイルのパス。</param>
+                    /// <remarks>生成元との構造を照合します。</remarks>
                     public static new BasicStructureBook Open(string filePath) =>
-                        ValidateStructure(new(filePath));
+                        Open(filePath, allowMissingTargets: false);
 
-                    BasicStructureBook(Stream stream) : base(stream)
+                    /// <summary>
+                    /// 指定したファイルのExcelブックを型付きで開きます。
+                    /// </summary>
+                    /// <param name="filePath">開くExcelファイルのパス。</param>
+                    /// <param name="allowMissingTargets">欠落した書き込み先を許容する場合は <see langword="true"/>。</param>
+                    /// <exception cref="InvalidDataException">構造の照合時に、生成元のシート、テーブルとその列、両スコープの定義名のいずれかが存在しないか、単一セルの定義名が複数セルを参照しています。</exception>
+                    public static new BasicStructureBook Open(string filePath, bool allowMissingTargets) =>
+                        ValidateStructure(new(filePath, allowMissingTargets), allowMissingTargets);
+
+                    BasicStructureBook(Stream stream, bool allowMissingTargets) : base(stream, allowMissingTargets)
                     {
                     }
 
                     /// <summary>
-                    /// 生成元のシート、テーブルとその列、両スコープの定義名を確認して、Stream上のExcelブックを開きます。
+                    /// 指定したストリーム上のExcelブックを型付きで開きます。
                     /// </summary>
-                    /// <exception cref="InvalidDataException">生成元のシート、テーブルとその列、両スコープの定義名のいずれかが存在しないか、テーブルの所属シートが異なるか、単一セルの定義名が複数セルを参照しています。</exception>
+                    /// <param name="stream">開くExcelブックのストリーム。</param>
+                    /// <remarks>生成元との構造を照合します。</remarks>
                     public static new BasicStructureBook Open(Stream stream) =>
-                        ValidateStructure(new(stream));
+                        Open(stream, allowMissingTargets: false);
 
                     /// <summary>
-                    /// 生成元に対応するシート、テーブルとその列、両スコープの定義名を確認し、検証中に例外が発生した場合は開いたブックを破棄します。
+                    /// 指定したストリーム上のExcelブックを型付きで開きます。
                     /// </summary>
-                    static BasicStructureBook ValidateStructure(BasicStructureBook book)
+                    /// <param name="stream">開くExcelブックのストリーム。</param>
+                    /// <param name="allowMissingTargets">欠落した書き込み先を許容する場合は <see langword="true"/>。</param>
+                    /// <exception cref="InvalidDataException">構造の照合時に、生成元のシート、テーブルとその列、両スコープの定義名のいずれかが存在しないか、単一セルの定義名が複数セルを参照しています。</exception>
+                    public static BasicStructureBook Open(Stream stream, bool allowMissingTargets) =>
+                        ValidateStructure(new(stream, allowMissingTargets), allowMissingTargets);
+
+                    /// <summary>
+                    /// 指定された場合に生成元との構造を照合し、照合中に例外が発生した場合は開いたブックを破棄します。
+                    /// </summary>
+                    static BasicStructureBook ValidateStructure(BasicStructureBook book, bool allowMissingTargets)
                     {
+                        bool HasExpectedDefinedName(string? sheetName, string name, bool requiresSingleCell)
+                        {
+                            var namedRanges = book.DefinedNames.Where(definedName => definedName.Name == name
+                                && definedName.Worksheet?.Name == sheetName);
+                            return namedRanges.Any()
+                                ? namedRanges.Any(definedName => !requiresSingleCell
+                                    || definedName.Range.TopLeftCell == definedName.Range.BottomRightCell)
+                                : allowMissingTargets;
+                        }
+
                         try
                         {
                             if (new string[] { "SalesData", "ProductMaster" }
-                                .Any(sheetName => !book.Sheets.ContainsKey(sheetName))
-                                || new (string SheetName, string TableName)[] { ("SalesData", "sales_detail"), ("ProductMaster", "ProductList") }
-                                    .Any(name => !book.Tables.Any(
-                                        table => table.Name == name.TableName && table.Worksheet.Name == name.SheetName))
+                                .Any(sheetName => !allowMissingTargets && !book.Sheets.ContainsKey(sheetName))
+                                || new string[] { "sales_detail", "ProductList" }
+                                    .Any(tableName => !allowMissingTargets
+                                        && !book.Tables.Any(table => table.Name == tableName))
                                 || new (string TableName, string ColumnName)[] { ("sales_detail", "customer_id"), ("sales_detail", "Amount"), ("sales_detail", "Description"), ("ProductList", "Id"), ("ProductList", "Name") }
-                                    .Any(column => !book.Tables[column.TableName].Columns.Contains(column.ColumnName))
+                                    .Any(column => !allowMissingTargets
+                                        && !book.Tables[column.TableName].Columns.Contains(column.ColumnName))
                                 || new (string Name, bool RequiresSingleCell)[] {  }
-                                    .Any(name => !book.DefinedNames.Any(
-                                        definedName => definedName.Worksheet is null && definedName.Name == name.Name
-                                            && (!name.RequiresSingleCell
-                                                || definedName.Range.TopLeftCell == definedName.Range.BottomRightCell)))
+                                    .Any(name => !HasExpectedDefinedName(null, name.Name, name.RequiresSingleCell))
                                 || new (string SheetName, string Name, bool RequiresSingleCell)[] {  }
-                                    .Any(name => !book.DefinedNames.Any(
-                                        definedName => definedName.Worksheet?.Name == name.SheetName && definedName.Name == name.Name
-                                            && (!name.RequiresSingleCell
-                                                || definedName.Range.TopLeftCell == definedName.Range.BottomRightCell))))
+                                    .Any(name => !HasExpectedDefinedName(name.SheetName, name.Name, name.RequiresSingleCell)))
                             {
                                 throw new InvalidDataException();
                             }
