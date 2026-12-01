@@ -101,7 +101,7 @@ public class Cellのテスト : IDisposable
     }
 
     /// <summary>組み込み書式はブック内に書式コードを持たないため、スタイルの書式IDから時刻書式を解決する。</summary>
-    [Fact(Skip = "Excel日時セル読取 01: 組み込み時刻書式の読み取りに着手したら解除")]
+    [Fact]
     public void Valueプロパティは組み込み時刻書式の数値を日時として読み込みます()
     {
         using var book = Workbook.Open(@"TestData\CellDates1900.xlsx");

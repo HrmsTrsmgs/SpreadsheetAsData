@@ -1,5 +1,4 @@
 ﻿using System.Globalization;
-using System.Text.RegularExpressions;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
 using Spreadsheet = DocumentFormat.OpenXml.Spreadsheet;
@@ -8,7 +7,7 @@ namespace Marimo.SpreadsheetAsData;
 /// <summary>
 /// ワークシート上のセルを表します。
 /// </summary>
-public partial class Cell
+public class Cell
 {
     /// <summary>
     /// Open XML から見つけた既存セルをラップします。
@@ -51,11 +50,11 @@ public partial class Cell
     /// </summary>
     /// <remarks>
     /// 空白セルは <see cref="BlankValue"/>、真偽値セルは <see cref="bool"/>、共有文字列・インライン文字列・文字列セルは
-    /// <see cref="string"/>、組み込み日付・日時書式（14～17、22）または日・年の書式記号を含むユーザー定義書式のセルは <see cref="DateTime"/>、
+    /// <see cref="string"/>、組み込み日付・日時書式（14～18、22）または日・時刻の書式記号を含むユーザー定義書式のセルは <see cref="DateTime"/>、
     /// その他の数値セルは <see cref="double"/> として返します。
     /// <see cref="DateTime"/> を設定すると、Excelの日付シリアル値として保存します。
     /// ここでの番号はExcelが定義する表示書式IDです。規格上、14は <c>mm-dd-yy</c>、15は <c>d-mmm-yy</c>、
-    /// 16は <c>d-mmm</c>、17は <c>mmm-yy</c>、22は <c>m/d/yy h:mm</c> に対応し、実際の表示は地域設定に依存します。
+    /// 16は <c>d-mmm</c>、17は <c>mmm-yy</c>、18は <c>h:mm AM/PM</c>、22は <c>m/d/yy h:mm</c> に対応し、実際の表示は地域設定に依存します。
     /// 文字列は部分書式やふりがなを含まない本文として返します。
     /// 文字列を書き換える場合、セル内の部分書式は保持を保証しません。
     /// 値を設定すると、対象セルの既存の数式を削除します。
@@ -152,17 +151,25 @@ public partial class Cell
 
         // 組み込み書式はファイル内で書式文字列を省略できるため、表示書式IDで判定する。
         // 各IDの意味はValueのremarksに記載している。
-        return formatId is >= 14 and <= 17 or 22
-            || (formatCode is not null && CalendarDateFormat().IsMatch(formatCode))
+        formatCode ??= formatId switch
+        {
+            14 => "mm-dd-yy",
+            15 => "d-mmm-yy",
+            16 => "d-mmm",
+            17 => "mmm-yy",
+            18 => "h:mm AM/PM",
+            22 => "m/d/yy h:mm",
+            _ => null
+        };
+
+        return ExcelDateClassification.IsDateSerialValue(
+            text,
+            Xml.DataType?.Value,
+            formatCode,
+            date1904: false)
             ? DateTime.FromOADate(number)
             : number;
     }
-
-    /// <summary>
-    /// 書式の先頭セクションに、リテラルや表示指定ではない日または年の書式記号があるか判定します。
-    /// </summary>
-    [GeneratedRegex(""" \A (?: "[^"]*" | [\\_*]. | \[[^\]]*\] | [^;"\\_*\[dDyY] )* [dDyY] """, RegexOptions.IgnorePatternWhitespace)]
-    private static partial Regex CalendarDateFormat();
 
     /// <summary>
     /// 未格納のセルを初回書き込み時にXMLへ接続し、行と列の昇順を維持します。
