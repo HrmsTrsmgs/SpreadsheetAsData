@@ -37,7 +37,7 @@ public class DefinedNameのテスト
         tested.Value.Should().BeOfType<string>().Which.Should().Be("Hello");
     }
 
-    [Fact(Skip = "定義名の定数 1 引用符を含む文字列定数の対応前のため保留。文字列定数のエスケープを扱うときに解除します。")]
+    [Fact]
     public void Valueは定義名の文字列定数の引用符を復元します()
     {
         using var book = Workbook.Open(@"TestData\定義名の定数\引用符を含む文字列定数.xlsx");

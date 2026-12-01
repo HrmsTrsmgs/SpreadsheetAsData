@@ -50,7 +50,7 @@ public sealed class DefinedName
     public CellRange Range => range ?? throw new NotSupportedException();
 
     /// <summary>
-    /// 定義名が表す単一セルの値、数値定数、または値に二重引用符を含まない文字列定数を取得します。
+    /// 定義名が表す単一セルの値、数値定数、または文字列定数を取得します。
     /// 外部ブックを参照する定義名では、ブックに保存された単一セルの数値キャッシュを返します。
     /// </summary>
     /// <exception cref="NotSupportedException">定義名が対応する値を持たない場合。</exception>

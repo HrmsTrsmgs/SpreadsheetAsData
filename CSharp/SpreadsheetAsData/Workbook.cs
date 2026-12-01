@@ -161,10 +161,10 @@ public partial class Workbook : IDisposable
         }
 
         var match = PlainStringConstantPattern().Match(text);
-        return match.Success ? match.Groups["value"].Value : null;
+        return match.Success ? match.Groups["value"].Value.Replace("\"\"", "\"") : null;
     }
 
-    [GeneratedRegex("""\A"(?<value>[^"]*)"\z""")]
+    [GeneratedRegex("""\A"(?<value>(?:""|[^"])*)"\z""")]
     private static partial Regex PlainStringConstantPattern();
 
     Worksheet? DefinedNameWorksheet(uint? localSheetId) =>
