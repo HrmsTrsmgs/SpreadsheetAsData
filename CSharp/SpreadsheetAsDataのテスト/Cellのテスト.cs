@@ -143,7 +143,7 @@ public class Cellのテスト : IDisposable
     }
 
     /// <summary>Strict形式で <c>t="str"</c> として保存された文字列は、ISO日時と同じ表記でも文字列として返す。</summary>
-    [Fact(Skip = "Excel日時セル読取 06: Strict形式のISO日時に見える文字列の確認に着手したら解除")]
+    [Fact]
     public void ValueプロパティはStrict形式のISO日時に見える文字列を文字列として読み込みます()
     {
         using var book = Workbook.Open(@"TestData\CellDatesStrict1904.xlsx");
