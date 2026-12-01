@@ -127,7 +127,7 @@ public sealed class WorkbookWrapperComponentsのテスト : IDisposable
                     /// </summary>
                     /// <param name="filePath">開くExcelファイルのパス。</param>
                     /// <param name="allowMissingTargets">欠落した書き込み先を許容する場合は <see langword="true"/>。</param>
-                    /// <exception cref="InvalidDataException">構造の照合時に、生成元のシート、テーブルとその列、両スコープの定義名のいずれかが存在しないか、同名テーブルの所属シートが異なるか、単一セルの定義名が複数セルを参照しています。</exception>
+                    /// <exception cref="InvalidDataException">構造の照合時に、生成元のシート、テーブルとその列、両スコープの定義名のいずれかが存在しないか、単一セルの定義名が複数セルを参照しています。</exception>
                     public static new BasicStructureBook Open(string filePath, bool allowMissingTargets) =>
                         ValidateStructure(new(filePath, allowMissingTargets), allowMissingTargets);
 
@@ -148,7 +148,7 @@ public sealed class WorkbookWrapperComponentsのテスト : IDisposable
                     /// </summary>
                     /// <param name="stream">開くExcelブックのストリーム。</param>
                     /// <param name="allowMissingTargets">欠落した書き込み先を許容する場合は <see langword="true"/>。</param>
-                    /// <exception cref="InvalidDataException">構造の照合時に、生成元のシート、テーブルとその列、両スコープの定義名のいずれかが存在しないか、同名テーブルの所属シートが異なるか、単一セルの定義名が複数セルを参照しています。</exception>
+                    /// <exception cref="InvalidDataException">構造の照合時に、生成元のシート、テーブルとその列、両スコープの定義名のいずれかが存在しないか、単一セルの定義名が複数セルを参照しています。</exception>
                     public static BasicStructureBook Open(Stream stream, bool allowMissingTargets) =>
                         ValidateStructure(new(stream, allowMissingTargets), allowMissingTargets);
 
@@ -157,14 +157,6 @@ public sealed class WorkbookWrapperComponentsのテスト : IDisposable
                     /// </summary>
                     static BasicStructureBook ValidateStructure(BasicStructureBook book, bool allowMissingTargets)
                     {
-                        bool HasExpectedTable(string sheetName, string tableName)
-                        {
-                            var namedTables = book.Tables.Where(table => table.Name == tableName);
-                            return namedTables.Any()
-                                ? namedTables.Any(table => table.Worksheet.Name == sheetName)
-                                : allowMissingTargets;
-                        }
-
                         bool HasExpectedDefinedName(string? sheetName, string name, bool requiresSingleCell)
                         {
                             var namedRanges = book.DefinedNames.Where(definedName => definedName.Name == name
@@ -179,8 +171,9 @@ public sealed class WorkbookWrapperComponentsのテスト : IDisposable
                         {
                             if (new string[] { "SalesData", "ProductMaster" }
                                 .Any(sheetName => !allowMissingTargets && !book.Sheets.ContainsKey(sheetName))
-                                || new (string SheetName, string TableName)[] { ("SalesData", "sales_detail"), ("ProductMaster", "ProductList") }
-                                    .Any(name => !HasExpectedTable(name.SheetName, name.TableName))
+                                || new string[] { "sales_detail", "ProductList" }
+                                    .Any(tableName => !allowMissingTargets
+                                        && !book.Tables.Any(table => table.Name == tableName))
                                 || new (string TableName, string ColumnName)[] { ("sales_detail", "customer_id"), ("sales_detail", "Amount"), ("sales_detail", "Description"), ("ProductList", "Id"), ("ProductList", "Name") }
                                     .Any(column => !allowMissingTargets
                                         && !book.Tables[column.TableName].Columns.Contains(column.ColumnName))

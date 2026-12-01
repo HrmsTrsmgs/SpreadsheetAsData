@@ -83,7 +83,7 @@ static class WorkbookWrapperComponents
             /// </summary>
             /// <param name="filePath">開くExcelファイルのパス。</param>
             /// <param name="allowMissingTargets">欠落した書き込み先を許容する場合は <see langword="true"/>。</param>
-            /// <exception cref="{{ReferencedTypeName("System.IO.InvalidDataException", book, options)}}">構造の照合時に、生成元のシート、テーブルとその列、両スコープの定義名のいずれかが存在しないか、同名テーブルの所属シートが異なるか、単一セルの定義名が複数セルを参照しています。</exception>
+            /// <exception cref="{{ReferencedTypeName("System.IO.InvalidDataException", book, options)}}">構造の照合時に、生成元のシート、テーブルとその列、両スコープの定義名のいずれかが存在しないか、単一セルの定義名が複数セルを参照しています。</exception>
             public static new {{bookTypeName}} Open(string filePath, bool allowMissingTargets) =>
                 ValidateStructure(new(filePath, allowMissingTargets), allowMissingTargets);
 
@@ -104,7 +104,7 @@ static class WorkbookWrapperComponents
             /// </summary>
             /// <param name="stream">開くExcelブックのストリーム。</param>
             /// <param name="allowMissingTargets">欠落した書き込み先を許容する場合は <see langword="true"/>。</param>
-            /// <exception cref="{{ReferencedTypeName("System.IO.InvalidDataException", book, options)}}">構造の照合時に、生成元のシート、テーブルとその列、両スコープの定義名のいずれかが存在しないか、同名テーブルの所属シートが異なるか、単一セルの定義名が複数セルを参照しています。</exception>
+            /// <exception cref="{{ReferencedTypeName("System.IO.InvalidDataException", book, options)}}">構造の照合時に、生成元のシート、テーブルとその列、両スコープの定義名のいずれかが存在しないか、単一セルの定義名が複数セルを参照しています。</exception>
             public static {{bookTypeName}} Open({{ReferencedTypeName("System.IO.Stream", book, options)}} stream, bool allowMissingTargets) =>
                 ValidateStructure(new(stream, allowMissingTargets), allowMissingTargets);
         {{BookStructureValidationDeclaration(bookTypeName, book, options)}}
@@ -148,14 +148,6 @@ static class WorkbookWrapperComponents
             /// </summary>
             static {{bookTypeName}} ValidateStructure({{bookTypeName}} book, bool allowMissingTargets)
             {
-                bool HasExpectedTable(string sheetName, string tableName)
-                {
-                    var namedTables = book.Tables.Where(table => table.Name == tableName);
-                    return namedTables.Any()
-                        ? namedTables.Any(table => table.Worksheet.Name == sheetName)
-                        : allowMissingTargets;
-                }
-
                 bool HasExpectedDefinedName(string? sheetName, string name, bool requiresSingleCell)
                 {
                     var namedRanges = book.DefinedNames.Where(definedName => definedName.Name == name
@@ -173,11 +165,12 @@ static class WorkbookWrapperComponents
                         from sheet in book.Sheets.Values
                         select StringLiteral(sheet.Name))}} }
                         .Any(sheetName => !allowMissingTargets && !book.Sheets.ContainsKey(sheetName))
-                        || new (string SheetName, string TableName)[] { {{string.Join(
+                        || new string[] { {{string.Join(
                             ", ",
                             from table in book.Tables
-                            select $"({StringLiteral(table.Worksheet.Name)}, {StringLiteral(table.Name)})")}} }
-                            .Any(name => !HasExpectedTable(name.SheetName, name.TableName))
+                            select StringLiteral(table.Name))}} }
+                            .Any(tableName => !allowMissingTargets
+                                && !book.Tables.Any(table => table.Name == tableName))
                         || new (string TableName, string ColumnName)[] { {{string.Join(
                             ", ",
                             from table in book.Tables

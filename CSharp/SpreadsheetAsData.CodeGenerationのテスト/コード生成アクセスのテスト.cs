@@ -432,22 +432,6 @@ public sealed class コード生成アクセスのテスト
     }
 
     [Fact]
-    public void 生成されたBook型は必要なテーブルが別シートへ移動したファイルをOpenすると失敗します()
-    {
-        var generatedType = CompileBookType(BasicStructureExcelFilePath, "BasicStructureBook");
-
-        // シート名とテーブル名は揃っていますが、二つのテーブルの所属シートが逆です。
-        var tested = () =>
-        {
-            using var book = generatedType.InvokeStaticMethod<Workbook>(
-                "Open", @"TestData\コード生成\テーブル所属シート変更.xlsx");
-        };
-
-        tested.Should().Throw<TargetInvocationException>()
-            .WithInnerException<InvalidDataException>();
-    }
-
-    [Fact(Skip = "Open構造照合 01: 現行のOpenはテーブルの所属シート変更を拒否します。テーブル名で照合し、別シートへの移動を許容する仕様に変更するときに解除します。")]
     public void 生成されたBook型は必要なテーブルが別シートへ移動してもOpenできます()
     {
         var generatedType = CompileBookType(BasicStructureExcelFilePath, "BasicStructureBook");
