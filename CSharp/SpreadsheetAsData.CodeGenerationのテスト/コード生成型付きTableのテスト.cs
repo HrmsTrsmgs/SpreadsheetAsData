@@ -78,7 +78,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         PropertyValue(rows.First(), "StartedAt").Should().Be(new DateTime(2026, 11, 30, 9, 15, 20));
     }
 
-    [Fact(Skip = "Excel日時 08: 生成TableのReplaceで日時を保存できるようになったら解除")]
+    [Fact]
     public void 生成されたTableのReplaceで日時を書き込んで保存できます()
     {
         var filePath = temporaryFiles.Copy(DateTimeExcelFilePath);
