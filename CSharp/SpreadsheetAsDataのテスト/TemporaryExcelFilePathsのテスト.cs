@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+﻿using AwesomeAssertions;
 using Marimo.SpreadsheetAsData.Testing;
 using Xunit;
 

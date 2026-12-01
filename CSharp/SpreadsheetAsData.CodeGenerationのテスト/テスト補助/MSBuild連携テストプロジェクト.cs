@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Text.Json;
 using System.Xml.Linq;
-using FluentAssertions;
+using AwesomeAssertions;
 using Marimo.SpreadsheetAsData.Build;
 using Microsoft.Build.Framework;
 using Microsoft.Build.Utilities;
