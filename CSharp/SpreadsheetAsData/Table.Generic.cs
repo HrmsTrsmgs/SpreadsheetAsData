@@ -22,7 +22,11 @@ public class Table<T> : Table, IEnumerable<T>
     /// 指定した非型付き Excel テーブルから型付きテーブルを作成します。
     /// </summary>
     /// <param name="source">型付き列挙の元になる Excel テーブル。</param>
-    protected internal Table(Table source)
+    protected internal Table(Table source) : this(source, allowMissingColumns: false)
+    {
+    }
+
+    internal Table(Table source, bool allowMissingColumns)
         : base(source.TableDefinitionPart, source.Worksheet)
     {
         ValidateMappingTypeCanBeCreated();
@@ -33,7 +37,12 @@ public class Table<T> : Table, IEnumerable<T>
                    where name is not null || HasPublicGetter(property) && HasPublicSetter(property)
                    select new ColumnMapping(property, name)
             ];
-        ValidateColumns();
+        ValidateColumns(allowMissingColumns);
+
+        if (allowMissingColumns)
+        {
+            mappings = [.. mappings.Where(mapping => Columns.Contains(mapping.ColumnName))];
+        }
     }
 
     /// <summary>
@@ -118,12 +127,13 @@ public class Table<T> : Table, IEnumerable<T>
     /// <summary>
     /// マッピング定義が、この Excel テーブルの列構成に対応できることを検証します。
     /// </summary>
-    void ValidateColumns()
+    void ValidateColumns(bool allowMissingColumns)
     {
         ValidateDuplicateColumns();
         ValidateAttributedProperties(HasPublicSetter);
 
-        if (mappings.Where(it => !Columns.Contains(it.ColumnName)).TryGetFirst(out var missingColumn))
+        if (!allowMissingColumns
+            && mappings.Where(it => !Columns.Contains(it.ColumnName)).TryGetFirst(out var missingColumn))
         {
             throw new TableMappingException(
                 this,

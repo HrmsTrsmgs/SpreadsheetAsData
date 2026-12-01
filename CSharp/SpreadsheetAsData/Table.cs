@@ -124,6 +124,9 @@ public class Table
     public IEnumerable<T> Enumerate<T>() =>
         new Table<T>(this);
 
+    internal Table<T> EnumerateForReplacement<T>() =>
+        new(this, allowMissingColumns: true);
+
     /// <summary>
     /// テーブル行と列定義の交点にあるワークシートセルを取得します。
     /// </summary>

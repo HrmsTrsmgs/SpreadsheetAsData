@@ -1,7 +1,8 @@
 ﻿using System.Reflection;
-using FluentAssertions;
+using AwesomeAssertions;
 using Marimo.SpreadsheetAsData;
 using Marimo.SpreadsheetAsData.CodeGeneration.Test.テスト補助;
+using Microsoft.CSharp.RuntimeBinder;
 using Xunit;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
@@ -120,6 +121,61 @@ public sealed class コード生成アクセスのテスト
         tested["SalesData"].Should().NotBeNull();
     }
 
+    [Theory]
+    [InlineData(WithoutTablesExcelFilePath)]
+    [InlineData(@"TestData\コード生成\列不足.xlsx")]
+    public void 生成されたBook型は欠落を許すとテーブルや列が不足するファイルも開けます(string excelFilePath)
+    {
+        var bookType = CompileBookType(BasicStructureExcelFilePath, "BasicStructureBook");
+        const bool allowMissingTargets = true;
+
+        using var tested = bookType.InvokeStaticMethod<Workbook>("Open", excelFilePath, allowMissingTargets);
+
+        tested.Sheets.Keys.Should().Equal("SalesData", "ProductMaster");
+    }
+
+    [Theory]
+    [InlineData(WithoutTablesExcelFilePath)]
+    [InlineData(@"TestData\コード生成\列不足.xlsx")]
+    public void 生成されたBook型は欠落を許すとテーブルや列が不足するStreamも開けます(string excelFilePath)
+    {
+        var bookType = CompileBookType(BasicStructureExcelFilePath, "BasicStructureBook");
+        const bool allowMissingTargets = true;
+        using var stream = new MemoryStream(File.ReadAllBytes(excelFilePath));
+
+        using var tested = bookType.InvokeStaticMethod<Workbook>("Open", stream, allowMissingTargets);
+
+        tested.Sheets.Keys.Should().Equal("SalesData", "ProductMaster");
+    }
+
+    [Theory]
+    [InlineData(BasicStructureExcelFilePath, "BasicStructureBook", WithoutTablesExcelFilePath)]
+    [InlineData(BasicStructureExcelFilePath, "BasicStructureBook", @"TestData\コード生成\列不足.xlsx")]
+    [InlineData(DefinedNamesExcelFilePath, "定義名Book", IntegratedExcelFilePath)]
+    public void 生成されたBook型はOpenで欠落を許してもReadに必要な項目がなければ失敗します(
+        string sourceExcelFilePath, string bookTypeName, string openedExcelFilePath)
+    {
+        var bookType = CompileBookType(sourceExcelFilePath, bookTypeName);
+        const bool allowMissingTargets = true;
+        using var tested = bookType.InvokeStaticMethod<Workbook>("Open", openedExcelFilePath, allowMissingTargets);
+
+        dynamic bookAccessor = tested;
+        var read = () => { _ = bookAccessor.Read(); };
+
+        read.Should().Throw<Exception>().Which.Should().NotBeOfType<RuntimeBinderException>();
+    }
+
+    [Fact]
+    public void Replaceは異なるスコープの同名定義名に対応すると失敗します()
+    {
+        using var temporaryFiles = new TemporaryExcelFiles();
+        using var tested = Workbook.Open(temporaryFiles.Copy(@"TestData\コード生成\定義名.xlsx"));
+
+        var replace = () => tested.Replace(new { Total = 42d });
+
+        replace.Should().Throw<Exception>().Which.Should().NotBeOfType<RuntimeBinderException>();
+    }
+
     [Fact]
     public void 生成されたBook型は必要なシートがないファイルをOpenすると失敗します()
     {
@@ -193,8 +249,11 @@ public sealed class コード生成アクセスのテスト
             .WithInnerException<InvalidDataException>();
     }
 
-    [Fact]
-    public void 生成されたBook型は単一セルのブック定義名が複数セルに変わったファイルをOpenすると失敗します()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void 生成されたBook型は単一セルのブック定義名が複数セルに変わったファイルをOpenすると失敗します(
+        bool allowMissingTargets)
     {
         var generatedType = CompileBookType(DefinedNamesExcelFilePath, "定義名Book");
 
@@ -204,7 +263,7 @@ public sealed class コード生成アクセスのテスト
             {
                 using var book =
                     generatedType.InvokeStaticMethod<Workbook>(
-                        "Open", @"TestData\コード生成\単一セル定義名の範囲化\定義名.xlsx");
+                        "Open", @"TestData\コード生成\単一セル定義名の範囲化\定義名.xlsx", allowMissingTargets);
             };
 
         tested.Should().Throw<TargetInvocationException>()
@@ -229,8 +288,11 @@ public sealed class コード生成アクセスのテスト
             .WithInnerException<InvalidDataException>();
     }
 
-    [Fact]
-    public void 生成されたBook型は単一セルのシートローカル定義名が複数セルに変わったファイルをOpenすると失敗します()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void 生成されたBook型は単一セルのシートローカル定義名が複数セルに変わったファイルをOpenすると失敗します(
+        bool allowMissingTargets)
     {
         var generatedType = CompileBookType(DefinedNamesWithSheetScopeExcelFilePath, "定義名Book");
 
@@ -240,7 +302,7 @@ public sealed class コード生成アクセスのテスト
             {
                 using var book =
                     generatedType.InvokeStaticMethod<Workbook>(
-                        "Open", @"TestData\コード生成\シートローカル単一セル定義名の範囲化\定義名.xlsx");
+                        "Open", @"TestData\コード生成\シートローカル単一セル定義名の範囲化\定義名.xlsx", allowMissingTargets);
             };
 
         tested.Should().Throw<TargetInvocationException>()
@@ -408,11 +470,10 @@ public sealed class コード生成アクセスのテスト
     }
 
     [Fact]
-    public void 生成されたBook型は必要なテーブルが別シートへ移動したファイルをOpenすると失敗します()
+    public void 生成されたBook型は必要なテーブルが別シートへ移動してもOpenできます()
     {
         var generatedType = CompileBookType(BasicStructureExcelFilePath, "BasicStructureBook");
 
-        // シート名とテーブル名は揃っていますが、二つのテーブルの所属シートが逆です。
         var tested =
             () =>
             {
@@ -421,8 +482,7 @@ public sealed class コード生成アクセスのテスト
                         "Open", @"TestData\コード生成\テーブル所属シート変更.xlsx");
             };
 
-        tested.Should().Throw<TargetInvocationException>()
-            .WithInnerException<InvalidDataException>();
+        tested.Should().NotThrow();
     }
 
     [Fact]

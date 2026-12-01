@@ -1,7 +1,8 @@
 ﻿using System.Diagnostics.CodeAnalysis;
-using FluentAssertions;
+using AwesomeAssertions;
 using Marimo.SpreadsheetAsData;
 using Marimo.SpreadsheetAsData.Test.テスト補助;
+using Microsoft.CSharp.RuntimeBinder;
 using Xunit;
 
 namespace Marimo.SpreadsheetAsData.Test;
@@ -1197,6 +1198,164 @@ public class Workbookのテスト : IDisposable
     }
 
     [Fact]
+    public void Replaceは既定で欠落したテーブルを飛ばします()
+    {
+        using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
+        IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
+
+        tested.Replace(new { 型付き行マッピング = rows, 存在しないテーブル = rows });
+
+        tested.Tables["型付き行マッピング"].Rows.Select(it => it["数値2"].Value)
+            .Should().Equal(4d, 2d, 3d);
+    }
+
+    [Fact]
+    public void Replaceは既定で欠落した列を飛ばします()
+    {
+        using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
+        IEnumerable<PartiallyMappedRow> rows = [new() { 数値2 = 4, 存在しない列 = 5 }];
+
+        tested.Replace(new { 型付き行マッピング = rows });
+
+        tested.Tables["型付き行マッピング"].Rows.Select(it => it["数値2"].Value)
+            .Should().Equal(4d, 2d, 3d);
+    }
+
+    [Fact]
+    public void Replaceは既定で欠落した定義名を飛ばします()
+    {
+        using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
+
+        tested.Replace(new { CustomerName = "佐藤花子", 存在しない定義名 = "書き込み先なし" });
+
+        (tested.Cell["CustomerName"].Value as object).Should().Be("佐藤花子");
+    }
+
+    [Fact]
+    public void Replaceは属性で指定したブック定義名がなければ既定で飛ばします()
+    {
+        using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
+
+        tested.Replace(new MissingWorkbookNameData
+        {
+            CustomerName = "佐藤花子",
+            MissingValue = "書き込み先なし"
+        });
+
+        (tested.Cell["CustomerName"].Value as object).Should().Be("佐藤花子");
+    }
+
+    [Fact]
+    public void Replaceは欠落したシートローカル定義名を別スコープの同名で代用しません()
+    {
+        using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
+
+        tested.Replace(new MissingLocalNameData
+        {
+            CellName = "シートローカルの更新",
+            MissingValue = "別スコープには書き込まない値"
+        });
+
+        (tested.Sheets["Sheet2"].Cell["cell_name"].Value as object).Should().Be("シートローカルの更新");
+        (tested.Cell["CustomerName"].Value as object).Should().Be("山田太郎");
+    }
+
+    [Fact]
+    public void Replaceは入力データに対応するプロパティがない既存列を保持します()
+    {
+        using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
+        IEnumerable<PartiallyMappedRow> rows = [new() { 数値2 = 4, 存在しない列 = 5 }];
+
+        tested.Replace(new { 型付き行マッピング = rows });
+
+        (tested.Tables["型付き行マッピング"].Rows.First()["文字列"].Value as object)
+            .Should().Be("さしすせそ");
+    }
+
+    [Fact]
+    public void Replaceは入力データに対応しない既存テーブルを保持します()
+    {
+        using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
+        IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
+
+        tested.Replace(new { 型付き行マッピング = rows, 存在しないテーブル = rows });
+
+        tested.Tables["別テーブル列検証"].Rows.Select(it => it["数値2"].Value)
+            .Should().Equal(1d, 2d, 3d);
+    }
+
+    [Fact]
+    public void Replaceは欠落を許しても定義名を書き込み対象のテーブルとして扱いません()
+    {
+        using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
+        IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
+
+        var replace = () => tested.Replace(new { CustomerName = rows });
+
+        replace.Should().Throw<Exception>().Which.Should().NotBeOfType<RuntimeBinderException>();
+        (tested.Cell["CustomerName"].Value as object).Should().Be("山田太郎");
+    }
+
+    [Fact]
+    public void Replaceは欠落を許してもテーブルを定義名として扱いません()
+    {
+        using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
+
+        var replace = () => tested.Replace(new { 型付き行マッピング = "定義名に書き込む値" });
+
+        replace.Should().Throw<Exception>().Which.Should().NotBeOfType<RuntimeBinderException>();
+        tested.Tables["型付き行マッピング"].Rows.Select(it => it["数値2"].Value)
+            .Should().Equal(1d, 2d, 3d);
+    }
+
+    [Fact]
+    public void Replaceは所属シートが存在しない定義名を既定で飛ばします()
+    {
+        using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
+
+        tested.Replace(new MissingNameScopeData
+        {
+            CustomerName = "佐藤花子",
+            MissingValue = "存在しないシートには書き込まない値"
+        });
+
+        (tested.Cell["CustomerName"].Value as object).Should().Be("佐藤花子");
+    }
+
+    [Fact]
+    public void Replaceは同じプロパティに複数のテーブルが対応すると失敗します()
+    {
+        var filePath = temporaryFiles.Copy("テーブル.xlsx");
+        RenameTables(filePath, ("型付き行マッピング", "replacement_rows"), ("別テーブル列検証", "ReplacementRows"));
+        using var tested = Workbook.Open(filePath);
+        IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
+
+        var replace = () => tested.Replace(new { ReplacementRows = rows });
+
+        replace.Should().Throw<Exception>().Which.Should().NotBeOfType<RuntimeBinderException>();
+    }
+
+    /// <summary>
+    /// 既存の列構成とデータを保ったまま、コピー内に指定した名前のテーブルを用意します。
+    /// </summary>
+    static void RenameTables(string filePath, params (string Original, string Replacement)[] names)
+    {
+        using var document = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(filePath, true);
+        var workbookPart = document.WorkbookPart ?? throw new InvalidDataException();
+        var tables =
+            from sheet in workbookPart.WorksheetParts
+            from part in sheet.TableDefinitionParts
+            select part.Table;
+
+        foreach (var (original, replacement) in names)
+        {
+            var table = tables.Single(it => it.Name?.Value == original);
+            table.Name = replacement;
+            table.DisplayName = replacement;
+        }
+    }
+
+    [Fact]
     public void ReplaceはSpreadsheetName属性で指定したExcelテーブルへ行データを書き込みます()
     {
         using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
@@ -1425,6 +1584,38 @@ public class Workbookのテスト : IDisposable
     public sealed class ConventionWorkbookData
     {
         public string CellName { get; set; } = "";
+    }
+
+    public sealed class MissingWorkbookNameData
+    {
+        public string CustomerName { get; set; } = "";
+
+        [SpreadsheetName("not_found")]
+        public string MissingValue { get; set; } = "";
+    }
+
+    public sealed class MissingLocalNameData
+    {
+        [SpreadsheetName("cell_name", WorksheetName = "Sheet2")]
+        public string CellName { get; set; } = "";
+
+        [SpreadsheetName("CustomerName", WorksheetName = "Sheet1")]
+        public string MissingValue { get; set; } = "";
+    }
+
+    public sealed class MissingNameScopeData
+    {
+        public string CustomerName { get; set; } = "";
+
+        [SpreadsheetName("cell_name", WorksheetName = "MissingSheet")]
+        public string MissingValue { get; set; } = "";
+    }
+
+    public sealed class PartiallyMappedRow
+    {
+        public int 数値2 { get; set; }
+
+        public int 存在しない列 { get; set; }
     }
 
     public sealed class WorkbookTableData

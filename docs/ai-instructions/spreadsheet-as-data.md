@@ -31,14 +31,13 @@ SpreadsheetAsDataを、第三者がビルド、テスト、利用、レビュー
 AWS AI-DLCのうち、必要な質問による仕様の明確化、人間による重要な判断、リポジトリへ残した文脈による継続を取り入れる。作業に応じて深さを変え、既存のTDD・レビュー手順を維持する。
 参考: [AI-DLCの概要](https://aws.amazon.com/blogs/devops/ai-driven-development-life-cycle/)、[作業に応じた工程と深さ](https://aws.amazon.com/blogs/devops/open-sourcing-adaptive-workflows-for-ai-driven-development-life-cycle-ai-dlc/)。全工程の導入や、チャット全文・操作ログの保存は行わない。
 
-記録の共通手順は共通AGENTS、開始・再開と作業状況の更新先は [AGENTS.md](../../AGENTS.md#仕様判断と記録先) に従う。SpreadsheetAsDataでは次の既存文書を使い分ける。
+記録の共通手順は共通AGENTS、開始・再開と作業状況の扱いは [AGENTS.md](../../AGENTS.md#仕様判断と記録先) に従う。SpreadsheetAsDataでは次の既存文書を使い分ける。
 
 | 内容 | 記録先 |
 | --- | --- |
 | 確定仕様・制約・利用例 | 既存テスト、README、`docs/typed-reading.md`、`docs/public-release-scope.md` の該当箇所 |
 | 重要な設計判断・理由・不採用案 | `docs/design.md` の判断記録 |
 | 未確定仕様・将来候補 | `docs/roadmap.md` の該当項目。具体化済みの保留仕様は既存方針どおり対象クラスの `Skip` テスト |
-| 現在の作業・未完了事項・次回の着手点 | `ai-notes/development-status.md` を上書き更新 |
 
 ## C#版とRuby版
 
@@ -80,6 +79,6 @@ AWS AI-DLCのうち、必要な質問による仕様の明確化、人間によ�
 
 ## コミット前処理
 
-* コミット前に `scripts/Normalize-ChangedTextFiles.ps1 -IncludeUntracked` を実行し、変更中のテキストファイルの改行コードとBOMを機械的に正規化する。
+* コミット前に、今回編集したファイルだけを `./scripts/Normalize-ChangedTextFiles.ps1 -Path @('README.md', 'docs/ai-instructions/common.md')` のようにリポジトリからの相対パスで指定して正規化する。`-Check` を併用すると書き込まずに確認できる。
 * 正規化後に差分を再確認する。
 * バイナリファイルや動画など、正規化対象外のファイルはサイズと目的を確認してからコミット対象に含める。

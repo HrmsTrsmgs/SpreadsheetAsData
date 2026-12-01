@@ -1,20 +1,32 @@
-# TableReadingSample
+# Excelの注文表を読むサンプル
 
-`Marimo.SpreadsheetAsData` をNuGetパッケージとして参照する、利用者向けの最小サンプルです。
+NuGetパッケージ `Marimo.SpreadsheetAsData` を使って、[orders.xlsx](TableReadingSample/SampleData/orders.xlsx) の注文一覧を読み取る .NET 11 のコンソールアプリです。
 
-このサンプルは0.4.0向けです。0.3.0とは名前空間・属性名が異なります。変更点は[移行案内](../../README.md#040への更新)を参照してください。
+[Program.cs](TableReadingSample/Program.cs) は同じ表を次の2通りで読み、結果を表示します。
 
-このサンプルは、リポジトリ内のプロダクトコードを `ProjectReference` では参照しません。
-外部利用者と同じように、`PackageReference` で `Marimo.SpreadsheetAsData` を参照します。
+* `ReadTable<OrderRow>()` を使うと、1行分の値を `OrderRow` のプロパティとして取得できます。
+* `book.Tables["注文一覧"]` を使うと、列名を指定して行の値やワークシート上の行番号を直接取得できます。
 
-## 実行内容
+このサンプルはパッケージの0.4.0を参照します。0.3.0から更新する場合は[移行案内](../../README.md#040への更新)を参照してください。以下のコマンドはリポジトリのルートからPowerShellで実行します。
 
-`TableReadingSample/SampleData/orders.xlsx` に含まれるExcelテーブル `注文一覧` を読み取ります。
+## NuGet公開後に実行する
 
-サンプルでは次の2通りの読み取りを確認できます。
+0.4.0をNuGetから取得できる場合は、次のコマンドで復元と実行を行えます。
 
-* `ReadTable<T>` でExcelテーブルの各データ行を `OrderRow` へ対応付ける
-* `book.Tables["注文一覧"]` でExcelテーブル、列、行、セルを直接読む
+```powershell
+dotnet run --project .\samples\TableReadingSample\TableReadingSample\TableReadingSample.csproj
+```
+
+## NuGet公開前に実行する
+
+0.4.0をNuGetから取得できない場合や手元のコードから動作を確かめたい場合は、先にパッケージを生成します。依存パッケージの復元には通常のNuGetソースを使います。
+
+```powershell
+dotnet pack .\CSharp\SpreadsheetAsData.slnx -c Release -o .\artifacts\nupkg
+$localFeed = (Resolve-Path .\artifacts\nupkg).Path
+dotnet restore .\samples\TableReadingSample\TableReadingSample\TableReadingSample.csproj --packages .\artifacts\sample-packages "-p:RestoreAdditionalProjectSources=$localFeed"
+dotnet run --no-restore --project .\samples\TableReadingSample\TableReadingSample\TableReadingSample.csproj
+```
 
 ## Streamから開いて編集する場合
 
@@ -32,22 +44,3 @@ Streamから開いた場合、`Save()`は元Streamの内容を変更する前に
 `Close()` / `Dispose()`も保存せず、渡したStream自体は閉じません。
 0.4.0では`SaveAs(Stream)`で空の`MemoryStream`へも出力できます。上の例は従来どおり`SaveAs(path)`でファイルへ保存します。Stream出力の例と制約は[README](../../README.md)を参照してください。
 ファイルパスから開いた場合の`Save()`は、正常終了時点で元ファイルへの保存を完了します。
-
-## NuGet公開前に実行する
-
-NuGet.orgへ公開する前は、リポジトリ内で生成したローカルパッケージをNuGetソースへ追加します。通常のNuGet設定でNuGet.orgが有効になっていることを前提とします。
-
-```powershell
-dotnet pack .\CSharp\SpreadsheetAsData.slnx -c Release -o .\artifacts\nupkg
-$localFeed = (Resolve-Path .\artifacts\nupkg).Path
-dotnet restore .\samples\TableReadingSample\TableReadingSample\TableReadingSample.csproj --packages .\artifacts\sample-packages "-p:RestoreAdditionalProjectSources=$localFeed"
-dotnet run --no-restore --project .\samples\TableReadingSample\TableReadingSample\TableReadingSample.csproj
-```
-
-## NuGet公開後に実行する
-
-NuGet.orgへ公開した後は、通常のNuGetソースから復元できます。
-
-```powershell
-dotnet run --project .\samples\TableReadingSample\TableReadingSample\TableReadingSample.csproj
-```

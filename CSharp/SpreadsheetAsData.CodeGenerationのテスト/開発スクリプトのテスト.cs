@@ -1,7 +1,6 @@
-﻿using System.Diagnostics;
-using System.Text;
-using FluentAssertions;
-using FluentAssertions.Execution;
+﻿using System.Text;
+using AwesomeAssertions;
+using AwesomeAssertions.Execution;
 using Marimo.SpreadsheetAsData.CodeGeneration.Test.テスト補助;
 using Xunit;
 
@@ -73,13 +72,46 @@ public sealed class GitHubPages生成スクリプトのテスト
 public sealed class 変更ファイル正規化スクリプトのテスト
 {
     [Fact]
+    public async Task 指定したファイルだけを正規化します()
+    {
+        using var repository = new 一時スクリプトリポジトリ();
+        var selectedPath = Path.Combine(repository.DirectoryPath, "Selected [notes].md");
+        var unrelatedPath = Path.Combine(repository.DirectoryPath, "Unrelated.md");
+        File.WriteAllText(selectedPath, "selected \n");
+        File.WriteAllText(unrelatedPath, "unrelated \n");
+
+        var tested = await repository.RunNormalizer("Selected [notes].md");
+
+        using var scope = new AssertionScope();
+        tested.ExitCode.Should().Be(0, tested.Output);
+        File.ReadAllText(selectedPath).Should().Be("selected\r\n");
+        File.ReadAllText(unrelatedPath).Should().Be("unrelated \n");
+    }
+
+
+    [Fact]
+    public async Task 対象を指定しなければファイルを変更しません()
+    {
+        using var repository = new 一時スクリプトリポジトリ();
+        var filePath = Path.Combine(repository.DirectoryPath, "Unrelated.md");
+        File.WriteAllText(filePath, "unrelated \n");
+
+        var tested = await repository.RunNormalizer();
+
+        using var scope = new AssertionScope();
+        tested.ExitCode.Should().NotBe(0);
+        tested.Output.Should().Contain("Use -Path");
+        File.ReadAllText(filePath).Should().Be("unrelated \n");
+    }
+
+    [Fact]
     public async Task BOMなしのCSharpファイルにUTF8のBOMを付加します()
     {
         using var repository = new 一時スクリプトリポジトリ();
         var filePath = Path.Combine(repository.DirectoryPath, "Sample.cs");
         File.WriteAllText(filePath, "class Sample {}\n", new UTF8Encoding(false));
 
-        (await repository.RunNormalizer()).ExitCode.Should().Be(0);
+        (await repository.RunNormalizer("Sample.cs")).ExitCode.Should().Be(0);
 
         File.ReadAllBytes(filePath).Take(3).Should().Equal(0xEF, 0xBB, 0xBF);
     }
@@ -91,7 +123,7 @@ public sealed class 変更ファイル正規化スクリプトのテスト
         var filePath = Path.Combine(repository.DirectoryPath, "notes.md");
         File.WriteAllText(filePath, "text\n", new UTF8Encoding(true));
 
-        (await repository.RunNormalizer()).ExitCode.Should().Be(0);
+        (await repository.RunNormalizer("notes.md")).ExitCode.Should().Be(0);
 
         File.ReadAllBytes(filePath).Take(3).Should().Equal("tex"u8.ToArray());
     }
@@ -102,10 +134,10 @@ public sealed class 変更ファイル正規化スクリプトのテスト
         using var repository = new 一時スクリプトリポジトリ();
         var filePath = Path.Combine(repository.DirectoryPath, "Sample.cs");
         File.WriteAllText(filePath, "class Sample {}\n", new UTF8Encoding(false));
-        (await repository.RunNormalizer()).ExitCode.Should().Be(0);
+        (await repository.RunNormalizer("Sample.cs")).ExitCode.Should().Be(0);
         var normalized = File.ReadAllBytes(filePath);
 
-        (await repository.RunNormalizer()).ExitCode.Should().Be(0);
+        (await repository.RunNormalizer("Sample.cs")).ExitCode.Should().Be(0);
 
         normalized.Take(3).Should().Equal(0xEF, 0xBB, 0xBF);
         File.ReadAllBytes(filePath).Should().Equal(normalized);
@@ -139,22 +171,11 @@ sealed class 一時スクリプトリポジトリ : IDisposable
             $"function dotnet {{ $global:LASTEXITCODE = {dotnetExitCode} }}");
     }
 
-    internal async Task<PowerShell実行結果> RunNormalizer()
+    internal Task<PowerShell実行結果> RunNormalizer(params string[] paths)
     {
-        using var git =
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = "git",
-                ArgumentList = { "init", "--quiet", DirectoryPath },
-                UseShellExecute = false
-            }) ?? throw new InvalidOperationException("Gitを起動できませんでした。");
-        await git.WaitForExitAsync();
-        if (git.ExitCode != 0)
-        {
-            throw new InvalidOperationException("一時リポジトリを作成できませんでした。");
-        }
-
-        return await Run("Normalize-ChangedTextFiles.ps1", "-IncludeUntracked");
+        var quotedPaths = paths.Select(path => $"'{PowerShellLiteral(path)}'");
+        var arguments = paths.Length == 0 ? "" : $"-Path @({string.Join(", ", quotedPaths)})";
+        return Run("Normalize-ChangedTextFiles.ps1", arguments);
     }
 
     public void Dispose()
