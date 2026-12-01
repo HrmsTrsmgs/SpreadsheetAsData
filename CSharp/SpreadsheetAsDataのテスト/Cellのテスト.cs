@@ -119,7 +119,7 @@ public class Cellのテスト : IDisposable
     }
 
     /// <summary>1900日付システムなら範囲内にある2957004も、1904日付システムでは数値として返す。</summary>
-    [Fact(Skip = "Excel日時セル読取 03: ブックの1904設定を範囲判定に渡すときに解除")]
+    [Fact]
     public void Valueプロパティは1904日付システムの上限を超えたセルを数値として読み込みます()
     {
         using var book = Workbook.Open(@"TestData\CellDates1904.xlsx");
