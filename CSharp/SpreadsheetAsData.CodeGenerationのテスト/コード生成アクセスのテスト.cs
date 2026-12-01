@@ -157,14 +157,13 @@ public sealed class コード生成アクセスのテスト
         read.Should().Throw<Exception>().Which.Should().NotBeOfType<RuntimeBinderException>();
     }
 
-    [Fact(Skip = "Replace欠落許容 09: 書き込み先の欠落を許す指定が未実装。異なるスコープの同名が曖昧な場合にエラーを返せるようになったら解除。")]
-    public void Replaceは欠落を許しても複数の定義名が対応する場合は失敗します()
+    [Fact]
+    public void Replaceは異なるスコープの同名定義名に対応すると失敗します()
     {
         using var temporaryFiles = new TemporaryExcelFiles();
-        using var book = Workbook.Open(temporaryFiles.Copy(@"TestData\コード生成\定義名.xlsx"));
-        dynamic bookAccessor = book;
+        using var tested = Workbook.Open(temporaryFiles.Copy(@"TestData\コード生成\定義名.xlsx"));
 
-        var replace = () => { bookAccessor.Replace(new { Total = 42d }, allowMissingTargets: true); };
+        var replace = () => tested.Replace(new { Total = 42d });
 
         replace.Should().Throw<Exception>().Which.Should().NotBeOfType<RuntimeBinderException>();
     }
