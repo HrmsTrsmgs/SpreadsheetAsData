@@ -66,7 +66,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
             .Should().Be(expectedType);
     }
 
-    [Fact(Skip = "Excel日時 07: 生成Tableから日時を読み込めるようになったら解除")]
+    [Fact]
     public void 生成されたTableは日時列の値をDateTimeとして読み込みます()
     {
         using var book = GeneratedCodeInspection
