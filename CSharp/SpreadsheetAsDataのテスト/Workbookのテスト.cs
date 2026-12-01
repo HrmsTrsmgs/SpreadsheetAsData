@@ -1346,12 +1346,12 @@ public class Workbookのテスト : IDisposable
             .Should().Equal(1d, 2d, 3d);
     }
 
-    [Fact(Skip = "Replace欠落許容 11: 書き込み先の欠落を許す指定が未実装。定義名の所属シートがない場合にその書き込み先を飛ばせるようになったら解除。")]
-    public void Replaceは欠落を許したとき所属シートが存在しない定義名を飛ばします()
+    [Fact]
+    public void Replaceは所属シートが存在しない定義名を既定で飛ばします()
     {
         using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
 
-        ReplaceAllowingMissingTargets(tested, new MissingNameScopeData
+        tested.Replace(new MissingNameScopeData
         {
             CustomerName = "佐藤花子",
             MissingValue = "存在しないシートには書き込まない値"
