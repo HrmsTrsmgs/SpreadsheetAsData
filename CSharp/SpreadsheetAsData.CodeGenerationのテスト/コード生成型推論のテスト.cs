@@ -1,6 +1,6 @@
 ﻿using System.Reflection;
 using System.Runtime.CompilerServices;
-using FluentAssertions;
+using AwesomeAssertions;
 using Marimo.SpreadsheetAsData;
 using Marimo.SpreadsheetAsData.CodeGeneration.Test.テスト補助;
 using Xunit;

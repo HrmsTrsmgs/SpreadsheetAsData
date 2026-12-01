@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+﻿using AwesomeAssertions;
 using Marimo.SpreadsheetAsData;
 using Xunit;
 using static Marimo.SpreadsheetAsData.CodeGeneration.GeneratedTypeNames;
