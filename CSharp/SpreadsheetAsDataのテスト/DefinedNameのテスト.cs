@@ -88,7 +88,7 @@ public class DefinedNameのテスト
         book.DefinedNames.Single(it => it.Name == "CachedTotal").Value.Should().Be(3d);
     }
 
-    [Fact(Skip = "定義名の数式 2 保存済み計算結果がない数式セルの扱いを確認するまで保留。値の取得時に発生する例外を扱うときに解除します。")]
+    [Fact]
     public void Valueは定義名が参照する数式セルに保存済み計算結果がなければエラーにします()
     {
         using var book = Workbook.Open(@"TestData\定義名の数式\計算結果を保存していない数式セル.xlsx");

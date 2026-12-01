@@ -54,12 +54,27 @@ public sealed class DefinedName
     /// 外部ブックを参照する定義名では、ブックに保存された単一セルの数値キャッシュを返します。
     /// </summary>
     /// <exception cref="NotSupportedException">定義名が対応する値を持たない場合。</exception>
-    /// <exception cref="InvalidOperationException">外部ブックを参照する定義名に単一セルの数値キャッシュがない場合。</exception>
-    public object Value => range is not null
-        ? range.SingleCell.Value
-        : externalValue is not null
-            ? externalValue()
-            : constantValue ?? throw new NotSupportedException();
+    /// <exception cref="InvalidOperationException">参照先セルに保存済み計算結果がない場合、または外部ブックを参照する定義名に単一セルの数値キャッシュがない場合。</exception>
+    public object Value
+    {
+        get
+        {
+            if (range is not null)
+            {
+                var cell = range.SingleCell;
+                if (cell.Xml.CellFormula is not null && cell.Xml.CellValue is null)
+                {
+                    throw new InvalidOperationException();
+                }
+
+                return cell.Value;
+            }
+
+            return externalValue is not null
+                ? externalValue()
+                : constantValue ?? throw new NotSupportedException();
+        }
+    }
 
     /// <summary>
     /// Excel 上の定義名を返します。
