@@ -131,8 +131,7 @@ public class Cellのテスト : IDisposable
     /// <summary>Strict形式で <c>t="d"</c> が示すISO形式の日時・日付は、1904日付システムのブックでも記載どおりに読む。</summary>
     [Theory]
     [InlineData(
-        "EpochSample", 2030, 12, 1, 10, 30,
-        Skip = "Excel日時セル読取 04: Strict形式のISO日時の読み取りに着手したら解除")]
+        "EpochSample", 2030, 12, 1, 10, 30)]
     [InlineData(
         "SerialZero", 1904, 1, 1, 0, 0,
         Skip = "Excel日時セル読取 05: Strict形式の時刻のないISO日付の読み取りに着手したら解除")]

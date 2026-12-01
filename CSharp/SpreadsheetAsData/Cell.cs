@@ -53,7 +53,7 @@ public class Cell
     /// </summary>
     /// <remarks>
     /// 空白セルは <see cref="BlankValue"/>、真偽値セルは <see cref="bool"/>、共有文字列・インライン文字列・文字列セルは
-    /// <see cref="string"/>、組み込み日付・日時書式（14～18、22）または日・時刻の書式記号を含むユーザー定義書式のセルは <see cref="DateTime"/>、
+    /// <see cref="string"/>、ISO形式の日時セル、組み込み日付・日時書式（14～18、22）、または日・時刻の書式記号を含むユーザー定義書式のセルは <see cref="DateTime"/>、
     /// その他の数値セルは <see cref="double"/> として返します。
     /// <see cref="DateTime"/> を設定すると、Excelの日付シリアル値として保存します。
     /// ここでの番号はExcelが定義する表示書式IDです。規格上、14は <c>mm-dd-yy</c>、15は <c>d-mmm-yy</c>、
@@ -111,6 +111,7 @@ public class Cell
             (var type, _) when type == CellValues.SharedString => SharedStringValue,
             (var type, _) when type == CellValues.InlineString => StringValue(Xml.InlineString ?? throw new InvalidOperationException()),
             (var type, string text) when type == CellValues.String => text,
+            (var type, string text) when type == CellValues.Date => DateTime.Parse(text, CultureInfo.InvariantCulture),
             (_, string text) => ReadNumericValue(text),
             _ => throw new InvalidOperationException()
         };
