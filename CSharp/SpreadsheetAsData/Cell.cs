@@ -53,6 +53,7 @@ public partial class Cell
     /// 空白セルは <see cref="BlankValue"/>、真偽値セルは <see cref="bool"/>、共有文字列・インライン文字列・文字列セルは
     /// <see cref="string"/>、組み込み日付・日時書式（14～17、22）または日・年の書式記号を含むユーザー定義書式のセルは <see cref="DateTime"/>、
     /// その他の数値セルは <see cref="double"/> として返します。
+    /// <see cref="DateTime"/> を設定すると、Excelの日付シリアル値として保存します。
     /// ここでの番号はExcelが定義する表示書式IDです。規格上、14は <c>mm-dd-yy</c>、15は <c>d-mmm-yy</c>、
     /// 16は <c>d-mmm</c>、17は <c>mmm-yy</c>、22は <c>m/d/yy h:mm</c> に対応し、実際の表示は地域設定に依存します。
     /// 文字列は部分書式やふりがなを含まない本文として返します。
@@ -82,6 +83,7 @@ public partial class Cell
             null => new BlankValue(),
             string text => text,
             bool boolean => boolean,
+            DateTime dateTime => dateTime,
             _ => ToNumber(value)
         };
 
@@ -94,7 +96,7 @@ public partial class Cell
     }
 
     /// <summary>
-    /// セルの値を文字列、数値、真偽値、空白、日時のいずれかとして取得します。文字列、数値、真偽値、空白を設定できます。
+    /// セルの値を文字列、数値、真偽値、空白、日時のいずれかとして取得します。文字列、数値、真偽値、空白、日時を設定できます。
     /// </summary>
     /// <remarks><see cref="Value"/> と同じセル値を扱い、読み書きの副作用も同じです。</remarks>
     public TypedValue TypedValue
@@ -120,7 +122,7 @@ public partial class Cell
                 string text => (CellValues.String, text),
                 bool boolean => (CellValues.Boolean, boolean ? "1" : "0"),
                 double number => (CellValues.Number, number.ToString(CultureInfo.InvariantCulture)),
-                DateTime => throw new NotSupportedException()
+                DateTime dateTime => (CellValues.Number, dateTime.ToOADate().ToString(CultureInfo.InvariantCulture))
             };
 
             AttachToWorksheet();

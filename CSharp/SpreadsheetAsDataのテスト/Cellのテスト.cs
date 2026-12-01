@@ -170,7 +170,7 @@ public class Cellのテスト : IDisposable
         return filePath;
     }
 
-    [Fact(Skip = "Excel日時 03: セルへDateTimeを保存できるようになったら解除")]
+    [Fact]
     public void Valueプロパティで日時を書き込んで保存できます()
     {
         var filePath = temporaryFiles.Copy("DateTimeTable.xlsx");
