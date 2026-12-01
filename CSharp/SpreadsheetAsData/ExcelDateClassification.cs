@@ -90,5 +90,7 @@ static partial class ExcelDateClassification
         && double.TryParse(valueString, CultureInfo.InvariantCulture, out var value)
         && double.IsFinite(value)
         && value >= 0
+        // Excelは最終日の翌日（2958466）の直前に表せる double も日付型にしません。
+        && value < Math.BitDecrement(2958466d)
         && IsDateOrTimeFormat(formatCode);
 }
