@@ -45,7 +45,7 @@ public class DefinedNameのテスト
         book.DefinedNames.Single(it => it.Name == "QuotedText").Value.Should().BeOfType<string>().Which.Should().Be("He said \"OK\"");
     }
 
-    [Fact(Skip = "定義名の定数 2 空文字列定数の対応前のため保留。空文字列定数の読み取りを扱うときに解除します。")]
+    [Fact]
     public void Valueは空文字列の定数を空文字列として返します()
     {
         using var book = Workbook.Open(@"TestData\定義名の定数\空文字列定数.xlsx");
