@@ -1204,71 +1204,6 @@ public class Workbookのテスト : IDisposable
         (tested.Cell["CustomerName"].Value as object).Should().Be("佐藤花子");
     }
 
-    [Fact(Skip = "Replace欠落診断 01: テーブルを属性で指定した場合の診断が未実装。Excel上のテーブル名を例外で示せるようになったら解除。")]
-    public void Replaceは欠落したテーブルを属性で指定したExcel名で報告します()
-    {
-        using var tested = Workbook.Open(@"TestData\テーブル.xlsx");
-
-        var replace = () => tested.Replace(new MissingAttributedTableData
-        {
-            Rows = [new() { IntegerValue = 4 }]
-        });
-
-        replace.Should().Throw<Exception>().WithMessage("*missing_orders*");
-    }
-
-    [Fact(Skip = "Replace欠落診断 02: ブック定義名を属性で指定した場合の診断が未実装。Excel上の定義名を例外で示せるようになったら解除。")]
-    public void Replaceは欠落したブック定義名を属性で指定したExcel名で報告します()
-    {
-        using var tested = Workbook.Open(@"TestData\定義名.xlsx");
-
-        var replace = () => tested.Replace(new MissingWorkbookNameData { MissingValue = "更新" });
-
-        replace.Should().Throw<Exception>().WithMessage("*not_found*");
-    }
-
-    [Fact(Skip = "Replace欠落診断 03: シートローカル定義名の診断が未実装。指定したスコープと定義名を例外で示せるようになったら解除。")]
-    public void Replaceは欠落したシートローカル定義名をスコープ付きで報告します()
-    {
-        using var tested = Workbook.Open(@"TestData\定義名.xlsx");
-
-        var replace = () => tested.Replace(new MissingLocalNameData { MissingValue = "更新" });
-
-        var message = replace.Should().Throw<Exception>().Which.Message;
-        message.Should().Contain("Sheet1").And.Contain("CustomerName");
-    }
-
-    [Fact(Skip = "Replace欠落診断 04: 定義名を指定するシートがない場合の診断が未実装。欠落したシート名を例外で示せるようになったら解除。")]
-    public void Replaceはシートローカル定義名の所属シートがなければシート名を報告します()
-    {
-        using var tested = Workbook.Open(@"TestData\定義名.xlsx");
-
-        var replace = () => tested.Replace(new MissingNameScopeData { MissingValue = "更新" });
-
-        replace.Should().Throw<Exception>().WithMessage("*MissingSheet*");
-    }
-
-    [Fact(Skip = "Replace欠落診断 05: 自動名前対応で欠落したテーブルの診断は保留。対応先の名前が例外に含まれるようにする段階で解除。")]
-    public void Replaceは自動名前対応で欠落したテーブルの名前を報告します()
-    {
-        using var tested = Workbook.Open(@"TestData\テーブル.xlsx");
-        IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
-
-        var replace = () => tested.Replace(new { 存在しないテーブル = rows });
-
-        replace.Should().Throw<Exception>().WithMessage("*存在しないテーブル*");
-    }
-
-    [Fact(Skip = "Replace欠落診断 06: 自動名前対応で欠落した定義名の診断は保留。対応先の名前が例外に含まれるようにする段階で解除。")]
-    public void Replaceは自動名前対応で欠落した定義名を報告します()
-    {
-        using var tested = Workbook.Open(@"TestData\テーブル.xlsx");
-
-        var replace = () => tested.Replace(new { 存在しない定義名 = "新しい値" });
-
-        replace.Should().Throw<Exception>().WithMessage("*存在しない定義名*");
-    }
-
     [Fact]
     public void Replaceは属性で指定したブック定義名がなければ既定で飛ばします()
     {
@@ -1622,12 +1557,6 @@ public class Workbookのテスト : IDisposable
     public sealed class ConventionWorkbookData
     {
         public string CellName { get; set; } = "";
-    }
-
-    public sealed class MissingAttributedTableData
-    {
-        [SpreadsheetName("missing_orders")]
-        public IEnumerable<TestMappedRow> Rows { get; set; } = [];
     }
 
     public sealed class MissingWorkbookNameData

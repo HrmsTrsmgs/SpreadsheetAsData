@@ -260,25 +260,6 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         tested.Tables["sales_detail"].Rows.Select(it => it["Amount"].Value).Should().Equal(99.5d, 20.5d);
     }
 
-    [Fact(Skip = "Replace欠落診断旧案 01: Openの照合省略とReplaceの欠落許容が独立する旧案。現行仕様に沿った確認項目を決めるまで保留。")]
-    public void 生成されたBook型はOpenの照合を省いても既定のReplaceでは欠落を拒否します()
-    {
-        var generatedAssembly = GeneratedCodeInspection.AssemblyFrom(
-            GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath));
-        var bookType = generatedAssembly.GeneratedType("BasicStructureBook");
-        var filePath = temporaryFiles.Copy(@"TestData\コード生成\列不足.xlsx");
-        const bool allowMissingTargets = true;
-        using var tested = bookType.InvokeStaticMethod<Workbook>("Open", filePath, allowMissingTargets);
-        var data = CreateBookDataWithSalesDetail(generatedAssembly, (1, 99.5, "更新"));
-        var replaceMethod = bookType.GetMethod(nameof(Workbook.Replace), [data.GetType()])
-            ?? throw new MissingMethodException(bookType.Name, nameof(Workbook.Replace));
-
-        var replace = () => replaceMethod.Invoke(tested, [data]);
-
-        replace.Should().Throw<TargetInvocationException>();
-        (tested.Tables["sales_detail"].Rows.First()["Amount"].Value as object).Should().Be(10.5d);
-    }
-
     [Fact]
     public void 生成されたTableのReplaceは手書きPOCOのReplaceと同じセル値を保存します()
     {
