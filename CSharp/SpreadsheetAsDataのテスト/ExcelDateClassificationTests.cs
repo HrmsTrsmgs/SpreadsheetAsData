@@ -202,7 +202,7 @@ public sealed class ExcelDateClassificationTests
     }
 
     [Theory]
-    [InlineData("0", Skip = "Excel日時セル判定 16: 1900日付システムの下限を判定するときに解除")]
+    [InlineData("0")]
     [InlineData("1e-8", Skip = "Excel日時セル判定 17: 1900日付システムの下限直後を判定するときに解除")]
     [InlineData("59", Skip = "Excel日時セル判定 18: シリアル値60の前日を判定するときに解除")]
     [InlineData("60", Skip = "Excel日時セル判定 19: Excel上の1900年2月29日を判定するときに解除")]
