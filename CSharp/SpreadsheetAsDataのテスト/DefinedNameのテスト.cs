@@ -19,7 +19,7 @@ public class DefinedNameのテスト
             .ToString().Should().Be("cell_name");
     }
 
-    [Fact(Skip = "定義名の外部キャッシュ 1: Valueが未実装。外部セルの保存値を読み取るRedで解除。")]
+    [Fact]
     public void Valueは外部セルの保存値を返します()
     {
         using var book = Workbook.Open(@"TestData\定義名の外部キャッシュ\参照先のキャッシュあり.xlsx");

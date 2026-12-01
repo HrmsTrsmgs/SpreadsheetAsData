@@ -1,4 +1,5 @@
-﻿using Packaging = DocumentFormat.OpenXml.Packaging;
+﻿using System.Globalization;
+using Packaging = DocumentFormat.OpenXml.Packaging;
 using Spreadsheet = DocumentFormat.OpenXml.Spreadsheet;
 using Validation = DocumentFormat.OpenXml.Validation;
 namespace Marimo.SpreadsheetAsData;
@@ -134,15 +135,46 @@ public class Workbook : IDisposable
         from definedName in WorkbookXml.DefinedNames?.Elements<Spreadsheet.DefinedName>() ?? []
         let name = definedName.Name?.Value ?? throw new InvalidOperationException()
         let worksheet = DefinedNameWorksheet(definedName.LocalSheetId?.Value)
+        let isExternalReference = definedName.Text.StartsWith('[')
         select new DefinedName(
             name,
             worksheet,
-            worksheet?.Range[name] ?? Range[name]);
+            isExternalReference ? null : worksheet?.Range[name] ?? Range[name],
+            isExternalReference ? ExternalValue(definedName.Text) : null);
 
     Worksheet? DefinedNameWorksheet(uint? localSheetId) =>
         localSheetId.HasValue
             ? Sheets[(int)localSheetId.Value]
             : null;
+
+    double ExternalValue(string reference)
+    {
+        var closingBracket = reference.IndexOf(']');
+        var externalWorkbookIndex = int.Parse(
+            reference.AsSpan(1, closingBracket - 1),
+            CultureInfo.InvariantCulture) - 1;
+        var sheetSeparator = reference.IndexOf('!', closingBracket + 1);
+        var sheetName = reference[(closingBracket + 1)..sheetSeparator];
+        var cellReference = reference[(sheetSeparator + 1)..].Replace("$", "");
+        // ExternalWorkbookPartはExternalLinkをルートとして保持します。
+        var externalBook = WorkbookPart.ExternalWorkbookParts
+            .ElementAt(externalWorkbookIndex)
+            .ExternalLink!
+            .GetFirstChild<Spreadsheet.ExternalBook>();
+        var sheetId = externalBook!.SheetNames!
+            .Elements<Spreadsheet.SheetName>()
+            .Select((it, index) => (Name: it.Val!.Value, Index: index))
+            .Single(it => it.Name == sheetName)
+            .Index;
+        var cell = externalBook!.SheetDataSet!
+            .Elements<Spreadsheet.ExternalSheetData>()
+            .Single(it => it.SheetId?.Value == sheetId)
+            .Elements<Spreadsheet.ExternalRow>()
+            .SelectMany(it => it.Elements<Spreadsheet.ExternalCell>())
+            .Single(it => it.CellReference?.Value == cellReference);
+
+        return double.Parse(cell.GetFirstChild<Spreadsheet.Xstring>()!.Text, CultureInfo.InvariantCulture);
+    }
 
     /// <summary>
     /// 指定したスコープの定義名を解決します。セルの名前参照では未定義名を拒否します。
