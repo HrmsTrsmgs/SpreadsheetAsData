@@ -191,7 +191,7 @@ public class DefinedNameのテスト
         book.DefinedNames.Single(it => it.Name == "RemoteAmount").Value.Should().Be(305d);
     }
 
-    [Fact(Skip = "定義名の外部キャッシュ 10 外部セルを参照する定義名のRangeの回帰確認を保留。範囲を取得する場合の例外を直接確認するときに解除します。")]
+    [Fact]
     public void Rangeは外部セルを参照する定義名に対してNotSupportedExceptionをスローします()
     {
         using var book = Workbook.Open(@"TestData\定義名の外部キャッシュ\参照先のキャッシュあり.xlsx");
