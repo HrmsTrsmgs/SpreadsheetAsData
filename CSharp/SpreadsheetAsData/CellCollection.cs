@@ -28,9 +28,9 @@ public class CellCollection(Worksheet sheet)
     }
 
     /// <summary>
-    /// A1 形式のセル参照でセルを取得します。
+    /// A1形式でセルを取得します。Worksheet.Cellから使う場合はシートローカルの定義名も解決します。
     /// </summary>
-    /// <param name="cellReference">A1 形式のセル参照。</param>
+    /// <param name="cellReference">A1形式の参照。Worksheet.Cellでは単一セルを指すローカル定義名も指定できます。</param>
     /// <returns>指定したセル。</returns>
     public Cell this[string cellReference] =>
         !resolvesWorksheetNames

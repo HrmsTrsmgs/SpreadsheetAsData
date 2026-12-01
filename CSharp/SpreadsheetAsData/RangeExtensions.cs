@@ -5,6 +5,7 @@
 /// </summary>
 static class RangeExtensions
 {
+    /// <summary>終端を含まない整数範囲と、行・列の位置を照合します。</summary>
     extension(Range self)
     {
         /// <summary>

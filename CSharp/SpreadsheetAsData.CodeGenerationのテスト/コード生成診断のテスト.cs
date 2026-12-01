@@ -1,18 +1,27 @@
-﻿using FluentAssertions;
+﻿using AwesomeAssertions;
 using Marimo.SpreadsheetAsData.CodeGeneration;
 using Marimo.SpreadsheetAsData.CodeGeneration.Test.テスト補助;
 using Xunit;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
 
+/// <summary>無効な識別子や生成先での名前衝突について、診断がどの名前を報告するかを検証します。</summary>
 public sealed class コード生成診断のテスト
 {
+    /// <summary>「BasicStructure」ブックを生成器の入力として使うためのパスです。</summary>
     const string BasicStructureExcelFilePath = @"TestData\コード生成\BasicStructure.xlsx";
+    /// <summary>「列名衝突」ブックを生成器の入力として使うためのパスです。</summary>
     const string ColumnNameCollisionExcelFilePath = @"TestData\コード生成\列名衝突.xlsx";
+    /// <summary>「Bookメンバー名衝突」ブックを生成器の入力として使うためのパスです。</summary>
     const string BookMemberNameCollisionExcelFilePath = @"TestData\コード生成\Bookメンバー名衝突.xlsx";
+    /// <summary>「無効名」ブックを生成器の入力として使うためのパスです。</summary>
     const string InvalidNameExcelFilePath = @"TestData\コード生成\無効名.xlsx";
+    /// <summary>「定義名」ブックを生成器の入力として使うためのパスです。</summary>
     const string DefinedNamesWithoutCollisionsExcelFilePath = @"TestData\コード生成\衝突なし\定義名.xlsx";
 
+    /// <summary>シートやテーブルの生成プロパティ名がBookの既存メンバー名と衝突した場合に診断します。</summary>
+    /// <param name="sourceName">診断で生成元として報告されるExcel上の名前。</param>
+    /// <param name="generatedName">このケースで検証する生成後のC#名。</param>
     [Theory]
     [InlineData("SalesData", "Read")]
     [InlineData("sales_detail", "Read")]
@@ -36,6 +45,9 @@ public sealed class コード生成診断のテスト
                 new CodeGenerationDiagnostic(true, generatedName, [sourceName]));
     }
 
+    /// <summary>ブックスコープの定義名がBookの既存メンバー名と衝突した場合に診断します。</summary>
+    /// <param name="sourceName">診断で生成元として報告されるExcel上の名前。</param>
+    /// <param name="generatedName">このケースで検証する生成後のC#名。</param>
     [Theory]
     [InlineData("main_cell", "Read")]
     [InlineData("main_cell", "Open")]
@@ -63,6 +75,9 @@ public sealed class コード生成診断のテスト
                 new CodeGenerationDiagnostic(true, generatedName, [sourceName]));
     }
 
+    /// <summary>シートローカルの定義名がWorksheetの既存メンバー名と衝突した場合に診断します。</summary>
+    /// <param name="sourceName">診断で生成元として報告されるExcel上の名前。</param>
+    /// <param name="generatedName">このケースで検証する生成後のC#名。</param>
     [Theory]
     [InlineData("local_cell", "Cell")]
     [InlineData("local_range", "Range")]
@@ -82,6 +97,9 @@ public sealed class コード生成診断のテスト
                 new CodeGenerationDiagnostic(true, generatedName, [sourceName]));
     }
 
+    /// <summary>シートやテーブルのBookプロパティにも定義名と同じ既存メンバー名の衝突診断を適用します。</summary>
+    /// <param name="sourceName">診断で生成元として報告されるExcel上の名前。</param>
+    /// <param name="generatedName">このケースで検証する生成後のC#名。</param>
     [Theory]
     [InlineData("sales_detail", "Tables")]
     [InlineData("sales_detail", "DefinedNames")]
@@ -104,6 +122,8 @@ public sealed class コード生成診断のテスト
                 new CodeGenerationDiagnostic(true, generatedName, [sourceName]));
     }
 
+    /// <summary>テーブルのSheetプロパティにも定義名と同じ既存メンバー名の衝突診断を適用します。</summary>
+    /// <param name="generatedName">このケースで検証する生成後のC#名。</param>
     [Theory]
     [InlineData("Name")]
     [InlineData("Cells")]
@@ -118,6 +138,11 @@ public sealed class コード生成診断のテスト
                 new CodeGenerationDiagnostic(true, generatedName, ["sales_detail"]));
     }
 
+    /// <summary>定義名とテーブルの予約名診断はエスケープ表記が異なっても衝突を検出します。</summary>
+    /// <param name="mappingKey">設定を適用するExcel項目を指定する名前辞書キー。</param>
+    /// <param name="generatedName">このケースで検証する生成後のC#名。</param>
+    /// <param name="identifier">エスケープや書式文字を除いた識別子名。</param>
+    /// <param name="sourceName">診断で生成元として報告されるExcel上の名前。</param>
     [Theory]
     [InlineData("book.main_cell", "@Save", "Save", "main_cell")]
     [InlineData("sales_detail", "@Book", "Book", "sales_detail")]
@@ -135,21 +160,24 @@ public sealed class コード生成診断のテスト
                 new CodeGenerationDiagnostic(true, identifier, [sourceName]));
     }
 
+    /// <summary>行データ型名にエスケープ表記があっても同じ識別子の列プロパティを診断します。</summary>
     [Fact]
     public void 行データ型名にエスケープ表記があっても同じ識別子の列プロパティを診断します()
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
                 BasicStructureExcelFilePath,
-                options => options.NameMappings = new()
-                {
-                    ["sales_detail"] = "@SalesDetail",
-                    ["sales_detail.customer_id"] = "SalesDetail"
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        ["sales_detail"] = "@SalesDetail",
+                        ["sales_detail.customer_id"] = "SalesDetail"
+                    })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, "SalesDetail", ["customer_id"]));
     }
 
+    /// <summary>テーブルの生成プロパティにもWorksheetのBookプロパティ名との衝突診断を適用します。</summary>
     [Fact]
     public void テーブルの生成プロパティにもWorksheetのBookプロパティ名との衝突診断を適用します()
     {
@@ -161,6 +189,10 @@ public sealed class コード生成診断のテスト
                 new CodeGenerationDiagnostic(true, "Book", ["sales_detail"]));
     }
 
+    /// <summary>シートやテーブルや列の生成プロパティ名が所属する型名と衝突した場合に診断します。</summary>
+    /// <param name="mappingKey">設定を適用するExcel項目を指定する名前辞書キー。</param>
+    /// <param name="generatedName">このケースで検証する生成後のC#名。</param>
+    /// <param name="sourceName">診断で生成元として報告されるExcel上の名前。</param>
     [Theory]
     [InlineData("SalesData", "BasicStructureBook", "SalesData")]
     [InlineData("sales_detail", "BasicStructureBook", "sales_detail")]
@@ -179,6 +211,10 @@ public sealed class コード生成診断のテスト
                 new CodeGenerationDiagnostic(true, generatedName, [sourceName]));
     }
 
+    /// <summary>BookやSheetやDataの生成プロパティ名が所属する型名と衝突した場合に診断します。</summary>
+    /// <param name="mappingKey">設定を適用するExcel項目を指定する名前辞書キー。</param>
+    /// <param name="generatedName">このケースで検証する生成後のC#名。</param>
+    /// <param name="sourceName">診断で生成元として報告されるExcel上の名前。</param>
     [Theory]
     [InlineData("book.main_cell", "定義名Book", "main_cell")]
     [InlineData("sales_data.local_cell", "SalesDataSheet", "local_cell")]
@@ -198,6 +234,7 @@ public sealed class コード生成診断のテスト
                 new CodeGenerationDiagnostic(true, generatedName, [sourceName]));
     }
 
+    /// <summary>自動変換後に同じ列プロパティ名となる場合にエラーを診断します。</summary>
     [Fact]
     public void 自動変換後に同じ列プロパティ名となる場合にエラーを診断します()
     {
@@ -210,6 +247,7 @@ public sealed class コード生成診断のテスト
                     ["customer_id", "customer-id"]));
     }
 
+    /// <summary>同じ生成型内の異なる種類のメンバー名が衝突した場合にも診断します。</summary>
     [Fact]
     public void 同じ生成型内の異なる種類のメンバー名が衝突した場合にも診断します()
     {
@@ -221,6 +259,7 @@ public sealed class コード生成診断のテスト
                 && it.SourceNames.Contains("sales-data"));
     }
 
+    /// <summary>同じBook型のシートとテーブルの生成プロパティ名が衝突した場合に診断します。</summary>
     [Fact]
     public void 同じBook型のシートとテーブルの生成プロパティ名が衝突した場合に診断します()
     {
@@ -235,6 +274,9 @@ public sealed class コード生成診断のテスト
                     ["SalesData", "sales_detail"]));
     }
 
+    /// <summary>同じBook型の定義名と他の生成プロパティ名が衝突した場合に診断します。</summary>
+    /// <param name="generatedName">このケースで検証する生成後のC#名。</param>
+    /// <param name="otherSourceName">名前が衝突するもう一方の生成元のExcel名。</param>
     [Theory]
     [InlineData("SalesData", "sales_data")]
     [InlineData("SalesDetail", "sales_detail")]
@@ -250,6 +292,7 @@ public sealed class コード生成診断のテスト
                 new CodeGenerationDiagnostic(true, generatedName, ["main_cell", otherSourceName]));
     }
 
+    /// <summary>同じSheet型の定義名とテーブルの生成プロパティ名が衝突した場合に診断します。</summary>
     [Fact]
     public void 同じSheet型の定義名とテーブルの生成プロパティ名が衝突した場合に診断します()
     {
@@ -264,6 +307,11 @@ public sealed class コード生成診断のテスト
                     ["local_cell", "sales_detail"]));
     }
 
+    /// <summary>同じ生成型の単一セルと範囲の定義名が同じプロパティ名になる場合に診断します。</summary>
+    /// <param name="cellMappingKey">単一セルの定義名に適用する名前辞書のキー。</param>
+    /// <param name="rangeMappingKey">範囲の定義名に適用する名前辞書のキー。</param>
+    /// <param name="cellName">衝突診断で単一セル側の生成元として期待する名前。</param>
+    /// <param name="rangeName">衝突診断で範囲側の生成元として期待する名前。</param>
     [Theory]
     [InlineData("book.main_cell", "book.main_range", "main_cell", "main_range")]
     [InlineData("sales_data.local_cell", "sales_data.local_range", "local_cell", "local_range")]
@@ -276,45 +324,51 @@ public sealed class コード生成診断のテスト
         GeneratedCodeInspection
             .GenerateDiagnostics(
                 DefinedNamesWithoutCollisionsExcelFilePath,
-                options => options.NameMappings = new()
-                {
-                    [cellMappingKey] = "SharedValue",
-                    [rangeMappingKey] = "SharedValue"
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        [cellMappingKey] = "SharedValue",
+                        [rangeMappingKey] = "SharedValue"
+                    })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, "SharedValue", [cellName, rangeName]));
     }
 
+    /// <summary>同じBook型で三つ以上の生成プロパティ名が衝突した場合にすべての生成元を診断に含めます。</summary>
     [Fact]
     public void 同じBook型で三つ以上の生成プロパティ名が衝突した場合にすべての生成元を診断に含めます()
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
                 DefinedNamesWithoutCollisionsExcelFilePath,
-                options => options.NameMappings = new()
-                {
-                    ["book.main_cell"] = "SalesDetail",
-                    ["sales_data"] = "SalesDetail"
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        ["book.main_cell"] = "SalesDetail",
+                        ["sales_data"] = "SalesDetail"
+                    })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, "SalesDetail", ["main_cell", "sales_data", "sales_detail"]));
     }
 
+    /// <summary>ブックとシートの定義名がDataへ平坦化されて同じプロパティ名になる場合に診断します。</summary>
     [Fact]
     public void ブックとシートの定義名がDataへ平坦化されて同じプロパティ名になる場合に診断します()
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
                 DefinedNamesWithoutCollisionsExcelFilePath,
-                options => options.NameMappings = new()
-                {
-                    ["book.main_cell"] = "SharedValue",
-                    ["sales_data.local_cell"] = "SharedValue"
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        ["book.main_cell"] = "SharedValue",
+                        ["sales_data.local_cell"] = "SharedValue"
+                    })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, "SharedValue", ["main_cell", "local_cell"]));
     }
 
+    /// <summary>シートローカルの定義名が別シートのテーブルとData内で同じプロパティ名になる場合に診断します。</summary>
     [Fact]
     public void シートローカルの定義名が別シートのテーブルとData内で同じプロパティ名になる場合に診断します()
     {
@@ -326,6 +380,7 @@ public sealed class コード生成診断のテスト
                 new CodeGenerationDiagnostic(true, "ProductList", ["local_cell", "product_list"]));
     }
 
+    /// <summary>異なるシートから同じSheet型名を生成する場合に診断します。</summary>
     [Fact]
     public void 異なるシートから同じSheet型名を生成する場合に診断します()
     {
@@ -337,12 +392,14 @@ public sealed class コード生成診断のテスト
                 new CodeGenerationDiagnostic(true, "SalesDataSheet", ["sales_data", "product_master"]));
     }
 
+    /// <summary>異なるテーブルから同じTable型名と行データ型名を生成する場合に両方を診断します。</summary>
     [Fact]
     public void 異なるテーブルから同じTable型名と行データ型名を生成する場合に両方を診断します()
     {
-        var tested = GeneratedCodeInspection.GenerateDiagnostics(
-            DefinedNamesWithoutCollisionsExcelFilePath,
-            options => options.NameMappings = new() { ["product_list"] = "SalesDetail" });
+        var tested =
+            GeneratedCodeInspection.GenerateDiagnostics(
+                DefinedNamesWithoutCollisionsExcelFilePath,
+                options => options.NameMappings = new() { ["product_list"] = "SalesDetail" });
 
         tested.Should().ContainEquivalentOf(
             new CodeGenerationDiagnostic(true, "SalesDetailTable", ["sales_detail", "product_list"]));
@@ -350,6 +407,9 @@ public sealed class コード生成診断のテスト
             new CodeGenerationDiagnostic(true, "SalesDetail", ["sales_detail", "product_list"]));
     }
 
+    /// <summary>行データ型名が別の生成型名と衝突した場合に両方の生成元を診断します。</summary>
+    /// <param name="generatedName">このケースで検証する生成後のC#名。</param>
+    /// <param name="otherSourceName">名前が衝突するもう一方の生成元のExcel名。</param>
     [Theory]
     [InlineData("定義名Book", "定義名.xlsx")]
     [InlineData("定義名Data", "定義名.xlsx")]
@@ -367,6 +427,8 @@ public sealed class コード生成診断のテスト
                 new CodeGenerationDiagnostic(true, generatedName, ["sales_detail", otherSourceName]));
     }
 
+    /// <summary>書式文字やエスケープ表記だけが異なるプロパティ名も同じ識別子として診断します。</summary>
+    /// <param name="equivalentName">表記は異なるが同じ識別子として扱われる名前。</param>
     [Theory]
     [InlineData("Shared\u200CValue")]
     [InlineData("@SharedValue")]
@@ -375,15 +437,21 @@ public sealed class コード生成診断のテスト
         GeneratedCodeInspection
             .GenerateDiagnostics(
                 DefinedNamesWithoutCollisionsExcelFilePath,
-                options => options.NameMappings = new()
-                {
-                    ["book.main_cell"] = equivalentName,
-                    ["book.main_range"] = "SharedValue"
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        ["book.main_cell"] = equivalentName,
+                        ["book.main_range"] = "SharedValue"
+                    })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, "SharedValue", ["main_cell", "main_range"]));
     }
 
+    /// <summary>書式文字を除くと同じになる名前の診断を各生成先のプロパティに適用します。</summary>
+    /// <param name="firstMappingKey">比較する二つの項目のうち、最初の名前辞書キー。</param>
+    /// <param name="secondMappingKey">比較する二つの項目のうち、二番目の名前辞書キー。</param>
+    /// <param name="firstSourceName">最初の項目のExcel上の名前。</param>
+    /// <param name="secondSourceName">二番目の項目のExcel上の名前。</param>
     [Theory]
     [InlineData("sales_data.local_cell", "sales_data.local_range", "local_cell", "local_range")]
     [InlineData("sales_detail.customer_id", "sales_detail.amount", "customer_id", "amount")]
@@ -397,15 +465,19 @@ public sealed class コード生成診断のテスト
         GeneratedCodeInspection
             .GenerateDiagnostics(
                 DefinedNamesWithoutCollisionsExcelFilePath,
-                options => options.NameMappings = new()
-                {
-                    [firstMappingKey] = "Shared\u200CValue",
-                    [secondMappingKey] = "SharedValue"
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        [firstMappingKey] = "Shared\u200CValue",
+                        [secondMappingKey] = "SharedValue"
+                    })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, "SharedValue", [firstSourceName, secondSourceName]));
     }
 
+    /// <summary>表記が異なっても既存メンバーと同じ識別子になる場合に診断します。</summary>
+    /// <param name="generatedName">このケースで検証する生成後のC#名。</param>
+    /// <param name="identifier">エスケープや書式文字を除いた識別子名。</param>
     [Theory]
     [InlineData("@Cell", "Cell")]
     [InlineData("Re\u200Cad", "Read")]
@@ -421,6 +493,7 @@ public sealed class コード生成診断のテスト
                 new CodeGenerationDiagnostic(true, identifier, ["main_cell"]));
     }
 
+    /// <summary>書式文字を除くと同じになる生成型名も衝突として診断します。</summary>
     [Fact]
     public void 書式文字を除くと同じになる生成型名も衝突として診断します()
     {
@@ -432,34 +505,39 @@ public sealed class コード生成診断のテスト
                 new CodeGenerationDiagnostic(true, "SalesDetail", ["sales_detail", "product_list"]));
     }
 
+    /// <summary>大文字小文字だけが異なる生成プロパティ名は衝突にはなりません。</summary>
     [Fact]
     public void 大文字小文字だけが異なる生成プロパティ名は衝突にはなりません()
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
                 DefinedNamesWithoutCollisionsExcelFilePath,
-                options => options.NameMappings = new()
-                {
-                    ["book.main_cell"] = "SharedValue",
-                    ["book.main_range"] = "sharedValue"
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        ["book.main_cell"] = "SharedValue",
+                        ["book.main_range"] = "sharedValue"
+                    })
             .Should().BeEmpty();
     }
 
+    /// <summary>別の行データ型の列プロパティ名が同じでも衝突にはなりません。</summary>
     [Fact]
     public void 別の行データ型の列プロパティ名が同じでも衝突にはなりません()
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
                 DefinedNamesWithoutCollisionsExcelFilePath,
-                options => options.NameMappings = new()
-                {
-                    ["sales_detail.customer_id"] = "SharedValue",
-                    ["product_list.id"] = "SharedValue"
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        ["sales_detail.customer_id"] = "SharedValue",
+                        ["product_list.id"] = "SharedValue"
+                    })
             .Should().BeEmpty();
     }
 
+    /// <summary>NameMappingsで生成名を変更すると名前衝突を解消できます。</summary>
     [Fact]
     public void NameMappingsで生成名を変更すると名前衝突を解消できます()
     {
@@ -470,6 +548,7 @@ public sealed class コード生成診断のテスト
             .Should().BeEmpty();
     }
 
+    /// <summary>文脈付きNameMappingsでDataへ平坦化する同名定義名の衝突を解消できます。</summary>
     [Fact]
     public void 文脈付きNameMappingsでDataへ平坦化する同名定義名の衝突を解消できます()
     {
@@ -480,6 +559,7 @@ public sealed class コード生成診断のテスト
             .Should().BeEmpty();
     }
 
+    /// <summary>名前衝突を自動的な連番追加では解消しません。</summary>
     [Fact]
     public void 名前衝突を自動的な連番追加では解消しません()
     {
@@ -489,19 +569,21 @@ public sealed class コード生成診断のテスト
             .Should().NotContain(it => it.Identifier.ValueText.Contains("CustomerId2"));
     }
 
+    /// <summary>無効名はシートとテーブルと定義名の順に報告し列の無効名はBookの衝突の後に報告します。</summary>
     [Fact]
     public void 無効名はシートとテーブルと定義名の順に報告し列の無効名はBookの衝突の後に報告します()
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
                 DefinedNamesWithoutCollisionsExcelFilePath,
-                options => options.NameMappings = new()
-                {
-                    ["sales_data"] = "@@Read",
-                    ["sales_detail"] = "bad-table",
-                    ["book.main_cell"] = "bad.cell",
-                    ["sales_detail.customer_id"] = "bad column"
-                })
+                options => options.NameMappings =
+                    new()
+                    {
+                        ["sales_data"] = "@@Read",
+                        ["sales_detail"] = "bad-table",
+                        ["book.main_cell"] = "bad.cell",
+                        ["sales_detail.customer_id"] = "bad column"
+                    })
             .Should().BeEquivalentTo<CodeGenerationDiagnostic>(
                 [
                     new(true, "@@Read", ["sales_data"], "sales_data"),
@@ -513,6 +595,7 @@ public sealed class コード生成診断のテスト
                 options => options.WithStrictOrdering());
     }
 
+    /// <summary>区切り文字だけのシート名はCSharp識別子を生成できないため診断します。</summary>
     [Fact]
     public void 区切り文字だけのシート名はCSharp識別子を生成できないため診断します()
     {
@@ -526,6 +609,7 @@ public sealed class コード生成診断のテスト
                     "---"));
     }
 
+    /// <summary>NameMappingsでシートの生成名の途中にSpacingCombiningMarkを指定しても診断を返しません。</summary>
     [Fact]
     public void NameMappingsでシートの生成名の途中にSpacingCombiningMarkを指定しても診断を返しません()
     {
@@ -536,6 +620,8 @@ public sealed class コード生成診断のテスト
             .Should().BeEmpty();
     }
 
+    /// <summary>NameMappingsでシートに無効なCSharp識別子を指定した場合は変換せずエラーを診断します。</summary>
+    /// <param name="generatedName">このケースで検証する生成後のC#名。</param>
     [Theory]
     [InlineData("not-valid")]
     [InlineData("Sales Data")]
@@ -565,6 +651,7 @@ public sealed class コード生成診断のテスト
                     "SalesData"));
     }
 
+    /// <summary>NameMappingsでシートにアットマークのみを指定した場合はエラーを診断します。</summary>
     [Fact]
     public void NameMappingsでシートにアットマークのみを指定した場合はエラーを診断します()
     {
@@ -580,6 +667,7 @@ public sealed class コード生成診断のテスト
                     "SalesData"));
     }
 
+    /// <summary>NameMappingsでシートにアットマークの後が数字で始まる名前を指定した場合はエラーを診断します。</summary>
     [Fact]
     public void NameMappingsでシートにアットマークの後が数字で始まる名前を指定した場合はエラーを診断します()
     {
@@ -595,6 +683,8 @@ public sealed class コード生成診断のテスト
                     "SalesData"));
     }
 
+    /// <summary>NameMappingsでテーブル名に無効なCSharp識別子を指定した場合は変換せずエラーを診断します。</summary>
+    /// <param name="generatedName">このケースで検証する生成後のC#名。</param>
     [Theory]
     [InlineData("not-valid")]
     [InlineData("1SalesDetail")]
@@ -616,6 +706,10 @@ public sealed class コード生成診断のテスト
                     "sales_detail"));
     }
 
+    /// <summary>文脈付きNameMappingsで定義名に無効なCSharp識別子を指定した場合は変換せずエラーを診断します。</summary>
+    /// <param name="mappingKey">設定を適用するExcel項目を指定する名前辞書キー。</param>
+    /// <param name="sourceName">診断で生成元として報告されるExcel上の名前。</param>
+    /// <param name="generatedName">このケースで検証する生成後のC#名。</param>
     [Theory]
     [InlineData("book.main_cell", "main_cell", "not-valid")]
     [InlineData("sales_data.local_cell", "local_cell", "not-valid")]
@@ -638,6 +732,7 @@ public sealed class コード生成診断のテスト
                     sourceName));
     }
 
+    /// <summary>NameMappingsで列に無効なCSharp識別子を指定した場合は変換せずエラーを診断します。</summary>
     [Fact]
     public void NameMappingsで列に無効なCSharp識別子を指定した場合は変換せずエラーを診断します()
     {
@@ -653,6 +748,7 @@ public sealed class コード生成診断のテスト
                     "customer_id"));
     }
 
+    /// <summary>NameMappingsで列に数字から始まる名前を指定した場合は変換せずエラーを診断します。</summary>
     [Fact]
     public void NameMappingsで列に数字から始まる名前を指定した場合は変換せずエラーを診断します()
     {
@@ -668,6 +764,8 @@ public sealed class コード生成診断のテスト
                     "customer_id"));
     }
 
+    /// <summary>NameMappingsで列に不正な文字を含む名前を指定した場合は変換せずエラーを診断します。</summary>
+    /// <param name="generatedName">このケースで検証する生成後のC#名。</param>
     [Theory]
     [InlineData("Customer Id")]
     [InlineData("Customer.Id")]
@@ -690,6 +788,7 @@ public sealed class コード生成診断のテスト
                     "customer_id"));
     }
 
+    /// <summary>NameMappingsで列にアットマークの後が数字で始まる名前を指定した場合はエラーを診断します。</summary>
     [Fact]
     public void NameMappingsで列にアットマークの後が数字で始まる名前を指定した場合はエラーを診断します()
     {
@@ -705,6 +804,7 @@ public sealed class コード生成診断のテスト
                     "customer_id"));
     }
 
+    /// <summary>NameMappingsで列の名前途中にアットマークを指定した場合はエラーを診断します。</summary>
     [Fact]
     public void NameMappingsで列の名前途中にアットマークを指定した場合はエラーを診断します()
     {
@@ -720,6 +820,8 @@ public sealed class コード生成診断のテスト
                     "customer_id"));
     }
 
+    /// <summary>NameMappingsで列にCSharp予約語を指定した場合は変換せずエラーを診断します。</summary>
+    /// <param name="keyword">列名の割り当てに指定するC#予約語。</param>
     [Theory]
     [InlineData("class")]
     [InlineData("struct")]

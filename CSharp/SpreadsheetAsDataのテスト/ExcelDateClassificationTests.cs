@@ -1,5 +1,5 @@
-﻿using DocumentFormat.OpenXml.Spreadsheet;
-using FluentAssertions;
+﻿using AwesomeAssertions;
+using DocumentFormat.OpenXml.Spreadsheet;
 using Xunit;
 
 namespace Marimo.SpreadsheetAsData.Test;

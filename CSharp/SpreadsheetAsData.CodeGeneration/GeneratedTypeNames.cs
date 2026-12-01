@@ -19,6 +19,7 @@ static class GeneratedTypeNames
     internal static string DataTypeName(string filePath) =>
         $"{WorkbookFileIdentifier(filePath)}Data";
 
+    /// <summary>ディレクトリと拡張子を除いたファイル名を生成型名の識別子へ変換します。</summary>
     static string WorkbookFileIdentifier(string filePath) =>
         Path.GetFileNameWithoutExtension(filePath).ToCSharpIdentifier();
 
@@ -39,10 +40,11 @@ static class GeneratedTypeNames
     /// </summary>
     internal static string ColumnPropertyTypeName(Table table, TableColumn column)
     {
-        var values = (
-            from row in table.Rows
-            select row[column].TypedValue
-        ).ToArray();
+        var values =
+            (
+                from row in table.Rows
+                select row[column].TypedValue
+            ).ToArray();
 
         if (values.All(it => it is string or BlankValue))
         {
@@ -101,11 +103,12 @@ static class GeneratedTypeNames
         bool usedAsExpression = false)
     {
         var shortName = typeName.Split('.')[^1];
-        var isHidden = book.Tables.Any(table => options.GeneratedName(table.Name).IdentifierValue == shortName)
-            || usedAsExpression && (
-                book.Sheets.Values.Any(sheet => options.GeneratedName(sheet.Name).IdentifierValue == shortName)
-                || book.DefinedNames.Any(name => name.Worksheet is null
-                    && options.BookDefinedName(name).IdentifierValue == shortName));
+        var isHidden =
+            book.Tables.Any(table => options.GeneratedName(table.Name).IdentifierValue == shortName)
+                || usedAsExpression && (
+                    book.Sheets.Values.Any(sheet => options.GeneratedName(sheet.Name).IdentifierValue == shortName)
+                    || book.DefinedNames.Any(name => name.Worksheet is null
+                        && options.BookDefinedName(name).IdentifierValue == shortName));
         return !isHidden
             ? shortName
         : typeName.Contains('.')

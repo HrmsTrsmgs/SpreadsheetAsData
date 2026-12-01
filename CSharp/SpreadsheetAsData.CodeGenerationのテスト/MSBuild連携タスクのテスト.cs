@@ -1,12 +1,15 @@
-﻿using FluentAssertions;
+﻿using AwesomeAssertions;
 using Marimo.SpreadsheetAsData.CodeGeneration.Test.テスト補助;
 using Microsoft.CodeAnalysis;
 using Xunit;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
 
+/// <summary>利用側のプロジェクトで、復元・ビルド・デザイン時ビルド・Cleanが生成ソースをどう扱うかを検証します。</summary>
 public sealed class MSBuild連携タスクのテスト
 {
+    /// <summary>生成されたファイルはnullable有効の利用側で指定の警告をエラーとしてコンパイルできます。</summary>
+    /// <param name="diagnosticId">利用側のコンパイルでエラーとして扱う警告のID。</param>
     [Theory]
     [InlineData("CS8669")]
     [InlineData("CS8618")]
@@ -19,15 +22,17 @@ public sealed class MSBuild連携タスクのテスト
         var tested = project.Generate(excelFilePath);
         tested.Succeeded.Should().BeTrue();
 
-        var action = () => GeneratedSourceCompiler.Compile(
-            [tested.SingleGeneratedSource],
-            warningsAsErrors: [diagnosticId],
-            sourceFilePath: tested.SingleGeneratedFilePath,
-            nullableContextOptions: NullableContextOptions.Enable);
+        var action =
+            () => GeneratedSourceCompiler.Compile(
+                [tested.SingleGeneratedSource],
+                warningsAsErrors: [diagnosticId],
+                sourceFilePath: tested.SingleGeneratedFilePath,
+                nullableContextOptions: NullableContextOptions.Enable);
 
         action.Should().NotThrow();
     }
 
+    /// <summary>Excel項目ごとの名前空間で同名の生成型を併用できます。</summary>
     [Fact]
     public void Excel項目ごとの名前空間で同名の生成型を併用できます()
     {
@@ -38,12 +43,14 @@ public sealed class MSBuild連携タスクのテスト
         var tested = project.Generate([(orders, "OrdersModel"), (archive, "ArchiveModel")]);
 
         tested.Succeeded.Should().BeTrue();
-        var generatedAssembly = GeneratedCodeInspection.AssemblyFrom(
-            tested.GeneratedFilePaths.Select(File.ReadAllText));
+        var generatedAssembly =
+            GeneratedCodeInspection.AssemblyFrom(
+                tested.GeneratedFilePaths.Select(File.ReadAllText));
         generatedAssembly.GetType("OrdersModel.MasterBook").Should().NotBeNull();
         generatedAssembly.GetType("ArchiveModel.MasterBook").Should().NotBeNull();
     }
 
+    /// <summary>Excel項目の名前空間を変更または解除すると生成結果を更新します。</summary>
     [Fact]
     public void Excel項目の名前空間を変更または解除すると生成結果を更新します()
     {
@@ -58,28 +65,30 @@ public sealed class MSBuild連携タスクのテスト
         project.Generate(excelFilePath).SingleGeneratedSource.Should().Contain("namespace Generated;");
     }
 
+    /// <summary>パッケージ参照でブックごとに名前空間を分けてコンパイルし利用できます。</summary>
     [Fact]
     public async Task パッケージ参照でブックごとに名前空間を分けてコンパイルし利用できます()
     {
         using var project = MSBuild連携テストプロジェクト.Create();
         project.AddBasicStructureExcel("BasicStructure.xlsx");
         project.AddBasicStructureExcel(@"Archive\BasicStructure.xlsx");
-        var scriptFilePath = project.AddPowerShellPackageReferenceSample(
-            "Marimo.SpreadsheetAsData",
-            """
-            Invoke-MSBuild /t:Build
-            Invoke-Dotnet run --project ./Consumer.csproj --no-build --no-restore
-            """,
-            workbookItems: """
-            <SpreadsheetAsData Include="BasicStructure.xlsx" Namespace="ConsumerModel.Current" />
-            <SpreadsheetAsData Include="Archive\BasicStructure.xlsx" Namespace="ConsumerModel.Archive" />
-            """,
-            programSource: """
-            using var current = ConsumerModel.Current.BasicStructureBook.Open("BasicStructure.xlsx");
-            using var archive = ConsumerModel.Archive.BasicStructureBook.Open("Archive/BasicStructure.xlsx");
-            System.Console.WriteLine($"current:{current.SalesData.Name}");
-            System.Console.WriteLine($"archive:{archive.SalesData.Name}");
-            """);
+        var scriptFilePath =
+            project.AddPowerShellPackageReferenceSample(
+                "Marimo.SpreadsheetAsData",
+                """
+                Invoke-MSBuild /t:Build
+                Invoke-Dotnet run --project ./Consumer.csproj --no-build --no-restore
+                """,
+                workbookItems: """
+                <SpreadsheetAsData Include="BasicStructure.xlsx" Namespace="ConsumerModel.Current" />
+                <SpreadsheetAsData Include="Archive\BasicStructure.xlsx" Namespace="ConsumerModel.Archive" />
+                """,
+                programSource: """
+                using var current = ConsumerModel.Current.BasicStructureBook.Open("BasicStructure.xlsx");
+                using var archive = ConsumerModel.Archive.BasicStructureBook.Open("Archive/BasicStructure.xlsx");
+                System.Console.WriteLine($"current:{current.SalesData.Name}");
+                System.Console.WriteLine($"archive:{archive.SalesData.Name}");
+                """);
 
         var tested = await PowerShell実行結果.RunAsync(scriptFilePath, project.DirectoryPath);
 
@@ -87,38 +96,41 @@ public sealed class MSBuild連携タスクのテスト
         tested.Output.Should().Contain("current:SalesData").And.Contain("archive:SalesData");
     }
 
+    /// <summary>引数なしの生成Bookは出力先のExcelを開きSaveもそのコピーだけを変更します。</summary>
     [Fact]
     public async Task 引数なしの生成Bookは出力先のExcelを開きSaveもそのコピーだけを変更します()
     {
         using var project = MSBuild連携テストプロジェクト.Create();
         var sourcePath = project.AddBasicStructureExcel(@"Schemas\BasicStructure.xlsx");
         var original = File.ReadAllBytes(sourcePath);
-        var scriptFilePath = project.AddPowerShellPackageReferenceSample(
-            "Marimo.SpreadsheetAsData",
-            """
-            Invoke-MSBuild /t:Build
-            Invoke-Dotnet run --project ./Consumer.csproj --no-build --no-restore
-            """,
-            workbookItems: """
-            <SpreadsheetAsData Include="Schemas\BasicStructure.xlsx" />
-            """,
-            programSource: """
-            using System;
-            using System.IO;
-            using ConsumerModel;
+        var scriptFilePath =
+            project.AddPowerShellPackageReferenceSample(
+                "Marimo.SpreadsheetAsData",
+                """
+                Invoke-MSBuild /t:Build
+                Invoke-Dotnet run --project ./Consumer.csproj --no-build --no-restore
+                """,
+                workbookItems: """
+                <SpreadsheetAsData Include="Schemas\BasicStructure.xlsx" />
+                """,
+                programSource: """
+                using System;
+                using System.IO;
+                using ConsumerModel;
 
-            Environment.CurrentDirectory = Path.GetTempPath();
-            using (var book = new BasicStructureBook())
-            {
-                book.SalesData.Cells["A1"].Value = "Updated";
-                book.Save();
-            }
+                Environment.CurrentDirectory = Path.GetTempPath();
+                using (var book = new BasicStructureBook())
+                {
+                    book.SalesData.Cells["A1"].Value = "Updated";
+                    book.Save();
+                }
 
-            using var saved = BasicStructureBook.Open(
-                Path.Combine(AppContext.BaseDirectory, "Schemas", "BasicStructure.xlsx"));
-            string value = saved.SalesData.Cells["A1"].Value;
-            Console.WriteLine($"saved:{value}");
-            """);
+                using var saved =
+                    BasicStructureBook.Open(
+                        Path.Combine(AppContext.BaseDirectory, "Schemas", "BasicStructure.xlsx"));
+                string value = saved.SalesData.Cells["A1"].Value;
+                Console.WriteLine($"saved:{value}");
+                """);
 
         var tested = await PowerShell実行結果.RunAsync(scriptFilePath, project.DirectoryPath);
 
@@ -127,6 +139,8 @@ public sealed class MSBuild連携タスクのテスト
         File.ReadAllBytes(sourcePath).Should().Equal(original);
     }
 
+    /// <summary>パッケージ参照で生成した型をコンパイルしてExcelを読み書きできます。</summary>
+    /// <param name="packageId">一時プロジェクトから参照するNuGetパッケージのID。</param>
     [Theory]
     [InlineData("Marimo.SpreadsheetAsData")]
     [InlineData("Marimo.SpreadsheetAsData.Build")]
@@ -134,12 +148,13 @@ public sealed class MSBuild連携タスクのテスト
     {
         using var project = MSBuild連携テストプロジェクト.Create();
         project.AddBasicStructureExcel("BasicStructure.xlsx");
-        var scriptFilePath = project.AddPowerShellPackageReferenceSample(packageId,
-            """
-            Invoke-MSBuild /t:Build
-            Invoke-Dotnet run --project ./Consumer.csproj --no-build --no-restore
-            Invoke-MSBuild /t:InspectProject
-            """);
+        var scriptFilePath =
+            project.AddPowerShellPackageReferenceSample(packageId,
+                """
+                Invoke-MSBuild /t:Build
+                Invoke-Dotnet run --project ./Consumer.csproj --no-build --no-restore
+                Invoke-MSBuild /t:InspectProject
+                """);
 
         var tested = await PowerShell実行結果.RunAsync(scriptFilePath, project.DirectoryPath);
 
@@ -149,6 +164,9 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Contain("SpreadsheetAsData.dll").And.NotContain("SpreadsheetAsData.Build.dll");
     }
 
+    /// <summary>OpenXml3を利用するパッケージと併用して生成型からExcelを読み書きできます。</summary>
+    /// <param name="packageId">一時プロジェクトから参照するNuGetパッケージのID。</param>
+    /// <param name="version">一時プロジェクトで参照するパッケージのバージョン。</param>
     [Theory]
     [InlineData("DocumentFormat.OpenXml", "3.5.1")]
     [InlineData("Marimo.DocumentAsData", "0.3.0")]
@@ -158,15 +176,16 @@ public sealed class MSBuild連携タスクのテスト
     {
         using var project = MSBuild連携テストプロジェクト.Create();
         project.AddBasicStructureExcel("BasicStructure.xlsx");
-        var scriptFilePath = project.AddPowerShellPackageReferenceSample(
-            "Marimo.SpreadsheetAsData",
-            """
-            Invoke-MSBuild /t:Build
-            Invoke-Dotnet run --project ./Consumer.csproj --no-build --no-restore
-            """,
-            packageReferences: $$"""
-            <PackageReference Include="{{packageId}}" Version="{{version}}" />
-            """);
+        var scriptFilePath =
+            project.AddPowerShellPackageReferenceSample(
+                "Marimo.SpreadsheetAsData",
+                """
+                Invoke-MSBuild /t:Build
+                Invoke-Dotnet run --project ./Consumer.csproj --no-build --no-restore
+                """,
+                packageReferences: $$"""
+                <PackageReference Include="{{packageId}}" Version="{{version}}" />
+                """);
 
         var tested = await PowerShell実行結果.RunAsync(scriptFilePath, project.DirectoryPath);
 
@@ -174,6 +193,8 @@ public sealed class MSBuild連携タスクのテスト
         tested.Output.Should().Contain("SalesData").And.Contain("saved:Updated");
     }
 
+    /// <summary>パッケージ参照のデザイン時ビルドは再生成せずExcelと生成コードを紐づけます。</summary>
+    /// <param name="packageId">一時プロジェクトから参照するNuGetパッケージのID。</param>
     [Theory]
     [InlineData("Marimo.SpreadsheetAsData")]
     [InlineData("Marimo.SpreadsheetAsData.Build")]
@@ -181,14 +202,15 @@ public sealed class MSBuild連携タスクのテスト
     {
         using var project = MSBuild連携テストプロジェクト.Create();
         project.AddBasicStructureExcel("BasicStructure.xlsx");
-        var scriptFilePath = project.AddPowerShellPackageReferenceSample(packageId,
-            """
-            Invoke-MSBuild /t:Build
-            # デザイン時にExcelを再度開いた場合は失敗する入力に置き換えます。
-            Set-Content ./BasicStructure.xlsx 'Not an Excel workbook'
-            Invoke-MSBuild /t:Compile /p:DesignTimeBuild=true /p:SkipCompilerExecution=true
-            Invoke-MSBuild /t:InspectProject /p:DesignTimeBuild=true
-            """);
+        var scriptFilePath =
+            project.AddPowerShellPackageReferenceSample(packageId,
+                """
+                Invoke-MSBuild /t:Build
+                # デザイン時にExcelを再度開いた場合は失敗する入力に置き換えます。
+                Set-Content ./BasicStructure.xlsx 'Not an Excel workbook'
+                Invoke-MSBuild /t:Compile /p:DesignTimeBuild=true /p:SkipCompilerExecution=true
+                Invoke-MSBuild /t:InspectProject /p:DesignTimeBuild=true
+                """);
 
         var tested = await PowerShell実行結果.RunAsync(scriptFilePath, project.DirectoryPath);
 
@@ -203,6 +225,8 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Contain("SpreadsheetAsData");
     }
 
+    /// <summary>パッケージ利用プロジェクトのCleanは元Excelと手書きコードを残して生成ソースを削除します。</summary>
+    /// <param name="packageId">一時プロジェクトから参照するNuGetパッケージのID。</param>
     [Theory]
     [InlineData("Marimo.SpreadsheetAsData")]
     [InlineData("Marimo.SpreadsheetAsData.Build")]
@@ -211,12 +235,13 @@ public sealed class MSBuild連携タスクのテスト
         using var project = MSBuild連携テストプロジェクト.Create();
         var excelFilePath = project.AddBasicStructureExcel("BasicStructure.xlsx");
         var original = File.ReadAllBytes(excelFilePath);
-        var scriptFilePath = project.AddPowerShellPackageReferenceSample(packageId,
-            """
-            Invoke-MSBuild /t:Build
-            if (-not (Test-Path ./BasicStructure.SpreadsheetAsData.g.cs)) { throw 'Generation did not run' }
-            Invoke-MSBuild /t:Clean
-            """);
+        var scriptFilePath =
+            project.AddPowerShellPackageReferenceSample(packageId,
+                """
+                Invoke-MSBuild /t:Build
+                if (-not (Test-Path ./BasicStructure.SpreadsheetAsData.g.cs)) { throw 'Generation did not run' }
+                Invoke-MSBuild /t:Clean
+                """);
 
         var tested = await PowerShell実行結果.RunAsync(scriptFilePath, project.DirectoryPath);
 
@@ -226,6 +251,8 @@ public sealed class MSBuild連携タスクのテスト
         File.Exists(Path.Combine(project.DirectoryPath, "Program.cs")).Should().BeTrue();
     }
 
+    /// <summary>パッケージ参照で生成対象から外したExcelの生成コードはCompileに含めません。</summary>
+    /// <param name="packageId">一時プロジェクトから参照するNuGetパッケージのID。</param>
     [Theory]
     [InlineData("Marimo.SpreadsheetAsData")]
     [InlineData("Marimo.SpreadsheetAsData.Build")]
@@ -233,11 +260,12 @@ public sealed class MSBuild連携タスクのテスト
     {
         using var project = MSBuild連携テストプロジェクト.Create();
         project.AddBasicStructureExcel("BasicStructure.xlsx");
-        var scriptFilePath = project.AddPowerShellPackageReferenceSample(packageId,
-            """
-            Invoke-MSBuild /t:Build
-            Invoke-MSBuild /t:InspectProject /p:IncludeWorkbook=false
-            """);
+        var scriptFilePath =
+            project.AddPowerShellPackageReferenceSample(packageId,
+                """
+                Invoke-MSBuild /t:Build
+                Invoke-MSBuild /t:InspectProject /p:IncludeWorkbook=false
+                """);
 
         var tested = await PowerShell実行結果.RunAsync(scriptFilePath, project.DirectoryPath);
 
@@ -247,6 +275,7 @@ public sealed class MSBuild連携タスクのテスト
             .Should().NotContain(it => it.StartsWith("BasicStructure.SpreadsheetAsData.g.cs|"));
     }
 
+    /// <summary>SpreadsheetAsData項目からExcelファイルの隣へ生成コードを出力します。</summary>
     [Fact]
     public void SpreadsheetAsData項目からExcelファイルの隣へ生成コードを出力します()
     {
@@ -264,6 +293,7 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Contain("public partial class BasicStructureBook : Workbook");
     }
 
+    /// <summary>生成コードは元Excelファイルへ紐づくメタデータを返します。</summary>
     [Fact]
     public void 生成コードは元Excelファイルへ紐づくメタデータを返します()
     {
@@ -279,6 +309,7 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Be("true");
     }
 
+    /// <summary>プロジェクト直下の辞書を使用します。</summary>
     [Fact]
     public void プロジェクト直下の辞書を使用します()
     {
@@ -299,6 +330,7 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Contain("public SalesSheet Sales => new(this);");
     }
 
+    /// <summary>Excelファイルと同じディレクトリの辞書をプロジェクト直下の辞書より優先します。</summary>
     [Fact]
     public void Excelファイルと同じディレクトリの辞書をプロジェクト直下の辞書より優先します()
     {
@@ -326,6 +358,7 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Contain("public SameDirectorySalesSheet SameDirectorySales => new(this);");
     }
 
+    /// <summary>異なるディレクトリにある同名Excelファイルの生成ファイルは衝突しません。</summary>
     [Fact]
     public void 異なるディレクトリにある同名Excelファイルの生成ファイルは衝突しません()
     {
@@ -344,6 +377,7 @@ public sealed class MSBuild連携タスクのテスト
                 ]);
     }
 
+    /// <summary>辞書を追加変更削除すると生成結果を更新します。</summary>
     [Fact]
     public void 辞書を追加変更削除すると生成結果を更新します()
     {
@@ -354,13 +388,14 @@ public sealed class MSBuild連携タスクのテスト
         project.GeneratedSourceFor(@"Schemas\BasicStructure.xlsx")
             .Should().Contain("public SalesDataSheet SalesData => new(this);");
 
-        var dictionaryFilePath = project.AddProjectDictionaryFor(
-            "BasicStructure.xlsx",
-            """
-            {
-              "SalesData": "Sales"
-            }
-            """);
+        var dictionaryFilePath =
+            project.AddProjectDictionaryFor(
+                "BasicStructure.xlsx",
+                """
+                {
+                  "SalesData": "Sales"
+                }
+                """);
 
         project.Generate(excelFilePath).Succeeded.Should().BeTrue();
         project.GeneratedSourceFor(@"Schemas\BasicStructure.xlsx")
@@ -385,14 +420,16 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Contain("public SalesDataSheet SalesData => new(this);");
     }
 
+    /// <summary>不正な辞書JSONでは辞書ファイルを示して失敗します。</summary>
     [Fact]
     public void 不正な辞書JSONでは辞書ファイルを示して失敗します()
     {
         using var project = MSBuild連携テストプロジェクト.Create();
         var excelFilePath = project.AddBasicStructureExcel(@"Schemas\BasicStructure.xlsx");
-        var dictionaryFilePath = project.AddExcelDictionaryFor(
-            @"Schemas\BasicStructure.xlsx",
-            "{");
+        var dictionaryFilePath =
+            project.AddExcelDictionaryFor(
+                @"Schemas\BasicStructure.xlsx",
+                "{");
 
         var tested = project.Generate(excelFilePath);
 
@@ -401,6 +438,7 @@ public sealed class MSBuild連携タスクのテスト
         tested.Errors.Single().File.Should().Be(dictionaryFilePath);
     }
 
+    /// <summary>PowerShellからdotnet msbuildでコード生成できます。</summary>
     [Fact]
     public async Task PowerShellからdotnet_msbuildでコード生成できます()
     {
@@ -408,15 +446,17 @@ public sealed class MSBuild連携タスクのテスト
         project.AddBasicStructureExcel("BasicStructure.xlsx");
         var scriptFilePath = project.AddPowerShellGenerationSample();
 
-        var tested = await PowerShell実行結果.RunAsync(
-            scriptFilePath,
-            project.DirectoryPath);
+        var tested =
+            await PowerShell実行結果.RunAsync(
+                scriptFilePath,
+                project.DirectoryPath);
 
         tested.ExitCode.Should().Be(0, tested.Output);
         project.GeneratedSourceFor("BasicStructure.xlsx")
             .Should().Contain("public partial class BasicStructureBook : Workbook");
     }
 
+    /// <summary>PowerShellからdotnet msbuildのDesignTimeBuildで生成コードを参照できます。</summary>
     [Fact]
     public async Task PowerShellからdotnet_msbuildのDesignTimeBuildで生成コードを参照できます()
     {
@@ -425,13 +465,15 @@ public sealed class MSBuild連携タスクのテスト
         project.Generate(excelFilePath).Succeeded.Should().BeTrue();
         var scriptFilePath = project.AddPowerShellDesignTimeBuildSample();
 
-        var tested = await PowerShell実行結果.RunAsync(
-            scriptFilePath,
-            project.DirectoryPath);
+        var tested =
+            await PowerShell実行結果.RunAsync(
+                scriptFilePath,
+                project.DirectoryPath);
 
         tested.ExitCode.Should().Be(0, tested.Output);
     }
 
+    /// <summary>SDK形式プロジェクトでは生成コードを既定Compileと重複させず元Excelファイルへ紐づけます。</summary>
     [Fact]
     public async Task SDK形式プロジェクトでは生成コードを既定Compileと重複させず元Excelファイルへ紐づけます()
     {
@@ -439,13 +481,15 @@ public sealed class MSBuild連携タスクのテスト
         project.AddBasicStructureExcel("BasicStructure.xlsx");
         var scriptFilePath = project.AddPowerShellSdkProjectNestingSample();
 
-        var tested = await PowerShell実行結果.RunAsync(
-            scriptFilePath,
-            project.DirectoryPath);
+        var tested =
+            await PowerShell実行結果.RunAsync(
+                scriptFilePath,
+                project.DirectoryPath);
 
         tested.ExitCode.Should().Be(0, tested.Output);
     }
 
+    /// <summary>DesignTimeBuild用targetsはVisual Studioが拒否する項目メタデータ条件を使いません。</summary>
     [Fact]
     public void DesignTimeBuild用targetsはVisual_Studioが拒否する項目メタデータ条件を使いません()
     {

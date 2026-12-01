@@ -7,7 +7,7 @@ using Microsoft.Build.Utilities;
 namespace Marimo.SpreadsheetAsData.Build;
 
 /// <summary>
-/// MSBuild の SpreadsheetAsData 項目から、型付き読み取り用C#ソースを生成します。
+/// MSBuildのSpreadsheetAsData項目から、ブックを型付きで読み書きするC#ソースを生成します。
 /// </summary>
 public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
 {
@@ -58,6 +58,7 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
         return !Log.HasLoggedErrors;
     }
 
+    /// <summary>Excel項目を一つ処理し、コンパイル対象に含める生成ファイルを結果に追加します。</summary>
     void Generate(
         ITaskItem excelFile,
         List<ITaskItem> generatedFiles)
@@ -108,9 +109,10 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
                 return;
             }
 
-            var sources = WorkbookWrapperGenerator.GenerateSources(
-                excelFilePath,
-                ConfigureOptions);
+            var sources =
+                WorkbookWrapperGenerator.GenerateSources(
+                    excelFilePath,
+                    ConfigureOptions);
 
             // どちらも生成ファイル名を持つ絶対パスなので、親ディレクトリがあります。
             Directory.CreateDirectory(Path.GetDirectoryName(outputFilePath)!);
@@ -138,6 +140,7 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
         : "Generated";
     }
 
+    /// <summary>辞書を読み込みます。辞書の指定がなければ空の対応表を使います。</summary>
     Dictionary<string, string> LoadNameMappings(
         string? dictionaryFilePath,
         string excelFilePath)
@@ -162,6 +165,7 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
         }
     }
 
+    /// <summary>生成器の診断を入力ブックに関連付けてMSBuildへ通知します。</summary>
     void LogDiagnostic(
         string excelFilePath,
         CodeGenerationDiagnostic diagnostic)
@@ -206,6 +210,7 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
             endColumnNumber: 0,
             message: message);
 
+    /// <summary>入力ブックに対応する名前辞書を探索します。</summary>
     string? DictionaryFilePath(string excelFilePath)
     {
         var sameDirectoryDictionaryPath = Path.ChangeExtension(excelFilePath, "spreadsheetasdata.json");
@@ -215,15 +220,17 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
             return sameDirectoryDictionaryPath;
         }
 
-        var projectDirectoryDictionaryPath = Path.Combine(
-            ProjectDirectory,
-            Path.GetFileName(sameDirectoryDictionaryPath));
+        var projectDirectoryDictionaryPath =
+            Path.Combine(
+                ProjectDirectory,
+                Path.GetFileName(sameDirectoryDictionaryPath));
 
         return File.Exists(projectDirectoryDictionaryPath)
             ? projectDirectoryDictionaryPath
             : null;
     }
 
+    /// <summary>生成元と生成設定をまとめ、前回の出力を再利用できるか判断するための値を作ります。</summary>
     static string Fingerprint(
         string excelFilePath,
         string? dictionaryFilePath,
@@ -241,12 +248,14 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
                     : FileFingerprint(dictionaryFilePath)
             ]);
 
+    /// <summary>更新日時ではなくファイル内容のSHA-256で入力の変更を識別します。</summary>
     static string FileFingerprint(string filePath)
     {
         using var stream = File.OpenRead(filePath);
         return Convert.ToHexString(SHA256.HashData(stream));
     }
 
+    /// <summary>生成ファイルが存在し、保存済みのスタンプが今回の入力に一致するかを判定します。</summary>
     static bool IsUpToDate(
         string outputFilePath,
         string stampFilePath,
@@ -255,6 +264,7 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
             && File.Exists(stampFilePath)
             && File.ReadAllText(stampFilePath) == fingerprint;
 
+    /// <summary>MSBuild項目の絶対パスを取得します。メタデータがなければプロジェクトの位置を基準に解決します。</summary>
     string FullPath(ITaskItem item)
     {
         var fullPath = item.GetMetadata("FullPath");
@@ -264,12 +274,14 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
                 : fullPath);
     }
 
+    /// <summary>入力ブックと同じディレクトリに置く生成ソースのパスを返します。</summary>
     static string OutputFilePath(string excelFilePath) =>
         // FullPathで解決したExcelファイルの隣に生成します。ファイルパスには親があります。
         Path.Combine(
             Path.GetDirectoryName(excelFilePath)!,
             $"{Path.GetFileNameWithoutExtension(excelFilePath)}.SpreadsheetAsData.g.cs");
 
+    /// <summary>生成ソースをExcelファイルの子として表示するためのメタデータを設定します。</summary>
     static TaskItem GeneratedFileItem(
         string excelFilePath,
         string outputFilePath)
@@ -290,12 +302,14 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
             Path.GetDirectoryName(runtimeWorkbookPath) ?? "",
             Path.GetFileName(outputFilePath) + ".stamp");
 
+    /// <summary>プロジェクトの位置を基準に解決した中間生成物のディレクトリです。</summary>
     string FullIntermediateOutputPath =>
         Path.GetFullPath(
             Path.IsPathRooted(IntermediateOutputPath)
                 ? IntermediateOutputPath
                 : Path.Combine(ProjectDirectory, IntermediateOutputPath));
 
+    /// <summary>内容が変わったときだけ書き込み、同一内容のファイルの更新日時を保ちます。</summary>
     static void WriteIfChanged(
         string path,
         string content)

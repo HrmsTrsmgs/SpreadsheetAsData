@@ -119,14 +119,15 @@ public class Cell
 
         set
         {
-            (CellValues? DataType, string? Text) encoded = value switch
-            {
-                BlankValue => (null, null),
-                string text => (CellValues.String, text),
-                bool boolean => (CellValues.Boolean, boolean ? "1" : "0"),
-                double number => (CellValues.Number, number.ToString(CultureInfo.InvariantCulture)),
-                DateTime dateTime => (CellValues.Number, dateTime.ToOADate().ToString(CultureInfo.InvariantCulture))
-            };
+            (CellValues? DataType, string? Text) encoded =
+                value switch
+                {
+                    BlankValue => (null, null),
+                    string text => (CellValues.String, text),
+                    bool boolean => (CellValues.Boolean, boolean ? "1" : "0"),
+                    double number => (CellValues.Number, number.ToString(CultureInfo.InvariantCulture)),
+                    DateTime dateTime => (CellValues.Number, dateTime.ToOADate().ToString(CultureInfo.InvariantCulture))
+                };
 
             AttachToWorksheet();
             Xml.CellFormula = null;
@@ -187,12 +188,14 @@ public class Cell
         }
 
         var cellName = CellName.Parse(Reference);
-        var sheetData = Sheet.WorksheetXml.GetFirstChild<SheetData>()
-            ?? throw new InvalidOperationException();
-        var row = sheetData.Elements<Row>().SingleOrDefault(it => RowIndexOf(it) == cellName.RowIndex)
-            ?? sheetData.InsertBefore(
-                new Row { RowIndex = cellName.RowIndex },
-                sheetData.Elements<Row>().FirstOrDefault(it => RowIndexOf(it) > cellName.RowIndex));
+        var sheetData =
+            Sheet.WorksheetXml.GetFirstChild<SheetData>()
+                ?? throw new InvalidOperationException();
+        var row =
+            sheetData.Elements<Row>().SingleOrDefault(it => RowIndexOf(it) == cellName.RowIndex)
+                ?? sheetData.InsertBefore(
+                    new Row { RowIndex = cellName.RowIndex },
+                    sheetData.Elements<Row>().FirstOrDefault(it => RowIndexOf(it) > cellName.RowIndex));
 
         var existingCell = row.Elements<Spreadsheet.Cell>().SingleOrDefault(it => it.CellReference?.Value == Reference);
         if (existingCell is not null)
@@ -207,6 +210,7 @@ public class Cell
                 it => CellName.Parse(it.CellReference?.Value ?? throw new NotSupportedException()).ColumnIndex > cellName.ColumnIndex));
     }
 
+    /// <summary>行番号を取得します。行要素に番号がなければ、その行に属するセルの参照から求めます。</summary>
     static uint RowIndexOf(Row row)
     {
         if (row.RowIndex?.Value is uint index)
@@ -214,11 +218,12 @@ public class Cell
             return index;
         }
 
-        var indexes = (
-            from cell in row.Elements<Spreadsheet.Cell>()
-            let reference = cell.CellReference?.Value ?? throw new NotSupportedException()
-            select CellName.Parse(reference).RowIndex
-        ).Distinct().Take(2).ToArray();
+        var indexes =
+            (
+                from cell in row.Elements<Spreadsheet.Cell>()
+                let reference = cell.CellReference?.Value ?? throw new NotSupportedException()
+                select CellName.Parse(reference).RowIndex
+            ).Distinct().Take(2).ToArray();
 
         return indexes.Length == 1 ? indexes[0] : throw new NotSupportedException();
     }
@@ -258,12 +263,12 @@ public class Cell
     public Workbook Book => Sheet.Book;
 
     /// <summary>
-    /// セルの行番号を取得します。
+    /// ワークシート上の1始まりの行番号を取得します。
     /// </summary>
     public uint RowIndex => CellName.Parse(Reference).RowIndex;
 
     /// <summary>
-    /// セルの列番号を取得します。
+    /// ワークシート上の1始まりの列番号を取得します。
     /// </summary>
     public uint ColumnIndex => CellName.Parse(Reference).ColumnIndex;
 

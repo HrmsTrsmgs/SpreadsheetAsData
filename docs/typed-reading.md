@@ -149,6 +149,9 @@ nullable値型に値がある場合も、対応する非nullable型と同じ規�
 `Workbook.Read<T>()` は、ブック内の定義名とExcelテーブルをデータオブジェクトのプロパティへ読み込みます。
 プロパティを変更して `Workbook.Replace<T>()` へ渡すと、同じ対応規則で書き戻せます。
 
+`Workbook.Replace<T>()` は、書き込みを始める前に書き込むプロパティの対応先とテーブル列を確認します。
+通常の `Workbook.Open(...)` で開いたブックでは、対応するテーブル、列、定義名が見つからない場合はその書き込み先を飛ばし、見つかった書き込み先を更新します。
+
 この対応付けは、生成されたData型だけでなく、手書きのクラスでも利用できます。
 属性がない場合は、元のExcel名を `ToCSharpIdentifier()` でC#識別子へ変換して、プロパティ名と照合します。
 例えば、Excelテーブル `orders` と単一セル定義名 `report_title` は、次のプロパティへ属性なしで対応します。
@@ -200,17 +203,19 @@ public sealed class OrderBookData
 ```csharp
 using Marimo.SpreadsheetAsData.CodeGeneration;
 
-var sources = WorkbookWrapperGenerator.GenerateSources(
-    "orders.xlsx",
-    options =>
-    {
-        options.Namespace = "MyApp.Spreadsheets";
-        options.NameMappings = new()
+var sources =
+    WorkbookWrapperGenerator.GenerateSources(
+        "orders.xlsx",
+        options =>
         {
-            ["注文一覧"] = "Orders",
-            ["注文一覧.商品名"] = "ProductName"
-        };
-    });
+            options.Namespace = "MyApp.Spreadsheets";
+            options.NameMappings =
+                new()
+                {
+                    ["注文一覧"] = "Orders",
+                    ["注文一覧.商品名"] = "ProductName"
+                };
+        });
 ```
 
 `GenerateSources` はC#ソース文字列の配列を返します。
@@ -251,12 +256,22 @@ Book／Sheet上の直接読み書き用プロパティは、これとは別に `
 データ行がないテーブルは、列定義があっても列プロパティを持たない空の行データクラスとして生成します。
 列の値がすべて日時の場合は `DateTime` として推論します。`decimal` の型推論は未対応です。
 
+`DateTime` の型推論は、通常形式とStrict Open XML形式の両方の `.xlsx` を対象とします。
+
+* 数値セルでは、シリアル値の範囲と表示書式から日時を判定します。組み込みの日付・時刻書式はID 14～18と22に対応します。
+* Strict形式で `t="d"` に保存されたISO形式の日時・日付は、セル値から直接読み取ります。
+
 ### 生成Bookの利用
 
 MSBuild連携では、対象Excelファイルをプロジェクト内の相対パスを保って実行先へコピーします。
 生成されたBook型の引数なしコンストラクターは、`AppContext.BaseDirectory` にその相対パスを結合して開きます。
 そのBookの `Save()` は実行先のコピーへ保存し、プロジェクト内の生成元ファイルは変更しません。
 生成Book型を別プロジェクトから使う場合は、利用側アプリの実行先に同じ相対パスでExcelファイルを配置するか、`Open(path)` で明示的に開いてください。
+
+生成Bookの `Open(path)` と `Open(stream)` は、既定で生成元との構造を照合します。
+`Open(path, allowMissingTargets: true)` または `Open(stream, allowMissingTargets: true)` を指定すると、存在しないシート、テーブル、列、定義名を許容します。同名テーブルが別シートにある場合や、単一セルの定義名が複数セルを参照する場合は `InvalidDataException` が発生します。
+この指定で開いた生成Bookの `Replace(data)` は、書き込み先テーブルまたは列が存在しない場合に、それらへの書き込みを飛ばします。定義名が不足する場合、置換時にその書き込みは許容されません。
+`Read()` はこの指定による欠落許容を引き継がず、必要な要素がなければその操作で失敗します。
 
 ```csharp
 using Generated;
@@ -286,13 +301,14 @@ Excel上のブック名、シート名、テーブル名、列名、定義名は
 自動変換だけでは意図した名前にならない場合は、`CodeGenerationOptions.NameMappings` で明示的に対応を指定します。
 
 ```csharp
-options.NameMappings = new()
-{
-    ["sales_detail"] = "SalesDetail",
-    ["sales_detail.customer_id"] = "CustomerId",
-    ["book.main_cell"] = "MainCell",
-    ["sales_data.local_cell"] = "LocalCell"
-};
+options.NameMappings =
+    new()
+    {
+        ["sales_detail"] = "SalesDetail",
+        ["sales_detail.customer_id"] = "CustomerId",
+        ["book.main_cell"] = "MainCell",
+        ["sales_data.local_cell"] = "LocalCell"
+    };
 ```
 
 文脈付きキーは、単純キーより優先されます。

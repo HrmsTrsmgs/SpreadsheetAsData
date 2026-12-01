@@ -1,47 +1,38 @@
 # SpreadsheetAsData
 
-SpreadsheetAsDataは、Excelをインストールしていない環境でもExcelファイルを扱えるようにするライブラリです。
-
-> 以下のコード例は0.4.0向けです。0.3.0から更新する場合は、名前空間と属性名の変更を含む[移行案内](#040への更新)を確認してください。
-
-C#版では、Excelから生成した型付きAPIでデータを読み書きできます。
-Open XML SDKを内部実装として使いながら、ワークブック、ワークシート、セルを直接扱うAPIも提供します。
-
-## デモ動画
-
-Visual Studioで新規プロジェクトを作成し、NuGetパッケージとExcelファイルを追加して、生成された型付きAPIからExcelテーブルを読み取る流れを確認できます。
-
-[Visual StudioでExcelファイルから型付きコードを生成するデモ動画をダウンロードする](https://github.com/HrmsTrsmgs/SpreadsheetAsData/raw/refs/heads/main/docs/assets/visual-studio-code-generation-demo.mp4)
+Excelをインストールせずに、C#からExcelファイル（`.xlsx`）を読み書きするライブラリです。
+売上や注文などの表をC#のオブジェクトとして読み込み、既存のExcelファイルにデータを書き戻せます。
 
 ## まずできること
 
-SpreadsheetAsDataは、Excelファイルを低水準のOpen XML要素としてではなく、業務で使う表データとして読み書きするためのAPIを優先しています。
+| やりたいこと | 使う機能 |
+| --- | --- |
+| 同じ形式のExcelファイルを繰り返し扱う | [ExcelからC#コードを生成する](#最初のチュートリアル)と、シート・テーブル・列をC#のプロパティで指定できます。 |
+| Excelテーブルの各行を自分のC#型で受け取る | [`ReadTable<T>()` を使う](#型付きテーブルとして読む)と、列の値が指定した型のプロパティに入ります。 |
+| 名前で表やセルにアクセスする | [テーブルを直接読む](#excelテーブルを直接読む)ほか、[定義名やセル番地から範囲を取得する](#定義名とセル範囲を読む)方法もあります。 |
+| データを更新して保存する | [セル・セル範囲・既存のテーブル行を書き換える](#書き込みと保存)ことができます。 |
 
-* Excelテーブルを、型付きのC#オブジェクトとして列挙する
-* Excelファイルから、ブック、シート、テーブル、行データを表すC#コードを生成する
-* Visual Studioでは、Excelファイルのビルドアクションを `SpreadsheetAsData` にするだけで生成コードを利用する
-* 型を用意せず、Excelテーブル、列、行、セルを直接読む
-* 定義名、A1形式、シート名、セル位置からセルや範囲を取得する
-* セル、セル範囲、既存のExcelテーブル行を書き換えて保存する
-* Excelをインストールしていない環境で `.xlsx` を読み書きする
+通常は、実行時APIとコード生成をまとめた [NuGetパッケージ Marimo.SpreadsheetAsData](https://www.nuget.org/packages/Marimo.SpreadsheetAsData/0.4.0) を利用します。このREADMEの例は0.4.0向けです。0.3.0から更新する場合は[移行案内](#040への更新)を、対応している操作は[現行公開版の範囲](docs/public-release-scope.md)を参照してください。
 
-現在のC#版では、基本的なデータの読み取り、書き込み、保存を利用できます。
-行の追加や削除、書式、日付、数式、広範なExcel機能への対応は、基本的なデータ操作を整えた後の拡張として扱います。
+## デモ動画
+
+Visual StudioでプロジェクトとExcelファイルを追加し、生成した型を使ってテーブルを読み取る流れを紹介します。
+
+[Visual StudioでExcelファイルから型付きコードを生成するデモ動画をダウンロードする](https://github.com/HrmsTrsmgs/SpreadsheetAsData/raw/refs/heads/main/docs/assets/visual-studio-code-generation-demo.mp4)
 
 ## 最初のチュートリアル
 
-このチュートリアルでは、リポジトリに含めている `SampleData/sales_report.xlsx` から型付きコードを生成し、`Program.cs` からExcelテーブルを読み取ります。
-サンプルデータには、`sales_summary` シートと `sales_detail` Excelテーブルが含まれています。
+サンプルの [sales_report.xlsx](SampleData/sales_report.xlsx) からC#の型を生成し、`sales_summary` シートにある `sales_detail` テーブルの商品名、数量、単価を表示します。
+
+NuGetで公開されている0.4.0を使うには、.NET 10 SDKまたはVisual Studio 2026（MSBuild 18.0以降）が必要です。リポジトリの最新ソースからビルドしたパッケージを使う場合は、[ローカルでパッケージを生成する手順](#ローカルでパッケージを生成する)を参照してください。
 
 ### Visual Studioから使う
 
-1. Visual Studioでコンソールアプリの新規プロジェクトを作成する
-2. ［NuGet パッケージの管理］から `Marimo.SpreadsheetAsData` をインストールする
-3. ソリューション エクスプローラーで、プロジェクトへ `SampleData/sales_report.xlsx` を追加する
-4. 追加した `sales_report.xlsx` を選択してプロパティを開く
-5. ［ビルド アクション］を `SpreadsheetAsData` へ変更する
-6. プロジェクトをビルドする
-7. `Program.cs` に次のコードを書く
+1. Visual Studioで、.NET 10を対象にした `SpreadsheetTutorial` というコンソールアプリを作成する。
+2. ［NuGet パッケージの管理］から `Marimo.SpreadsheetAsData` 0.4.0を追加する。
+3. プロジェクト内に `SampleData` フォルダーを作り、`sales_report.xlsx` を追加する。
+4. 追加した `sales_report.xlsx` のプロパティで、［ビルド アクション］を `SpreadsheetAsData` に変更する。
+5. `Program.cs` を次のコードに置き換え、アプリを実行する。
 
 ```csharp
 using SpreadsheetTutorial;
@@ -55,26 +46,21 @@ foreach (var sale in book.SalesDetail)
 }
 ```
 
-`SpreadsheetTutorial` は、新規作成したプロジェクトの既定名前空間です。
-別のプロジェクト名で作成した場合は、そのプロジェクトの名前空間を `using` に指定してください。
-`SalesReportBook`、`SalesDetail`、`ProductName` などは、`sales_report.xlsx` のファイル名、Excelテーブル名、列名から生成されます。
-生成された `.g.cs` は `sales_report.xlsx` の隣へ出力され、同じビルドの `Compile` に自動で追加されます。
-このファイルは生成物なので編集せず、通常はGit管理にも含めません。
-Excelファイルはビルド時にプロジェクト内の相対パスを保って実行先へコピーされます。
-この例では、引数なしの `SalesReportBook` は実行先の `SampleData/sales_report.xlsx` を開きます。
-`Save()` もそのコピーへ保存し、プロジェクト内の生成元ファイルは変更しません。
+`SalesReportBook`、`SalesDetail`、`ProductName` は、それぞれExcelのファイル名、テーブル名、列名から生成されます。別のプロジェクト名を使った場合は、`using SpreadsheetTutorial;` をそのプロジェクトの名前空間に置き換えてください。
+
+ビルドすると、Excelファイルの隣に生成された `.g.cs` が自動でコンパイル対象に加わります。元のExcelファイルは相対パスを保ったまま実行先にもコピーされます。この例の `new SalesReportBook()` は実行先の `SampleData/sales_report.xlsx` を開きます。`Save()` の保存先もそのコピーです。
 
 ### CLIから同じことを行う
 
-Visual Studioを使わない場合は、同じ設定をプロジェクトファイルへ直接書けます。
+このリポジトリのルートからPowerShellで次を実行し、サンプルのExcelファイルを新しいコンソールアプリへコピーします。
 
 ```powershell
-dotnet new console -n SpreadsheetTutorial
+$salesReport = (Resolve-Path .\SampleData\sales_report.xlsx).Path
+dotnet new console -n SpreadsheetTutorial -f net10.0
 cd .\SpreadsheetTutorial
-dotnet add package Marimo.SpreadsheetAsData
+dotnet add package Marimo.SpreadsheetAsData --version 0.4.0
 mkdir SampleData
-$repository = "C:\path\to\SpreadsheetAsData"
-Copy-Item "$repository\SampleData\sales_report.xlsx" .\SampleData\sales_report.xlsx
+Copy-Item $salesReport .\SampleData\sales_report.xlsx
 ```
 
 `SpreadsheetTutorial.csproj` に、対象Excelファイルを `SpreadsheetAsData` 項目として追加します。
@@ -85,21 +71,7 @@ Copy-Item "$repository\SampleData\sales_report.xlsx" .\SampleData\sales_report.x
 </ItemGroup>
 ```
 
-`Program.cs` には、Visual Studioの場合と同じコードを書きます。
-
-```csharp
-using SpreadsheetTutorial;
-
-using var book = new SalesReportBook();
-
-foreach (var sale in book.SalesDetail)
-{
-    Console.WriteLine(
-        $"{sale.ProductName}: {sale.Quantity} x {sale.UnitPrice}");
-}
-```
-
-ビルドまたは実行すると、Excelファイルから型付きコードが生成されます。
+`Program.cs` を[上のVisual Studioの手順と同じコード](#visual-studioから使う)に置き換えます。次のコマンドで、ビルド時にC#コードを生成してからアプリを実行します。
 
 ```powershell
 dotnet run
@@ -107,7 +79,7 @@ dotnet run
 
 ## よく使う読み取り例
 
-SpreadsheetAsDataは、Excelファイルを低水準のシート、行、セルの集合として扱うのではなく、まず業務上の表データとして読み取れるAPIを優先します。
+次の例では、生成された型、手書きの型、テーブルやセルへの直接アクセスを用途に応じて使い分けます。必要なファイル名・テーブル名・列名は、手元のファイルに合わせて置き換えてください。
 
 ### 生成された型付きコードで読む
 
@@ -127,11 +99,18 @@ foreach (var order in book.Orders)
 
 ### 型付きテーブルとして読む
 
-Excelテーブルの列名とC#のプロパティを対応付けると、各データ行を利用者定義型として列挙できます。
-列名とプロパティ名が異なる場合は、`SpreadsheetName` 属性でExcelテーブル列名を指定します。
+手書きのC#型を `ReadTable<T>()` に渡すと、Excelテーブルの行をその型のオブジェクトとして読めます。列名とプロパティ名が異なる場合は、`SpreadsheetName` 属性にExcelの列名を書きます。
 
 ```csharp
 using Marimo.SpreadsheetAsData;
+
+using var book = Workbook.Open("orders.xlsx");
+
+foreach (var order in book.ReadTable<OrderRow>("注文一覧"))
+{
+    Console.WriteLine(
+        $"{order.ProductName}: {order.Quantity * order.UnitPrice}");
+}
 
 public sealed class OrderRow
 {
@@ -144,14 +123,6 @@ public sealed class OrderRow
     [SpreadsheetName("単価")]
     public double UnitPrice { get; set; }
 }
-
-using var book = Workbook.Open("orders.xlsx");
-
-foreach (var order in book.ReadTable<OrderRow>("注文一覧"))
-{
-    Console.WriteLine(
-        $"{order.ProductName}: {order.Quantity * order.UnitPrice}");
-}
 ```
 
 列名とプロパティ名が同じ場合は、属性を書かずに読み取れます。
@@ -159,22 +130,189 @@ foreach (var order in book.ReadTable<OrderRow>("注文一覧"))
 ```csharp
 using Marimo.SpreadsheetAsData;
 
+using var book = Workbook.Open("customers.xlsx");
+
+var customers = book.ReadTable<CustomerRow>("Customers");
+
 public sealed class CustomerRow
 {
     public string Name { get; set; } = "";
 
     public int Age { get; set; }
 }
-
-using var book = Workbook.Open("customers.xlsx");
-
-var customers = book.ReadTable<CustomerRow>("Customers");
 ```
 
 型付きテーブルでは、`int`、`double`、`bool`、`string` と、数値・真偽値のnullable型を扱います。`object` / `dynamic` は元のセル値を保持します。
 対応する列がない場合、変換できない値がある場合、同じ列へ複数のプロパティを対応付けた場合は `TableMappingException` で失敗します。
 
-### コード生成の詳しい設定
+### Excelテーブルを直接読む
+
+列名やセルの位置を調べながら表を読みたいときは、`book.Tables` からテーブルを取得します。C#の行型を用意する必要はありません。
+
+```csharp
+using Marimo.SpreadsheetAsData;
+
+using var book = Workbook.Open("orders.xlsx");
+
+var table = book.Tables["注文一覧"];
+
+Console.WriteLine(table.Name);
+Console.WriteLine(table.Worksheet.Name);
+Console.WriteLine(table.Range);
+
+foreach (var column in table.Columns)
+{
+    Console.WriteLine($"{column.Ordinal}: {column.Name}");
+}
+
+foreach (var row in table.Rows)
+{
+    var productName = row["商品名"].Value;
+    var quantity = row["数量"].Value;
+
+    Console.WriteLine(
+        $"{row.WorksheetRowIndex}: {productName} x {quantity}");
+}
+```
+
+`TableRow` では、列名、列位置、`TableColumn` からセルを取得できます。
+
+```csharp
+var firstRow = table.Rows.First();
+
+var byName = firstRow["商品名"];
+var byOrdinal = firstRow[0];
+var byColumn = firstRow[table.Columns["商品名"]];
+```
+
+### 定義名とセル範囲を読む
+
+Excelで名前を付けたセルや範囲は、ブックまたはシートの `Range` から名前で取得できます。セル番地（`A1` など）でも範囲を指定できます。名前で取得した範囲では、`CellRange.Name` と `ToString()` がその名前を返します。
+
+```csharp
+using Marimo.SpreadsheetAsData;
+
+using var book = Workbook.Open("report.xlsx");
+
+var namedRange = book.Range["集計範囲"];
+
+Console.WriteLine(namedRange.Name);
+Console.WriteLine(namedRange.TopLeftCell.Value);
+Console.WriteLine(namedRange.BottomRightCell.Value);
+
+var sheet = book.Sheets["売上"];
+var range = sheet.Range["A1", "C10"];
+
+Console.WriteLine(range.TopLeftCell.Reference);
+Console.WriteLine(range.BottomRightCell.Reference);
+```
+
+定義名が単一セルを表す場合は、`Cell` から直接取得できます。
+
+```csharp
+var total = book.Cell["総合計"].Value;
+```
+
+### ワークシートとセルを読む
+
+シート名とセル番地、または行・列の番号を指定してセルを直接取得できます。
+
+```csharp
+using Marimo.SpreadsheetAsData;
+
+using var book = Workbook.Open("Book1.xlsx");
+
+var sheet = book.Sheets["いろいろなデータ"];
+
+var number = sheet.Cells["A1"].Value;
+var text = sheet.Cells["A3"].Value;
+var cell = sheet.Cells[1, 1];
+
+Console.WriteLine(cell.Reference);
+Console.WriteLine(cell.RowIndex);
+Console.WriteLine(cell.ColumnIndex);
+```
+
+`Cell.Value` は現在、セルの内容に応じて次の値を返します。
+
+* 空白セル: `BlankValue`
+* 数値セル: `double`
+* 真偽値セル: `bool`
+* 共有文字列・直接文字列セル: `string`
+
+型付きテーブルでは、空白を `string` には空文字列、`int`・`double` には0、`bool` にはfalseとして読み込みます。
+`int?`・`double?`・`bool?` では空白をnullとして保持します。
+型付き `Replace()` はnullと空文字列を空白セルとして書き込みます。低水準の `Cell.Value` の扱いとは区別しています。
+列型の自動生成も含めた詳細は、[型付き読み書き](docs/typed-reading.md)を参照してください。
+
+## 書き込みと保存
+
+生成された型付きTableでは、読み取った行を変更して既存のExcelテーブル行へ書き戻せます。
+
+```csharp
+using MyApp;
+
+using var book = OrdersBook.Open("orders.xlsx");
+var orders = book.Orders.ToArray();
+
+orders[0].Quantity = 3;
+
+book.Orders.Replace(orders);
+book.Save();
+```
+
+`Workbook.Read<T>()` でブック全体をデータオブジェクトへ読み込み、変更後に `Workbook.Replace<T>()` で定義名とExcelテーブルへ書き戻すこともできます。
+手書きのデータクラスでも、Excelの定義名・テーブル名をC#識別子へ自動変換してプロパティ名と照合します。
+例えば、定義名 `customer_name` は `CustomerName`、テーブル名 `sales_detail` は `SalesDetail` へ、属性なしで対応します。
+別の名前のプロパティを使う場合は `SpreadsheetName` 属性で元のExcel名を指定でき、属性の指定が自動対応より優先されます。
+詳しい例とシートローカル定義名の扱いは、[ブック全体のデータ対応](docs/typed-reading.md#3-ブック全体をデータオブジェクトへ対応付ける)を参照してください。
+
+生成されたBook型では、型引数を指定せずに `Read()` と `Replace()` を呼び出せます。
+
+セルとセル範囲は、非型付きAPIから直接書き換えられます。
+
+```csharp
+using Marimo.SpreadsheetAsData;
+
+using var book = Workbook.Open("orders.xlsx");
+
+book.Sheets["Input"].Cells["B2"].Value = "Confirmed";
+book.Range["InputRange"].Values =
+[
+    ["A", 1],
+    ["B", 2]
+];
+
+book.SaveAs("updated-orders.xlsx");
+```
+
+| 保存先 | 使うメソッド |
+| --- | --- |
+| ファイルパスで開いた元のファイル | `Save()` |
+| 別ファイル | `SaveAs(path)` |
+| 別の `MemoryStream` | `SaveAs(Stream)`（0.4.0以降） |
+
+`Save()` は一時ファイルへの書き出しを済ませてから元のファイルを置換し、正常終了時に保存が完了します。置換時に元ファイルの保持を一時解除するため、その間に別のプロセスが書き込んだり変更したりするのを検出・防止できるとは限りません。
+
+`Stream` から開いたブックには `SaveAs` を使います。この場合に `Save()` を呼ぶと、入力Streamを変更する前に `NotSupportedException` が発生します。`Close()` と `Dispose()` はリソースを解放します。呼び出し側が渡したStreamは引き続き呼び出し側が管理し、保存は明示的に行います。
+
+別の `MemoryStream` に保存して読み直す例です。ダウンロードやHTTPレスポンスへの転送は呼び出し側で行います。
+
+```csharp
+using var output = new MemoryStream();
+book.SaveAs(output);
+output.Position = 0;
+using var saved = Workbook.Open(output);
+```
+
+現在確認済みの出力先は`MemoryStream`です。現在位置によらず先頭から保存し、既存内容を置き換えて古い末尾を残しません。保存後の`Position`は保証しないため、読み直す側で先頭へ戻してください。入力と同じStreamインスタンスへの保存は、書き込み前に`NotSupportedException`で拒否します。出力途中の失敗は例外として通知し、元ファイル・元Streamは変更せず、出力Streamも閉じません。出力先には途中までの内容が残り得るため、巻き戻しは保証しません。
+別Streamへの保存は元ファイル・元Streamを変更せず、各出力は保存時点の内容を保持します。出力Streamは呼び出し側で破棄してください。書き込み不可の出力先は、内容を変更する前に`NotSupportedException`で拒否します。
+Stream入力からファイルへ保存する例は、[サンプルの説明](samples/TableReadingSample/README.md#streamから開いて編集する場合)を参照してください。
+
+`CellRange.Values` へ設定する値は、対象範囲と同じ行数・列数である必要があります。
+`Table<T>.Replace()` は既存行をワークシート上の順序で置き換えます。行の追加、挿入、削除、テーブル範囲の拡張はまだ扱いません。
+
+## コード生成の詳しい設定
 
 NuGetパッケージを参照しているVisual Studioプロジェクトでは、Excelファイルのビルドアクションから型付きコードを生成できます。
 通常の `None` や `Content` として追加したExcelファイルは、コード生成対象になりません。
@@ -249,185 +387,13 @@ MSBuild連携も同じ生成処理と診断処理を使用します。
 
 MSBuild連携では、生成Book型の引数なしコンストラクターは `AppContext.BaseDirectory` からプロジェクト相対パスのExcelファイルを開きます。
 生成Book型を別プロジェクトから使う場合は、利用側アプリの実行先に同じ相対パスでExcelファイルを配置するか、`Open(path)` で明示的に開いてください。
+生成Bookの `Open(path)` / `Open(stream)` は既定で生成元との構造を照合します。欠落した書き込み先を許容する場合は `allowMissingTargets: true` を指定してください。この指定で開いた生成Bookの `Replace(data)` は、存在しないテーブルや列への書き込みを飛ばします。
 生成前に検出できる名前衝突や無効名は `WorkbookWrapperGenerator.GenerateDiagnostics` で確認できます。
 詳しい規則は [型付き読み書き](docs/typed-reading.md) を参照してください。
 
-### Excelテーブルを直接読む
-
-型を用意せず、Excelテーブルの構造をそのまま扱うこともできます。
-列、データ行、セルの位置情報が必要な場合はこちらを使います。
-
-```csharp
-using Marimo.SpreadsheetAsData;
-
-using var book = Workbook.Open("orders.xlsx");
-
-var table = book.Tables["注文一覧"];
-
-Console.WriteLine(table.Name);
-Console.WriteLine(table.Worksheet.Name);
-Console.WriteLine(table.Range);
-
-foreach (var column in table.Columns)
-{
-    Console.WriteLine($"{column.Ordinal}: {column.Name}");
-}
-
-foreach (var row in table.Rows)
-{
-    var productName = row["商品名"].Value;
-    var quantity = row["数量"].Value;
-
-    Console.WriteLine(
-        $"{row.WorksheetRowIndex}: {productName} x {quantity}");
-}
-```
-
-`TableRow` では、列名、列位置、`TableColumn` からセルを取得できます。
-
-```csharp
-var firstRow = table.Rows.First();
-
-var byName = firstRow["商品名"];
-var byOrdinal = firstRow[0];
-var byColumn = firstRow[table.Columns["商品名"]];
-```
-
-### 定義名とセル範囲を読む
-
-ブックまたはワークシートの `Range` から、定義名やA1形式の範囲参照を解決できます。
-名前付き範囲として取得した場合、`CellRange.Name` と `ToString()` はその名前を返します。
-
-```csharp
-using Marimo.SpreadsheetAsData;
-
-using var book = Workbook.Open("report.xlsx");
-
-var namedRange = book.Range["集計範囲"];
-
-Console.WriteLine(namedRange.Name);
-Console.WriteLine(namedRange.TopLeftCell.Value);
-Console.WriteLine(namedRange.BottomRightCell.Value);
-
-var sheet = book.Sheets["売上"];
-var range = sheet.Range["A1", "C10"];
-
-Console.WriteLine(range.TopLeftCell.Reference);
-Console.WriteLine(range.BottomRightCell.Reference);
-```
-
-定義名が単一セルを表す場合は、`Cell` から直接取得できます。
-
-```csharp
-var total = book.Cell["総合計"].Value;
-```
-
-### ワークシートとセルを読む
-
-より低水準の操作として、ワークシートやセルを直接取得できます。
-
-```csharp
-using Marimo.SpreadsheetAsData;
-
-using var book = Workbook.Open("Book1.xlsx");
-
-var sheet = book.Sheets["いろいろなデータ"];
-
-var number = sheet.Cells["A1"].Value;
-var text = sheet.Cells["A3"].Value;
-var cell = sheet.Cells[1, 1];
-
-Console.WriteLine(cell.Reference);
-Console.WriteLine(cell.RowIndex);
-Console.WriteLine(cell.ColumnIndex);
-```
-
-`Cell.Value` は現在、セルの内容に応じて次の値を返します。
-
-* 空白セル: `BlankValue`
-* 数値セル: `double`
-* 真偽値セル: `bool`
-* 共有文字列・直接文字列セル: `string`
-
-型付きテーブルでは、空白を `string` には空文字列、`int`・`double` には0、`bool` にはfalseとして読み込みます。
-`int?`・`double?`・`bool?` では空白をnullとして保持します。
-型付き `Replace()` はnullと空文字列を空白セルとして書き込みます。低水準の `Cell.Value` の扱いとは区別しています。
-列型の自動生成も含めた詳細は、[型付き読み書き](docs/typed-reading.md)を参照してください。
-
-## 書き込みと保存
-
-生成された型付きTableでは、読み取った行を変更して既存のExcelテーブル行へ書き戻せます。
-
-```csharp
-using MyApp;
-
-using var book = OrdersBook.Open("orders.xlsx");
-var orders = book.Orders.ToArray();
-
-orders[0].Quantity = 3;
-
-book.Orders.Replace(orders);
-book.Save();
-```
-
-`Workbook.Read<T>()` でブック全体をデータオブジェクトへ読み込み、変更後に `Workbook.Replace<T>()` で定義名とExcelテーブルへ書き戻すこともできます。
-手書きのデータクラスでも、Excelの定義名・テーブル名をC#識別子へ自動変換してプロパティ名と照合します。
-例えば、定義名 `customer_name` は `CustomerName`、テーブル名 `sales_detail` は `SalesDetail` へ、属性なしで対応します。
-別の名前のプロパティを使う場合は `SpreadsheetName` 属性で元のExcel名を指定でき、属性の指定が自動対応より優先されます。
-詳しい例とシートローカル定義名の扱いは、[ブック全体のデータ対応](docs/typed-reading.md#3-ブック全体をデータオブジェクトへ対応付ける)を参照してください。
-
-生成されたBook型では、型引数を指定せずに `Read()` と `Replace()` を呼び出せます。
-
-セルとセル範囲は、非型付きAPIから直接書き換えられます。
-
-```csharp
-using Marimo.SpreadsheetAsData;
-
-using var book = Workbook.Open("orders.xlsx");
-
-book.Sheets["Input"].Cells["B2"].Value = "Confirmed";
-book.Range["InputRange"].Values =
-[
-    ["A", 1],
-    ["B", 2]
-];
-
-book.SaveAs("updated-orders.xlsx");
-```
-
-ファイルパスから開いた場合、`Save()` が正常終了した時点で元ファイルへの保存を完了します。`Close()` / `Dispose()` を待つ必要はありません。
-`Save()` は一時ファイルへの書き出しを完了してから元ファイルを置換します。置換時には元ファイルの保持を一時解除するため、その短い区間における他のプロセスからの書き込み禁止と変更の検出は保証しません。
-Streamから開いた場合の `Save()` は、拡張可能かどうかにかかわらず、元Streamの内容を変更する前に `NotSupportedException` を投げます。
-書き戻し途中の失敗で元データを一部上書きすることを避けるため、元Streamへの保存は提供しません。
-どちらの開き方でも、`Close()` / `Dispose()` は保存を行わず、リソースを解放するだけです。呼び出し側から渡されたStream自体は閉じません。
-
-`SaveAs(path)` はどちらの開き方でも利用でき、別ファイルへ保存します。
-0.4.0で`SaveAs(Stream)`を追加しました。空の`MemoryStream`へ編集結果を保存でき、正常終了時点で読み直せます。ダウンロードやHTTPレスポンスへの転送は呼び出し側で行います。
-
-```csharp
-using var output = new MemoryStream();
-book.SaveAs(output);
-output.Position = 0;
-using var saved = Workbook.Open(output);
-```
-
-現在確認済みの出力先は`MemoryStream`です。現在位置によらず先頭から保存し、既存内容を置き換えて古い末尾を残しません。保存後の`Position`は保証しないため、読み直す側で先頭へ戻してください。入力と同じStreamインスタンスへの保存は、書き込み前に`NotSupportedException`で拒否します。出力途中の失敗は例外として通知し、元ファイル・元Streamは変更せず、出力Streamも閉じません。出力先には途中までの内容が残り得るため、巻き戻しは保証しません。
-別Streamへの保存は元ファイル・元Streamを変更せず、各出力は保存時点の内容を保持します。出力Streamは呼び出し側で破棄してください。書き込み不可の出力先は、内容を変更する前に`NotSupportedException`で拒否します。
-Stream入力からファイルへ保存する例は、[サンプルの説明](samples/TableReadingSample/README.md#streamから開いて編集する場合)を参照してください。
-
-`CellRange.Values` へ設定する値は、対象範囲と同じ行数・列数である必要があります。
-`Table<T>.Replace()` は既存行をワークシート上の順序で置き換えます。行の追加、挿入、削除、テーブル範囲の拡張はまだ扱いません。
-
 ## 設計方針
 
-* Open XML SDKの型や要素構造を、公開APIへできるだけ露出させない
-* Excelの全機能対応を先回りして目指さない
-* 利用側コードの意図が読み取れるAPIを優先する
-* v0.xの再整備中は、API互換性より設計の一貫性を優先する
-* C#/.NETの新しい安定版機能を積極的に採用する
-* 古い.NET環境への対応は、実利用や公開上の必要が明確になった時点で検討する
-* 実装、テスト、READMEの内容を矛盾させない
-* 変更しやすい小さな単位で機能を追加する
+Excelのセルやテーブルを、C#から使いやすいAPIで扱うことを重視しています。内部で使うOpen XML SDKの型は、通常の利用コードでは意識する必要がありません。v0.xの間はAPIの見直しによって互換性が変わることがあります。設計の理由や経緯は[設計文書](docs/design.md)にまとめています。
 
 ## ドキュメント
 
@@ -507,21 +473,21 @@ dotnet format .\CSharp\SpreadsheetAsData.slnx --verify-no-changes --no-restore -
 
 ### パッケージの選択
 
-C#版は、NuGet.orgでパッケージとして公開しています。
-推奨パッケージIDは `Marimo.SpreadsheetAsData` です。
-この短い名前のパッケージは、実行時ライブラリ、コード生成API、Visual Studio/MSBuild連携をまとめる全部入りパッケージです。
+通常は `Marimo.SpreadsheetAsData` を参照してください。Excelの読み書き、C#コードの生成、Visual StudioとMSBuildからのコード生成に必要な機能がそろいます。
 
-内部の責務は、次のパッケージに分けています。
+使う機能に合わせて個別のパッケージも選べます。
 
 * `Marimo.SpreadsheetAsData.Core`: `Workbook`、`Worksheet`、`Table` などの実行時ライブラリ
 * `Marimo.SpreadsheetAsData.CodeGeneration`: `.xlsx` から型付き読み書きコードを生成するAPI
 * `Marimo.SpreadsheetAsData.Build`: Visual StudioとMSBuildからコード生成を起動するビルドタスク
 
-通常の利用者は `Marimo.SpreadsheetAsData` を参照してください。
-依存を絞りたい場合だけ、用途に応じて個別パッケージを参照します。
-コード生成タスクは .NET 11 / MSBuild 18.12 以降の .NET TaskHost を前提にしています。
+NuGetで公開されている0.4.0は .NET 10を対象にしています。ビルド時のコード生成はMSBuild 18.0以降で利用できます。
 
-ローカルでパッケージを生成する場合は、次のコマンドを実行します。
+#### ローカルでパッケージを生成する
+
+最新ソースから作るパッケージは .NET 11を対象とし、コード生成にはMSBuild 18.12以降が必要です。こちらをチュートリアルで使う場合は、アプリの対象も .NET 11にします。
+
+このリポジトリのルートで次のコマンドを実行します。
 
 ```powershell
 dotnet pack .\CSharp\SpreadsheetAsData.slnx -c Release -o .\artifacts\nupkg
@@ -539,20 +505,15 @@ $localFeed = (Resolve-Path .\artifacts\nupkg).Path
 dotnet restore .\YourProject.csproj "-p:RestoreAdditionalProjectSources=$localFeed"
 ```
 
-NuGet.orgへ公開した後は、通常のNuGetソースから次のように追加できます。
+0.4.0をNuGetから取得できる場合は、利用するプロジェクトのフォルダーで次のコマンドを実行します。
 
 ```powershell
-dotnet add package Marimo.SpreadsheetAsData
+dotnet add package Marimo.SpreadsheetAsData --version 0.4.0
 ```
 
 ## サンプル
 
-NuGetパッケージとして参照する利用者向けサンプルは、`samples/TableReadingSample/` にあります。
-
-このサンプルは、リポジトリ内のプロダクトコードを `ProjectReference` では参照せず、外部利用者と同じように `PackageReference` で `Marimo.SpreadsheetAsData` を参照します。
-
-NuGet.orgへ公開する前に動かす場合は、先にローカルパッケージを生成し、サンプルの復元時にその生成先をNuGetソースとして指定します。
-詳しい手順は [samples/TableReadingSample/README.md](samples/TableReadingSample/README.md) を参照してください。
+[注文表を読むサンプル](samples/TableReadingSample/README.md)では、NuGetパッケージを参照した小さなアプリを実行し、Excelテーブルを型に対応付ける方法と、列名で直接読む方法を確認できます。
 
 ## APIドキュメント
 
@@ -578,16 +539,7 @@ pwsh -NoProfile -File .\scripts\serve-csharp-api-docs.ps1 -BuildOnly
 生成されたHTMLは `docs/api/csharp/_site/` に出力されます。
 DocFXが生成する `docs/api/csharp/metadata/` と `docs/api/csharp/_site/` は、再生成できる成果物としてGit管理に含めません。
 
-公開後のC# APIドキュメントは `https://hrmstrsmgs.github.io/SpreadsheetAsData/api/csharp/` で参照できます。
-
-## 現在の確認状況
-
-直近の再整備では、次を確認しています。
-
-* ビルド: 成功
-* テスト: 成功、本体とコード生成の全テスト
-* XMLドキュメント生成: 成功、警告なし
-* `dotnet format --verify-no-changes --severity info`: 既存の整形・解析指摘が残っています。成功扱いにはしていません。
+C# APIドキュメントの公開先は [GitHub Pages](https://hrmstrsmgs.github.io/SpreadsheetAsData/api/csharp/) です。
 
 ## 制約
 
@@ -596,5 +548,4 @@ NuGetパッケージ公開後も、リポジトリの最新コードには未公
 現行C#版は、セル値、セル範囲、既存のExcelテーブル行の書き換えと保存に対応しています。
 行の追加、挿入、削除、テーブル範囲の拡張、数式計算、書式操作はまだ扱いません。
 
-Ruby版は過去実装です。
-現在はC#版を優先して再整備していますが、余裕ができたらRuby版もC#版と同等の機能へ整備する予定です。
+C#版を優先して整備しています。[Ruby版の説明](ruby/README.md)も参照できます。

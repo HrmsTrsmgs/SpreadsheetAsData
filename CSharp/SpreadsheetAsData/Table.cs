@@ -45,9 +45,11 @@ public class Table
     uint FirstDataRowIndex =>
         rangeReference.TopLeft.RowIndex + 1;
 
+    /// <summary>見出しを除くテーブル行のワークシート上の範囲です。終了位置は含みません。</summary>
     Range DataRowIndexRange =>
         (int)FirstDataRowIndex..((int)rangeReference.BottomRight.RowIndex + 1);
 
+    /// <summary>テーブルに属する列のワークシート上の範囲です。終了位置は含みません。</summary>
     Range ColumnIndexRange =>
         (int)rangeReference.TopLeft.ColumnIndex..((int)rangeReference.BottomRight.ColumnIndex + 1);
 
@@ -60,15 +62,18 @@ public class Table
     {
         TableDefinitionPart = tableDefinitionPart;
         this.worksheet = worksheet;
-        rangeReference = CellRangeReference.Parse(
-            TableXml.Reference?.Value ?? throw new InvalidDataException());
+        rangeReference =
+            CellRangeReference.Parse(
+                TableXml.Reference?.Value ?? throw new InvalidDataException());
         columns = new(this);
-        rows = [
-            .. from dataRow in DataRowIndexes.WithIndex()
-               select new TableRow(this, dataRow.Index, dataRow.Value)
-        ];
+        rows =
+            [
+                .. from dataRow in DataRowIndexes.WithIndex()
+                   select new TableRow(this, dataRow.Index, dataRow.Value)
+            ];
     }
 
+    /// <summary>データ領域のセルから、列挙するワークシート行番号を求めます。</summary>
     IEnumerable<uint> DataRowIndexes =>
         (
             from cell in worksheet.WorksheetXml.Descendants<Spreadsheet.Cell>()
@@ -78,6 +83,7 @@ public class Table
             select cellName.RowIndex
         ).Distinct();
 
+    /// <summary>セルが見出しを除いたテーブルの行範囲と列範囲の両方に入るかを判定します。</summary>
     bool IsDataCell(CellName cellName) =>
         DataRowIndexRange.Contains(cellName.RowIndex)
             && ColumnIndexRange.Contains(cellName.ColumnIndex);
@@ -121,6 +127,10 @@ public class Table
     /// <returns>型付き行の列挙。</returns>
     public IEnumerable<T> Enumerate<T>() =>
         new Table<T>(this);
+
+    /// <summary>置換時に存在しない列を許容する型付きテーブルを作成します。</summary>
+    internal Table<T> EnumerateForReplacement<T>() =>
+        new(this, allowMissingColumns: true);
 
     /// <summary>
     /// テーブル行と列定義の交点にあるワークシートセルを取得します。

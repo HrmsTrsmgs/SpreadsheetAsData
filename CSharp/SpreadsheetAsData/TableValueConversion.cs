@@ -29,21 +29,22 @@ static class TableValueConversion
             return true;
         }
 
-        converted = (valueType, sourceValue) switch
-        {
-            ({ } type, _) when type == typeof(object) => sourceValue.Value,
-            ({ } type, double number) when type == typeof(int)
-                && CanConvertToInt32(number) => (int)number,
-            ({ } type, double number) when type == typeof(double) => number,
-            ({ } type, string text) when type == typeof(string) => text,
-            (_, DateTime dateTime) when propertyType == typeof(DateTime) => dateTime,
-            ({ } type, BlankValue blank) when type == typeof(string) => (string)blank,
-            ({ } type, BlankValue) when type == typeof(int) => 0,
-            ({ } type, BlankValue blank) when type == typeof(double) => (double)blank,
-            ({ } type, BlankValue) when type == typeof(bool) => false,
-            ({ } type, bool boolean) when type == typeof(bool) => boolean,
-            _ => null
-        };
+        converted =
+            (valueType, sourceValue) switch
+            {
+                ({ } type, _) when type == typeof(object) => sourceValue.Value,
+                ({ } type, double number) when type == typeof(int)
+                    && CanConvertToInt32(number) => (int)number,
+                ({ } type, double number) when type == typeof(double) => number,
+                (_, DateTime dateTime) when propertyType == typeof(DateTime) => dateTime,
+                ({ } type, string text) when type == typeof(string) => text,
+                ({ } type, BlankValue blank) when type == typeof(string) => (string)blank,
+                ({ } type, BlankValue) when type == typeof(int) => 0,
+                ({ } type, BlankValue blank) when type == typeof(double) => (double)blank,
+                ({ } type, BlankValue) when type == typeof(bool) => false,
+                ({ } type, bool boolean) when type == typeof(bool) => boolean,
+                _ => null
+            };
 
         return converted != null;
     }
@@ -70,15 +71,16 @@ static class TableValueConversion
             return true;
         }
 
-        converted = sourceValue switch
-        {
-            int number => (double)number,
-            double number => number,
-            DateTime dateTime => dateTime,
-            string text => text,
-            bool boolean => boolean,
-            _ => default
-        };
+        converted =
+            sourceValue switch
+            {
+                int number => (double)number,
+                double number => number,
+                DateTime dateTime => dateTime,
+                string text => text,
+                bool boolean => boolean,
+                _ => default
+            };
 
         return converted is not null;
     }

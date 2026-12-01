@@ -5,6 +5,7 @@
 /// </summary>
 sealed class TemporaryExcelFilePaths(string directoryName) : IDisposable
 {
+    /// <summary>テストで使用する一時Excelファイルのパスを管理します。</summary>
     readonly List<string> filePaths = [];
 
     /// <summary>
@@ -20,6 +21,7 @@ sealed class TemporaryExcelFilePaths(string directoryName) : IDisposable
         return filePath;
     }
 
+    /// <summary>このテストで確保した一時ファイルを片付けます。</summary>
     public void Dispose()
     {
         foreach (var filePath in filePaths.Where(File.Exists))

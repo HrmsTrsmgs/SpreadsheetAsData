@@ -47,12 +47,12 @@ public class Worksheet
     public string Name => name;
 
     /// <summary>
-    /// ワークシート上のセルを取得するコレクションを取得します。
+    /// シート上のセルを座標またはA1形式の参照で取得します。定義名は解決しません。
     /// </summary>
     public CellCollection Cells { get; }
 
     /// <summary>
-    /// ワークシート上で有効なセル参照を解決するコレクションを取得します。
+    /// 座標とA1形式のほか、このシートのローカル定義名からも単一セルを取得できます。
     /// </summary>
     public CellCollection Cell { get; }
 
@@ -100,12 +100,13 @@ public class Worksheet
     Cell CreateCell(CellName cellName)
     {
         var cellReference = cellName.ToString();
-        var cellXml = (
-            from xml in WorksheetXml.Descendants<Spreadsheet.Cell>()
-            let reference = xml.CellReference?.Value ?? throw new NotSupportedException()
-            where reference == cellReference
-            select xml
-        ).SingleOrDefault();
+        var cellXml =
+            (
+                from xml in WorksheetXml.Descendants<Spreadsheet.Cell>()
+                let reference = xml.CellReference?.Value ?? throw new NotSupportedException()
+                where reference == cellReference
+                select xml
+            ).SingleOrDefault();
 
         return cellXml is null
             ? new(this, cellReference)

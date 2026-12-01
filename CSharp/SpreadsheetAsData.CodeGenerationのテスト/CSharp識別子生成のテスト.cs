@@ -1,14 +1,20 @@
-﻿using FluentAssertions;
+﻿using AwesomeAssertions;
 using Marimo.SpreadsheetAsData.CodeGeneration.Test.テスト補助;
 using Xunit;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
 
+/// <summary>Excelの名前をC#識別子にするときの単語境界、無効な文字、予約語の扱いを検証します。</summary>
 public sealed class CSharp識別子生成のテスト
 {
+    /// <summary>「salesReport」ブックを生成器の入力として使うためのパスです。</summary>
     const string キャメルケースIdentifierExcelFilePath = @"TestData\コード生成\salesReport.xlsx";
+    /// <summary>「日本語混在名前」ブックを生成器の入力として使うためのパスです。</summary>
     const string JapaneseMixedNameExcelFilePath = @"TestData\コード生成\日本語混在名前.xlsx";
 
+    /// <summary>キャメルケースのExcel由来名はPascalCase識別子へ変換します。</summary>
+    /// <param name="excelName">識別子に変換する前のExcel上の名前。</param>
+    /// <param name="identifierBody">変換後に期待するC#の識別子。</param>
     [Theory]
     [InlineData("salesReport", "SalesReport")]
     [InlineData("salesData", "SalesData")]
@@ -22,6 +28,7 @@ public sealed class CSharp識別子生成のテスト
             .Should().Be(identifierBody);
     }
 
+    /// <summary>キャメルケースブック名はPascalCaseのBook型名へ変換します。</summary>
     [Fact]
     public void キャメルケースブック名はPascalCaseのBook型名へ変換します()
     {
@@ -33,6 +40,7 @@ public sealed class CSharp識別子生成のテスト
             .Should().Contain("SalesReportBook");
     }
 
+    /// <summary>キャメルケースシート名はPascalCaseのSheet型名へ変換します。</summary>
     [Fact]
     public void キャメルケースシート名はPascalCaseのSheet型名へ変換します()
     {
@@ -44,6 +52,7 @@ public sealed class CSharp識別子生成のテスト
             .Should().Contain("SalesDataSheet");
     }
 
+    /// <summary>キャメルケーステーブル名はPascalCaseのTable型名へ変換します。</summary>
     [Fact]
     public void キャメルケーステーブル名はPascalCaseのTable型名へ変換します()
     {
@@ -55,6 +64,7 @@ public sealed class CSharp識別子生成のテスト
             .Should().Contain("SalesDetailTable");
     }
 
+    /// <summary>キャメルケーステーブル名はPascalCaseの行データ型名へ変換します。</summary>
     [Fact]
     public void キャメルケーステーブル名はPascalCaseの行データ型名へ変換します()
     {
@@ -66,6 +76,7 @@ public sealed class CSharp識別子生成のテスト
             .Should().Contain("SalesDetail");
     }
 
+    /// <summary>キャメルケース列名はPascalCaseの行データプロパティ名へ変換します。</summary>
     [Fact]
     public void キャメルケース列名はPascalCaseの行データプロパティ名へ変換します()
     {
@@ -78,6 +89,9 @@ public sealed class CSharp識別子生成のテスト
             .Should().Contain("CustomerId");
     }
 
+    /// <summary>ASCII名は区切り文字を単語境界としてPascalCase識別子へ変換します。</summary>
+    /// <param name="excelName">識別子に変換する前のExcel上の名前。</param>
+    /// <param name="identifierBody">変換後に期待するC#の識別子。</param>
     [Theory]
     [InlineData("sales_detail", "SalesDetail")]
     [InlineData("sales-detail", "SalesDetail")]
@@ -90,6 +104,7 @@ public sealed class CSharp識別子生成のテスト
             .Should().Be(identifierBody);
     }
 
+    /// <summary>ASCII名は全大文字の単語をPascalCase識別子へ正規化します。</summary>
     [Fact]
     public void ASCII名は全大文字の単語をPascalCase識別子へ正規化します()
     {
@@ -97,6 +112,7 @@ public sealed class CSharp識別子生成のテスト
             .Should().Be("SalesDetail1");
     }
 
+    /// <summary>ASCII名は二文字頭字語を両方大文字の識別子へ変換します。</summary>
     [Fact]
     public void ASCII名は二文字頭字語を両方大文字の識別子へ変換します()
     {
@@ -104,6 +120,7 @@ public sealed class CSharp識別子生成のテスト
             .Should().Be("IOStream");
     }
 
+    /// <summary>ASCII名はIdを二文字頭字語の例外として変換します。</summary>
     [Fact]
     public void ASCII名はIdを二文字頭字語の例外として変換します()
     {
@@ -111,6 +128,9 @@ public sealed class CSharp識別子生成のテスト
             .Should().Be("CustomerId");
     }
 
+    /// <summary>非ASCIIを含む名は内部の単語境界を推測しません。</summary>
+    /// <param name="excelName">識別子に変換する前のExcel上の名前。</param>
+    /// <param name="identifierBody">変換後に期待するC#の識別子。</param>
     [Theory]
     [InlineData("商品_明細", "商品_明細")]
     [InlineData("商品-明細", "商品_明細")]
@@ -123,6 +143,7 @@ public sealed class CSharp識別子生成のテスト
             .Should().Be(identifierBody);
     }
 
+    /// <summary>非ASCIIを含む列プロパティ名は識別子を使用します。</summary>
     [Fact]
     public void 非ASCIIを含む列プロパティ名は識別子を使用します()
     {
@@ -135,6 +156,9 @@ public sealed class CSharp識別子生成のテスト
             .Should().Contain(["商品_id", "Sales商品_detail", "商品sales_detail"]);
     }
 
+    /// <summary>識別子に使えない文字はアンダースコアへ置換します。</summary>
+    /// <param name="excelName">識別子に変換する前のExcel上の名前。</param>
+    /// <param name="identifierBody">変換後に期待するC#の識別子。</param>
     [Theory]
     [InlineData("price/rate", "Price_rate")]
     [InlineData("price)rate", "Price_rate")]
@@ -153,6 +177,9 @@ public sealed class CSharp識別子生成のテスト
             .Should().Be(identifierBody);
     }
 
+    /// <summary>数字から始まる名は有効なCSharp識別子へ補正します。</summary>
+    /// <param name="excelName">識別子に変換する前のExcel上の名前。</param>
+    /// <param name="identifierBody">変換後に期待するC#の識別子。</param>
     [Theory]
     [InlineData("2026_sales", "_2026Sales")]
     [InlineData("2026商品", "_2026商品")]
@@ -164,6 +191,9 @@ public sealed class CSharp識別子生成のテスト
             .Should().Be(identifierBody);
     }
 
+    /// <summary>開始文字として使用できないカテゴリで始まる名は有効なCSharp識別子へ補正します。</summary>
+    /// <param name="excelName">識別子に変換する前のExcel上の名前。</param>
+    /// <param name="identifierBody">変換後に期待するC#の識別子。</param>
     [Theory]
     [InlineData("\u203Fsales", "_\u203Fsales")]
     [InlineData("\u0301sales", "_\u0301sales")]
@@ -177,6 +207,7 @@ public sealed class CSharp識別子生成のテスト
             .Should().Be(identifierBody);
     }
 
+    /// <summary>CSharpキーワードと同じExcel名はキーワードでない識別子へ変換します。</summary>
     [Fact]
     public void CSharpキーワードと同じExcel名はキーワードでない識別子へ変換します()
     {

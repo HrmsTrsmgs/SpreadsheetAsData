@@ -1,5 +1,5 @@
 ﻿using System.Globalization;
-using FluentAssertions;
+using AwesomeAssertions;
 using Marimo.SpreadsheetAsData;
 using Marimo.SpreadsheetAsData.Test.テスト補助;
 using Xunit;
@@ -8,16 +8,26 @@ using Spreadsheet = DocumentFormat.OpenXml.Spreadsheet;
 
 namespace Marimo.SpreadsheetAsData.Test;
 
+/// <summary>ワークシート上のセルの位置、値の型、書き込みと保存後の結果を検証します。</summary>
 public class Cellのテスト : IDisposable
 {
+    /// <summary>数値・文字列・空白などを読み比べるためのシートです。</summary>
     readonly Worksheet いろいろなデータ;
+    /// <summary>「いろいろなデータ」シートのA1セルです。</summary>
     readonly Cell a1;
+    /// <summary>「いろいろなデータ」シートのB1セルです。</summary>
     readonly Cell b1;
+    /// <summary>「いろいろなデータ」シートのA2セルです。</summary>
     readonly Cell a2;
+    /// <summary>「いろいろなデータ」シートのB2セルです。</summary>
     readonly Cell b2;
+    /// <summary>「いろいろなデータ」シートのA3セルです。</summary>
     readonly Cell a3;
+    /// <summary>「いろいろなデータ」シートのB3セルです。</summary>
     readonly Cell b3;
+    /// <summary>元のテストデータを変更せず、書き込みや保存を確認するための作業ファイルを管理します。</summary>
     readonly TemporaryExcelFiles temporaryFiles = new();
+    /// <summary>ブックの一時コピーを開き、「いろいろなデータ」シートのA1からB3のセルを用意します。</summary>
     public Cellのテスト()
     {
         var book = Workbook.Open(temporaryFiles.Copy("Book1.xlsx"));
@@ -32,6 +42,7 @@ public class Cellのテスト : IDisposable
         b3 = いろいろなデータ.Cells["B3"];
 
     }
+    /// <summary>ブックを閉じてから、このテストで使った一時ファイルを削除します。</summary>
     public void Dispose()
     {
         いろいろなデータ.Book.Close();
@@ -39,18 +50,21 @@ public class Cellのテスト : IDisposable
         GC.SuppressFinalize(this);
     }
 
+    /// <summary>Bookプロパティはブックを取得できます。</summary>
     [Fact]
     public void Bookプロパティはブックを取得できます()
     {
         a1.Book.Should().BeSameAs(いろいろなデータ.Book);
     }
 
+    /// <summary>Sheetプロパティはシートを取得できます。</summary>
     [Fact]
     public void Sheetプロパティはシートを取得できます()
     {
         a1.Sheet.Should().BeSameAs(いろいろなデータ);
     }
 
+    /// <summary>TypedValueプロパティはValueと同じセル値を読み書きできます。</summary>
     [Fact]
     public void TypedValueプロパティはValueと同じセル値を読み書きできます()
     {
@@ -61,6 +75,7 @@ public class Cellのテスト : IDisposable
         (a1.Value as object).Should().Be("変更後");
     }
 
+    /// <summary>Valueプロパティは数字の値を取得できます。</summary>
     [Fact]
     public void Valueプロパティは数字の値を取得できます()
     {
@@ -71,6 +86,7 @@ public class Cellのテスト : IDisposable
         b1Value.Should().BeOfType<double>().Which.Should().Be(2.2);
     }
 
+    /// <summary>Valueプロパティは現在カルチャーに依存せず数値を読み込めます。</summary>
     [Fact]
     public void Valueプロパティは現在カルチャーに依存せず数値を読み込めます()
     {
@@ -238,6 +254,7 @@ public class Cellのテスト : IDisposable
         (savedBook.Sheets["SalesData"].Cells["A2"].Value as object).Should().Be(dateTime);
     }
 
+    /// <summary>Valueプロパティはboolの値を取得できます。</summary>
     [Fact]
     public void Valueプロパティはboolの値を取得できます()
     {
@@ -248,6 +265,7 @@ public class Cellのテスト : IDisposable
         b2Value.Should().BeOfType<bool>().Which.Should().BeFalse();
     }
 
+    /// <summary>Valueプロパティは共有文字列セルの値を取得できます。</summary>
     [Fact]
     public void Valueプロパティは共有文字列セルの値を取得できます()
     {
@@ -258,6 +276,7 @@ public class Cellのテスト : IDisposable
         b3Value.Should().BeOfType<string>().Which.Should().Be("かきくけこ");
     }
 
+    /// <summary>Valueプロパティは文字列セルの値を取得できます。</summary>
     [Fact]
     public void Valueプロパティは文字列セルの値を取得できます()
     {
@@ -267,6 +286,9 @@ public class Cellのテスト : IDisposable
         tested.Should().Be("直接文字列");
     }
 
+    /// <summary>Valueプロパティはインライン文字列と複数runの本文をふりがなを含めず文字列で取得できます。</summary>
+    /// <param name="cellReference">テストで読み書きするセルのA1参照。</param>
+    /// <param name="text">ふりがなを除いたセル本文の期待値。</param>
     [Theory]
     [InlineData("A1", "インライン文字列")]
     [InlineData("A2", "東京駅")]
@@ -281,6 +303,8 @@ public class Cellのテスト : IDisposable
             .Should().BeOfType<string>().Which.Should().Be(text);
     }
 
+    /// <summary>Valueプロパティは複数runのセルを新しい文字列で置換して保存できます。</summary>
+    /// <param name="cellReference">テストで読み書きするセルのA1参照。</param>
     [Theory]
     [InlineData("A2")]
     [InlineData("B2")]
@@ -303,6 +327,7 @@ public class Cellのテスト : IDisposable
             .Should().Be("置換後の文字列");
     }
 
+    /// <summary>Valueプロパティは数値を設定すると同じセルから取得できます。</summary>
     [Fact]
     public void Valueプロパティは数値を設定すると同じセルから取得できます()
     {
@@ -314,6 +339,7 @@ public class Cellのテスト : IDisposable
         (tested.Value as object).Should().Be(12.34);
     }
 
+    /// <summary>Valueプロパティは整数を設定すると同じセルから数値として取得できます。</summary>
     [Fact]
     public void Valueプロパティは整数を設定すると同じセルから数値として取得できます()
     {
@@ -325,6 +351,10 @@ public class Cellのテスト : IDisposable
         (tested.Value as object).Should().Be(123d);
     }
 
+    /// <summary>Valueプロパティは文字列や真偽値のセルを数値で上書きできます。</summary>
+    /// <param name="excelFileName">対象セルを含むテストブックのファイル名。</param>
+    /// <param name="sheetName">対象のワークシート名。</param>
+    /// <param name="cellReference">テストで読み書きするセルのA1参照。</param>
     [Theory]
     [InlineData("インラインとリッチテキスト.xlsx", "Sheet1", "B2")]
     [InlineData("文字列セル.xlsx", "Sheet1", "A1")]
@@ -342,6 +372,7 @@ public class Cellのテスト : IDisposable
         (tested.Value as object).Should().Be(12.34);
     }
 
+    /// <summary>Valueプロパティは現在カルチャーに依存せず数値を書き込めます。</summary>
     [Fact]
     public void Valueプロパティは現在カルチャーに依存せず数値を書き込めます()
     {
@@ -366,6 +397,7 @@ public class Cellのテスト : IDisposable
         }
     }
 
+    /// <summary>Valueプロパティは文字列を書き込めます。</summary>
     [Fact]
     public void Valueプロパティは文字列を書き込めます()
     {
@@ -377,6 +409,7 @@ public class Cellのテスト : IDisposable
         (tested.Value as object).Should().Be("書き込み");
     }
 
+    /// <summary>Valueプロパティは真偽値を書き込めます。</summary>
     [Fact]
     public void Valueプロパティは真偽値を書き込めます()
     {
@@ -388,6 +421,7 @@ public class Cellのテスト : IDisposable
         (tested.Value as object).Should().Be(false);
     }
 
+    /// <summary>Valueプロパティにnullを指定すると空白セルとして保存します。</summary>
     [Fact]
     public void Valueプロパティにnullを指定すると空白セルとして保存します()
     {
@@ -405,6 +439,8 @@ public class Cellのテスト : IDisposable
             .Should().BeOfType<BlankValue>();
     }
 
+    /// <summary>Valueプロパティへの代入は数式を削除して指定した値を保存します。</summary>
+    /// <param name="value">このケースで変換または判定する入力値。</param>
     [Theory]
     [InlineData(42d)]
     [InlineData("固定値")]
@@ -433,6 +469,7 @@ public class Cellのテスト : IDisposable
             .Should().Be(value ?? new BlankValue());
     }
 
+    /// <summary>Valueプロパティに対応しない値を代入して例外が発生しても数式を保持します。</summary>
     [Fact]
     public void Valueプロパティに対応しない値を代入して例外が発生しても数式を保持します()
     {
@@ -457,6 +494,7 @@ public class Cellのテスト : IDisposable
         cell.CellFormula.Text.Should().Be("1+2");
     }
 
+    /// <summary>Referenceプロパティがセル参照の名称を取得できます。</summary>
     [Fact]
     public void Referenceプロパティがセル参照の名称を取得できます()
     {
@@ -464,6 +502,7 @@ public class Cellのテスト : IDisposable
         b1.Reference.Should().Be("B1");
     }
 
+    /// <summary>Valueの変更はExcelで開く際に数式を再計算するよう要求します。</summary>
     [Fact]
     public void Valueの変更はExcelで開く際に数式を再計算するよう要求します()
     {
@@ -485,6 +524,7 @@ public class Cellのテスト : IDisposable
         tested.FullCalculationOnLoad?.Value.Should().BeTrue();
     }
 
+    /// <summary>Valueプロパティは数式セルの保存済みの計算結果を返します。</summary>
     [Fact]
     public void Valueプロパティは数式セルの保存済みの計算結果を返します()
     {
@@ -493,6 +533,7 @@ public class Cellのテスト : IDisposable
         (book.Sheets["Sheet1"].Cells["A1"].Value as object).Should().Be(3d);
     }
 
+    /// <summary>Valueで参照元を変更しても別セルの数式と保存済みの計算結果を保持します。</summary>
     [Fact]
     public void Valueで参照元を変更しても別セルの数式と保存済みの計算結果を保持します()
     {
@@ -510,8 +551,9 @@ public class Cellのテスト : IDisposable
         document.WorkbookPart.Should().NotBeNull();
         var worksheet = document.WorkbookPart.WorksheetParts.Single().Worksheet;
         worksheet.Should().NotBeNull();
-        var tested = worksheet.Descendants<Spreadsheet.Cell>()
-            .Single(it => it.CellReference?.Value == "B1");
+        var tested =
+            worksheet.Descendants<Spreadsheet.Cell>()
+                .Single(it => it.CellReference?.Value == "B1");
 
         tested.CellFormula.Should().NotBeNull();
         tested.CellFormula.Text.Should().Be("A1*2");
@@ -519,6 +561,7 @@ public class Cellのテスト : IDisposable
         tested.CellValue.Text.Should().Be("20");
     }
 
+    /// <summary>Valueを読み取るだけではExcelでの再計算を要求しません。</summary>
     [Fact]
     public void Valueを読み取るだけではExcelでの再計算を要求しません()
     {
@@ -538,6 +581,7 @@ public class Cellのテスト : IDisposable
         tested.CalculationProperties?.FullCalculationOnLoad?.Value.Should().NotBe(true);
     }
 
+    /// <summary>Valueの変更は既存の計算設定を保持して再計算を要求します。</summary>
     [Fact]
     public void Valueの変更は既存の計算設定を保持して再計算を要求します()
     {
@@ -560,6 +604,8 @@ public class Cellのテスト : IDisposable
         tested.FullCalculationOnLoad?.Value.Should().BeTrue();
     }
 
+    /// <summary>Valueプロパティは未格納のセルへの書き込みも保存します。</summary>
+    /// <param name="cellReference">テストで読み書きするセルのA1参照。</param>
     [Theory]
     [InlineData("B1")]
     [InlineData("B2")]
@@ -579,6 +625,7 @@ public class Cellのテスト : IDisposable
         (tested.Sheets["Sheet1"].Cells[cellReference].Value as object).Should().Be(42d);
     }
 
+    /// <summary>ToStringはA1形式のセル参照を返します。</summary>
     [Fact]
     public void ToStringはA1形式のセル参照を返します()
     {
@@ -586,6 +633,7 @@ public class Cellのテスト : IDisposable
         b1.ToString().Should().Be("B1");
     }
 
+    /// <summary>RowIndexプロパティが行番号を取得できます。</summary>
     [Fact]
     public void RowIndexプロパティが行番号を取得できます()
     {
@@ -593,6 +641,7 @@ public class Cellのテスト : IDisposable
         a2.RowIndex.Should().Be(2U);
     }
 
+    /// <summary>RowIndexは行番号属性がなくてもセル参照から行番号を取得します。</summary>
     [Fact]
     public void RowIndexは行番号属性がなくてもセル参照から行番号を取得します()
     {
@@ -601,6 +650,7 @@ public class Cellのテスト : IDisposable
         book.Sheets["Sheet1"].Cells["A1"].RowIndex.Should().Be(1U);
     }
 
+    /// <summary>Valueは行番号属性のない行に新しいセルを追加します。</summary>
     [Fact]
     public void Valueは行番号属性のない行に新しいセルを追加します()
     {
@@ -613,9 +663,10 @@ public class Cellのテスト : IDisposable
 
         using var document = Packaging.SpreadsheetDocument.Open(filePath, false);
         document.WorkbookPart.Should().NotBeNull();
-        var worksheet = document.WorkbookPart.WorksheetParts
-            .Single(it => it.Uri.ToString().EndsWith("/sheet1.xml"))
-            .Worksheet;
+        var worksheet =
+            document.WorkbookPart.WorksheetParts
+                .Single(it => it.Uri.ToString().EndsWith("/sheet1.xml"))
+                .Worksheet;
         worksheet.Should().NotBeNull();
         var row = worksheet.Descendants<Spreadsheet.Row>().First();
 
@@ -623,6 +674,7 @@ public class Cellのテスト : IDisposable
             .Should().Equal("A1", "B1", "C1");
     }
 
+    /// <summary>ColumnIndexプロパティが列番号を取得できます。</summary>
     [Fact]
     public void ColumnIndexプロパティが列番号を取得できます()
     {

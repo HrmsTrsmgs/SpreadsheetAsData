@@ -1,11 +1,13 @@
-﻿using FluentAssertions;
+﻿using AwesomeAssertions;
 using Marimo.SpreadsheetAsData.CodeGeneration.Test.テスト補助;
 using Xunit;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
 
+/// <summary>生成ソース・コンパイルした型・子プロセスの出力を、テストの期待値と比較するための補助機能を検証します。</summary>
 public sealed class テスト補助のテスト
 {
+    /// <summary>PowerShell実行結果は大量の標準出力と標準エラーを回収して終了します。</summary>
     [Fact]
     public async Task PowerShell実行結果は大量の標準出力と標準エラーを回収して終了します()
     {
@@ -36,8 +38,9 @@ public sealed class テスト補助のテスト
             {
                 try
                 {
-                    using var process = System.Diagnostics.Process.GetProcessById(
-                        int.Parse(File.ReadAllText(processIdPath)));
+                    using var process =
+                        System.Diagnostics.Process.GetProcessById(
+                            int.Parse(File.ReadAllText(processIdPath)));
                     if (!process.HasExited)
                     {
                         process.Kill(entireProcessTree: true);
@@ -55,6 +58,7 @@ public sealed class テスト補助のテスト
         }
     }
 
+    /// <summary>TypeNamesは生成ソースに含まれる型名を返します。</summary>
     [Fact]
     public void TypeNamesは生成ソースに含まれる型名を返します()
     {
@@ -75,6 +79,7 @@ public sealed class テスト補助のテスト
             .Should().BeEquivalentTo("BasicStructureBook", "SalesDataSheet");
     }
 
+    /// <summary>GeneratedTypeは指定した名前の生成型を返します。</summary>
     [Fact]
     public void GeneratedTypeは指定した名前の生成型を返します()
     {
@@ -96,6 +101,7 @@ public sealed class テスト補助のテスト
             .Should().Be("SalesDetailTable");
     }
 
+    /// <summary>Nameは生成型の名前を返します。</summary>
     [Fact]
     public void Nameは生成型の名前を返します()
     {
@@ -113,6 +119,7 @@ public sealed class テスト補助のテスト
             .Should().Be("SalesDetailTable");
     }
 
+    /// <summary>NamespaceNameは指定した生成型の名前空間を返します。</summary>
     [Fact]
     public void NamespaceNameは指定した生成型の名前空間を返します()
     {
@@ -130,6 +137,7 @@ public sealed class テスト補助のテスト
             .Should().Be("Generated.Custom");
     }
 
+    /// <summary>ToStringは生成型の名前空間付き表示名を返します。</summary>
     [Fact]
     public void ToStringは生成型の名前空間付き表示名を返します()
     {
@@ -146,6 +154,7 @@ public sealed class テスト補助のテスト
             .ToString().Should().Be("SalesDataSheet: Generated");
     }
 
+    /// <summary>PropertyNamesは指定した型に含まれるプロパティ名を返します。</summary>
     [Fact]
     public void PropertyNamesは指定した型に含まれるプロパティ名を返します()
     {

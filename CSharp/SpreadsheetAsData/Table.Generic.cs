@@ -8,8 +8,10 @@ namespace Marimo.SpreadsheetAsData;
 /// <typeparam name="T">各データ行を対応付ける型。</typeparam>
 public class Table<T> : Table, IEnumerable<T>
 {
+    /// <summary>行型のプロパティと、属性で明示された場合のExcel列名を組にして保持します。</summary>
     readonly record struct ColumnMapping(PropertyInfo Property, string? ExplicitName)
     {
+        /// <summary>明示されたExcel列名を優先し、未指定ならプロパティ名を返します。</summary>
         internal string ColumnName => ExplicitName ?? Property.Name;
     }
 
@@ -22,17 +24,28 @@ public class Table<T> : Table, IEnumerable<T>
     /// 指定した非型付き Excel テーブルから型付きテーブルを作成します。
     /// </summary>
     /// <param name="source">型付き列挙の元になる Excel テーブル。</param>
-    protected internal Table(Table source)
+    protected internal Table(Table source) : this(source, allowMissingColumns: false)
+    {
+    }
+
+    /// <summary>元テーブルのシートと定義を共有し、行型のプロパティとの列対応を組み立てます。</summary>
+    internal Table(Table source, bool allowMissingColumns)
         : base(source.TableDefinitionPart, source.Worksheet)
     {
         ValidateMappingTypeCanBeCreated();
-        mappings = [
-            .. from property in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
-               let name = property.GetCustomAttribute<SpreadsheetNameAttribute>()?.Name
-               where name is not null || HasPublicGetter(property) && HasPublicSetter(property)
-               select new ColumnMapping(property, name)
-        ];
-        ValidateColumns();
+        mappings =
+            [
+                .. from property in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                   let name = property.GetCustomAttribute<SpreadsheetNameAttribute>()?.Name
+                   where name is not null || HasPublicGetter(property) && HasPublicSetter(property)
+                   select new ColumnMapping(property, name)
+            ];
+        ValidateColumns(allowMissingColumns);
+
+        if (allowMissingColumns)
+        {
+            mappings = [.. mappings.Where(mapping => Columns.Contains(mapping.ColumnName))];
+        }
     }
 
     /// <summary>
@@ -53,9 +66,9 @@ public class Table<T> : Table, IEnumerable<T>
         GetEnumerator();
 
     /// <summary>
-    /// Excel テーブルの内容を、指定した型付き行の内容で置き換えます。
+    /// 既存のデータ行と入力の行を先頭から一対一に対応付けて値を更新します。行の追加・削除は行いません。
     /// </summary>
-    /// <param name="items">置き換え後の型付き行。</param>
+    /// <param name="items">書き込む行の列挙。入力が少ない場合は残りの既存行を変更せず、余った入力行は書き込みません。</param>
     public void Replace(IEnumerable<T> items)
     {
         ValidateAttributedProperties(HasPublicGetter);
@@ -117,12 +130,13 @@ public class Table<T> : Table, IEnumerable<T>
     /// <summary>
     /// マッピング定義が、この Excel テーブルの列構成に対応できることを検証します。
     /// </summary>
-    void ValidateColumns()
+    void ValidateColumns(bool allowMissingColumns)
     {
         ValidateDuplicateColumns();
         ValidateAttributedProperties(HasPublicSetter);
 
-        if (mappings.Where(it => !Columns.Contains(it.ColumnName)).TryGetFirst(out var missingColumn))
+        if (!allowMissingColumns
+            && mappings.Where(it => !Columns.Contains(it.ColumnName)).TryGetFirst(out var missingColumn))
         {
             throw new TableMappingException(
                 this,

@@ -18,13 +18,14 @@ public class TableColumnCollection : IReadOnlyList<TableColumn>
     /// <param name="table">列定義を取得する Excel テーブル。</param>
     internal TableColumnCollection(Table table)
     {
-        items = [
-            .. from column in
-                (table.TableXml.TableColumns ?? throw new InvalidDataException())
-                    .Elements<Spreadsheet.TableColumn>()
-                    .WithIndex()
-               select new TableColumn(table, column.Value, column.Index)
-        ];
+        items =
+            [
+                .. from column in
+                    (table.TableXml.TableColumns ?? throw new InvalidDataException())
+                        .Elements<Spreadsheet.TableColumn>()
+                        .WithIndex()
+                   select new TableColumn(table, column.Value, column.Index)
+            ];
     }
 
     /// <summary>
@@ -32,6 +33,7 @@ public class TableColumnCollection : IReadOnlyList<TableColumn>
     /// </summary>
     /// <param name="index">取得する列の 0 始まりの位置。</param>
     /// <returns>指定した位置の列定義。</returns>
+    /// <exception cref="ArgumentOutOfRangeException">位置が負、または列数以上の場合。</exception>
     public TableColumn this[int index] =>
         (0..items.Length).Contains(index)
             ? items[index]
