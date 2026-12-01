@@ -183,7 +183,7 @@ public class DefinedNameのテスト
         book.DefinedNames.Single(it => it.Name == "RemoteAmount").Value.Should().Be(56d);
     }
 
-    [Fact(Skip = "定義名の外部キャッシュ 9 ブック内の外部参照順とリレーション順が異なる場合の確認を保留。外部リンク番号の解決順を扱うときに解除します。")]
+    [Fact]
     public void Valueはブックの外部参照順で選んだリンクの保存値を返します()
     {
         using var book = Workbook.Open(@"TestData\定義名の外部キャッシュ\外部リンクの順序が異なる.xlsx");

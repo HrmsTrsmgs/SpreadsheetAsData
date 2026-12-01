@@ -192,9 +192,13 @@ public partial class Workbook : IDisposable
             CultureInfo.InvariantCulture) - 1;
         var externalSheetName = sheetName[(closingBracket + 1)..];
         var cellReference = reference[(reference.IndexOf('!') + 1)..].Replace("$", "");
-        // ExternalWorkbookPartはExternalLinkをルートとして保持します。
-        var externalBook = WorkbookPart.ExternalWorkbookParts
+        // 外部参照の番号はブック内の列挙順で、パーツの列挙順とは限りません。
+        // ExternalReferenceのId属性は必須です。
+        var externalReferenceId = WorkbookXml.ExternalReferences!
+            .Elements<Spreadsheet.ExternalReference>()
             .ElementAt(externalWorkbookIndex)
+            .Id!.Value!;
+        var externalBook = ((Packaging.ExternalWorkbookPart)WorkbookPart.GetPartById(externalReferenceId))
             .ExternalLink!
             .GetFirstChild<Spreadsheet.ExternalBook>();
         var sheetId = externalBook!.SheetNames!
