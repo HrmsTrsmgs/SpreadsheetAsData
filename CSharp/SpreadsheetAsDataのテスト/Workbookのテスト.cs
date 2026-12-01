@@ -1310,13 +1310,13 @@ public class Workbookのテスト : IDisposable
             .Should().Be("さしすせそ");
     }
 
-    [Fact(Skip = "Replace欠落許容 06: 書き込み先の欠落を許す指定が未実装。データに対応しないテーブルを保持できるようになったら解除。")]
-    public void Replaceは欠落を許してもデータにない既存テーブルを保持します()
+    [Fact]
+    public void Replaceは入力データに対応しない既存テーブルを保持します()
     {
         using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
         IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
 
-        ReplaceAllowingMissingTargets(tested, new { 型付き行マッピング = rows, 存在しないテーブル = rows });
+        tested.Replace(new { 型付き行マッピング = rows, 存在しないテーブル = rows });
 
         tested.Tables["別テーブル列検証"].Rows.Select(it => it["数値2"].Value)
             .Should().Equal(1d, 2d, 3d);
