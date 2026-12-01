@@ -67,7 +67,7 @@ sealed class WorkbookDataMapper(Workbook book)
         }
 
         var attribute = property.GetCustomAttribute<SpreadsheetNameAttribute>();
-        return FindTable(property, attribute?.Name) is null && !HasRangeTarget(property, attribute);
+        return !FindTables(property, attribute?.Name).Any() && !HasRangeTarget(property, attribute);
     }
 
     bool HasRangeTarget(PropertyInfo property, SpreadsheetNameAttribute? attribute) =>
@@ -83,7 +83,7 @@ sealed class WorkbookDataMapper(Workbook book)
     /// </summary>
     PropertyTarget ResolveReplacementTarget(PropertyInfo property, bool allowMissingTargets)
     {
-        var target = ResolveTarget(property);
+        var target = ResolveTarget(property, requireUniqueTable: true);
         // Enumerate<T>は型付きテーブルのインスタンスを返します。
         return target is Table table
             ? (Table)CreateTypedTable(table, TableRowType(property), allowMissingTargets)!
@@ -110,10 +110,12 @@ sealed class WorkbookDataMapper(Workbook book)
     /// <summary>
     /// テーブルを定義名より優先します。二次元の値を受け取る場合は一セルでも範囲として扱います。
     /// </summary>
-    PropertyTarget ResolveTarget(PropertyInfo property)
+    PropertyTarget ResolveTarget(PropertyInfo property, bool requireUniqueTable = false)
     {
         var attribute = property.GetCustomAttribute<SpreadsheetNameAttribute>();
-        if (FindTable(property, attribute?.Name) is { } table)
+        var tables = FindTables(property, attribute?.Name);
+        var table = requireUniqueTable ? tables.SingleOrDefault() : tables.FirstOrDefault();
+        if (table is not null)
         {
             return table;
         }
@@ -129,14 +131,12 @@ sealed class WorkbookDataMapper(Workbook book)
     /// <summary>
     /// 属性で指定した名前を優先し、対応するExcelテーブルを検索します。
     /// </summary>
-    Table? FindTable(PropertyInfo property, string? tableName) =>
-        (
-            from candidate in book.Tables
-            where tableName is not null
-                ? candidate.Name == tableName
-                : candidate.Name.ToCSharpIdentifier() == property.Name
-            select candidate
-        ).FirstOrDefault();
+    IEnumerable<Table> FindTables(PropertyInfo property, string? tableName) =>
+        from candidate in book.Tables
+        where tableName is not null
+            ? candidate.Name == tableName
+            : candidate.Name.ToCSharpIdentifier() == property.Name
+        select candidate;
 
     /// <summary>
     /// Excelテーブルへ対応付けるプロパティから行データ型を取得します。

@@ -1360,15 +1360,15 @@ public class Workbookのテスト : IDisposable
         (tested.Cell["CustomerName"].Value as object).Should().Be("佐藤花子");
     }
 
-    [Fact(Skip = "Replace欠落許容 12: 書き込み先の欠落を許す指定が未実装。複数のテーブルが同じプロパティに対応するときにエラーを返せるようになったら解除。")]
-    public void Replaceは欠落を許しても複数のテーブルが対応する場合は失敗します()
+    [Fact]
+    public void Replaceは同じプロパティに複数のテーブルが対応すると失敗します()
     {
         var filePath = temporaryFiles.Copy("テーブル.xlsx");
         RenameTables(filePath, ("型付き行マッピング", "replacement_rows"), ("別テーブル列検証", "ReplacementRows"));
         using var tested = Workbook.Open(filePath);
         IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
 
-        var replace = () => ReplaceAllowingMissingTargets(tested, new { ReplacementRows = rows });
+        var replace = () => tested.Replace(new { ReplacementRows = rows });
 
         replace.Should().Throw<Exception>().Which.Should().NotBeOfType<RuntimeBinderException>();
     }
@@ -1391,15 +1391,6 @@ public class Workbookのテスト : IDisposable
             table.Name = replacement;
             table.DisplayName = replacement;
         }
-    }
-
-    /// <summary>
-    /// 通常のWorkbookで欠落許容を指定する公開APIが決まるまで、Skipテストで仮の呼び出しを表します。
-    /// </summary>
-    static void ReplaceAllowingMissingTargets<T>(Workbook book, T data)
-    {
-        dynamic receiver = book;
-        receiver.Replace(data, allowMissingTargets: true);
     }
 
     [Fact]
