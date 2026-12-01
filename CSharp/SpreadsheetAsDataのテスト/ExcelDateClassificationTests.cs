@@ -205,7 +205,7 @@ public sealed class ExcelDateClassificationTests
     [InlineData("0")]
     [InlineData("1e-8")]
     [InlineData("59")]
-    [InlineData("60", Skip = "Excel日時セル判定 19: Excel上の1900年2月29日を判定するときに解除")]
+    [InlineData("60")]
     [InlineData("61", Skip = "Excel日時セル判定 20: シリアル値60の翌日を判定するときに解除")]
     [InlineData("2958465.99999999", Skip = "Excel日時セル判定 21: 1900日付システムの9999年12月31日の時刻を判定するときに解除")]
     public void IsDateSerialValueは1900日付システムで日付範囲内の数値ならtrueを返します(string serial)
