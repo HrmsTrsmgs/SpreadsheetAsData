@@ -194,13 +194,15 @@ public partial class Workbook : IDisposable
         var cellReference = reference[(reference.IndexOf('!') + 1)..].Replace("$", "");
         // 外部参照の番号はブック内の列挙順で、パーツの列挙順とは限りません。
         // ExternalReferenceのId属性は必須です。
-        var externalReferenceId = WorkbookXml.ExternalReferences!
-            .Elements<Spreadsheet.ExternalReference>()
-            .ElementAt(externalWorkbookIndex)
-            .Id!.Value!;
-        var externalBook = ((Packaging.ExternalWorkbookPart)WorkbookPart.GetPartById(externalReferenceId))
-            .ExternalLink!
-            .GetFirstChild<Spreadsheet.ExternalBook>();
+        var externalReferenceId =
+            WorkbookXml.ExternalReferences!
+                .Elements<Spreadsheet.ExternalReference>()
+                .ElementAt(externalWorkbookIndex)
+                .Id!.Value!;
+        var externalBook =
+            ((Packaging.ExternalWorkbookPart)WorkbookPart.GetPartById(externalReferenceId))
+                .ExternalLink!
+                .GetFirstChild<Spreadsheet.ExternalBook>();
         var sheetId = externalBook!.SheetNames!
             .Elements<Spreadsheet.SheetName>()
             .Select((it, index) => (Name: it.Val!.Value, Index: index))
