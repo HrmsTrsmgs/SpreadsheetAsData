@@ -8,7 +8,7 @@ public sealed class DefinedName
 {
     readonly CellRange? range;
     readonly Func<double>? externalValue;
-    readonly double? constantValue;
+    readonly object? constantValue;
 
     /// <summary>
     /// 定義名を作成します。
@@ -17,13 +17,13 @@ public sealed class DefinedName
     /// <param name="worksheet">定義名が属するワークシート。ブックスコープの場合は null。</param>
     /// <param name="range">定義名が表すセル範囲。外部ブック参照では null。</param>
     /// <param name="externalValue">外部ブック参照の場合に保存された値。</param>
-    /// <param name="constantValue">定義名が表す数値定数。</param>
+    /// <param name="constantValue">定義名が表す定数。</param>
     internal DefinedName(
         string name,
         Worksheet? worksheet,
         CellRange? range,
         Func<double>? externalValue = null,
-        double? constantValue = null)
+        object? constantValue = null)
     {
         Name = name;
         Worksheet = worksheet;
@@ -50,7 +50,7 @@ public sealed class DefinedName
     public CellRange Range => range ?? throw new NotSupportedException();
 
     /// <summary>
-    /// 定義名が表す単一セルの値、または数値定数を取得します。
+    /// 定義名が表す単一セルの値、数値定数、または値に二重引用符を含まない文字列定数を取得します。
     /// 外部ブックを参照する定義名では、ブックに保存された単一セルの数値キャッシュを返します。
     /// </summary>
     /// <exception cref="NotSupportedException">定義名が対応する値を持たない場合。</exception>

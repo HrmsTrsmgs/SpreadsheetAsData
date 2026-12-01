@@ -140,15 +140,22 @@ public class Workbook : IDisposable
         select new DefinedName(
             name,
             worksheet,
-            isExternalReference || constantValue.HasValue ? null : worksheet?.Range[name] ?? Range[name],
+            isExternalReference || constantValue is not null ? null : worksheet?.Range[name] ?? Range[name],
             isExternalReference ? () => ExternalValue(definedName.Text) : null,
             constantValue);
 
-    static double? DefinedNameConstant(string text) =>
-        double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
-            && double.IsFinite(value)
-                ? value
-                : null;
+    static object? DefinedNameConstant(string text)
+    {
+        if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
+            && double.IsFinite(value))
+        {
+            return value;
+        }
+
+        return text.StartsWith('"') && text.IndexOf('"', 1) == text.Length - 1
+            ? text[1..^1]
+            : null;
+    }
 
     Worksheet? DefinedNameWorksheet(uint? localSheetId) =>
         localSheetId.HasValue

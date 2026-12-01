@@ -28,6 +28,15 @@ public class DefinedNameのテスト
         tested.Value.Should().BeOfType<double>().Which.Should().Be(0.1);
     }
 
+    [Fact]
+    public void Valueは定義名の文字列定数を返します()
+    {
+        using var book = Workbook.Open(@"TestData\定義名の定数\文字列定数.xlsx");
+        var tested = book.DefinedNames.Single(it => it.Name == "Greeting");
+
+        tested.Value.Should().BeOfType<string>().Which.Should().Be("Hello");
+    }
+
     [Fact(Skip = "定義名の定数 1 引用符を含む文字列定数の対応前のため保留。文字列定数のエスケープを扱うときに解除します。")]
     public void Valueは定義名の文字列定数の引用符を復元します()
     {
