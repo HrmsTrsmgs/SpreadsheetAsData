@@ -80,7 +80,7 @@ public class DefinedNameのテスト
         action.Should().ThrowExactly<NotSupportedException>();
     }
 
-    [Fact(Skip = "定義名の数式 1 数式セルの保存済み計算結果を読む回帰確認を保留。定義名を経由して結果を直接確認するときに解除します。")]
+    [Fact]
     public void Valueは定義名が参照する数式セルの保存済み計算結果を返します()
     {
         using var book = Workbook.Open(@"TestData\定義名の数式\計算結果を保存した数式セル.xlsx");
