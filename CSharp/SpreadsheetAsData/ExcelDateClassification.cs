@@ -21,6 +21,12 @@ static partial class ExcelDateClassification
     const double DayAfterLastDateSerialValue1900 = 2958466d;
 
     /// <summary>
+    /// 1904日付システムで表せる最終日の翌日の開始を表すシリアル値です。
+    /// Excelは、この値の直前に表せる <see cref="double"/> も日付型に変換しません。
+    /// </summary>
+    const double DayAfterLastDateSerialValue1904 = 2957004d;
+
+    /// <summary>
     /// 解決済みの表示書式コードが、日付・時刻・経過時間を表すかを判定します。
     /// </summary>
     internal static bool IsDateOrTimeFormat(string? formatCode)
@@ -101,6 +107,6 @@ static partial class ExcelDateClassification
         && double.TryParse(valueString, CultureInfo.InvariantCulture, out var value)
         && double.IsFinite(value)
         && value >= MinimumDateSerialValue
-        && value < Math.BitDecrement(DayAfterLastDateSerialValue1900)
+        && value < Math.BitDecrement(date1904 ? DayAfterLastDateSerialValue1904 : DayAfterLastDateSerialValue1900)
         && IsDateOrTimeFormat(formatCode);
 }
