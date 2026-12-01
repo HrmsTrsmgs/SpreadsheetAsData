@@ -9,6 +9,9 @@ namespace Marimo.SpreadsheetAsData;
 /// </summary>
 public class Cell
 {
+    /// <summary>Excel 1904日付システムの起点をOADateの起点へ合わせる期間です。</summary>
+    static readonly TimeSpan Date1904EpochOffset = new DateTime(1904, 1, 1) - DateTime.FromOADate(0);
+
     /// <summary>
     /// Open XML から見つけた既存セルをラップします。
     /// </summary>
@@ -162,12 +165,13 @@ public class Cell
             _ => null
         };
 
+        var date1904 = Book.WorkbookXml.WorkbookProperties?.Date1904?.Value ?? false;
         return ExcelDateClassification.IsDateSerialValue(
             text,
             Xml.DataType?.Value,
             formatCode,
-            date1904: false)
-            ? DateTime.FromOADate(number)
+            date1904: date1904)
+            ? DateTime.FromOADate(number).Add(date1904 ? Date1904EpochOffset : TimeSpan.Zero)
             : number;
     }
 

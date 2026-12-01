@@ -110,7 +110,7 @@ public class Cellのテスト : IDisposable
     }
 
     /// <summary>シリアル値46356.4375を、ブックの1904日付システムで暦日時に変換する。</summary>
-    [Fact(Skip = "Excel日時セル読取 02: ブックの1904設定を日時変換に使うときに解除")]
+    [Fact]
     public void Valueプロパティは1904日付システムの起点で日時を読み込みます()
     {
         using var book = Workbook.Open(@"TestData\CellDates1904.xlsx");
