@@ -6,18 +6,23 @@ using Xunit;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
 
+/// <summary>生成したテーブル型を実際に開き、明細の列挙・置換と元テーブルの構造へのアクセスを検証します。</summary>
 public sealed class コード生成型付きTableのテスト : IDisposable
 {
+    /// <summary>「BasicStructure」ブックを生成器の入力として使うためのパスです。</summary>
     const string BasicStructureExcelFilePath = @"TestData\コード生成\BasicStructure.xlsx";
 
+    /// <summary>元のテストデータを変更せず、書き込みや保存を確認するための作業ファイルを管理します。</summary>
     readonly TemporaryExcelFiles temporaryFiles = new();
 
+    /// <summary>このテストで確保した一時ファイルを片付けます。</summary>
     public void Dispose()
     {
         temporaryFiles.Dispose();
         GC.SuppressFinalize(this);
     }
 
+    /// <summary>生成されたTableはPOCOをExcel上の順序で列挙します。</summary>
     [Fact]
     public void 生成されたTableはPOCOをExcel上の順序で列挙します()
     {
@@ -40,6 +45,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
             .Should().Equal("a", "b");
     }
 
+    /// <summary>生成されたTableをTableとして扱うと非型付き行を利用できます。</summary>
     [Fact]
     public void 生成されたTableをTableとして扱うと非型付き行を利用できます()
     {
@@ -56,6 +62,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         tested.Rows.Should().NotBeEmpty();
     }
 
+    /// <summary>生成されたTableは混在列の値を元の型のまま読み込みます。</summary>
     [Fact]
     public void 生成されたTableは混在列の値を元の型のまま読み込みます()
     {
@@ -75,6 +82,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         tested.Select(it => PropertyValue(it, "Description")).Should().Equal(1d, "b");
     }
 
+    /// <summary>生成されたTableは改行を含む列名からも値を読み込みます。</summary>
     [Fact]
     public void 生成されたTableは改行を含む列名からも値を読み込みます()
     {
@@ -88,6 +96,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         tested.Select(it => PropertyValue(it, "Customer_id")).Should().Equal(1, 2);
     }
 
+    /// <summary>生成されたTable型からTableの構造情報を使用できます。</summary>
     [Fact]
     public void 生成されたTable型からTableの構造情報を使用できます()
     {
@@ -107,6 +116,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         tested.Columns.Should().NotBeEmpty();
     }
 
+    /// <summary>生成されたTableはReadTableで取得した型付きTableと同じ行データを返します。</summary>
     [Fact]
     public void 生成されたTableはReadTableで取得した型付きTableと同じ行データを返します()
     {
@@ -131,6 +141,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
                     .Select(ReadHandWrittenRow));
     }
 
+    /// <summary>生成されたBookのReadは生成されたTableと同じ行データを返します。</summary>
     [Fact]
     public void 生成されたBookのReadは生成されたTableと同じ行データを返します()
     {
@@ -149,6 +160,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
             .Should().Equal(tableRows.Select(ReadGeneratedRow));
     }
 
+    /// <summary>生成されたBookのReplaceは生成されたTableのReplaceと同じセル値を書き込みます。</summary>
     [Fact]
     public void 生成されたBookのReplaceは生成されたTableのReplaceと同じセル値を書き込みます()
     {
@@ -182,6 +194,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
             options => options.WithStrictOrdering());
     }
 
+    /// <summary>生成されたBook型のReplaceは既定でテーブル欠落時にどの書き込み先も変更しません。</summary>
     [Fact]
     public void 生成されたBook型のReplaceは既定でテーブル欠落時にどの書き込み先も変更しません()
     {
@@ -198,6 +211,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         tested.Tables["sales_detail"].Rows.Select(it => it["Amount"].Value).Should().Equal(10.5d, 20.5d);
     }
 
+    /// <summary>生成されたBook型のReplaceは既定で列欠落時にどの書き込み先も変更しません。</summary>
     [Fact]
     public void 生成されたBook型のReplaceは既定で列欠落時にどの書き込み先も変更しません()
     {
@@ -218,6 +232,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         tested.Tables["sales_detail"].Rows.Select(it => it["Amount"].Value).Should().Equal(10.5d, 20.5d);
     }
 
+    /// <summary>生成されたBook型のReplaceは既定で定義名欠落時にどの書き込み先も変更しません。</summary>
     [Fact]
     public void 生成されたBook型のReplaceは既定で定義名欠落時にどの書き込み先も変更しません()
     {
@@ -234,6 +249,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         tested.Tables["sales_detail"].Rows.Select(it => it["Amount"].Value).Should().Equal(10.5d, 20.5d);
     }
 
+    /// <summary>生成されたBook型のReplaceはOpenで欠落を許すと存在しないテーブルを飛ばします。</summary>
     [Fact]
     public void 生成されたBook型のReplaceはOpenで欠落を許すと存在しないテーブルを飛ばします()
     {
@@ -254,6 +270,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         tested.Tables["sales_detail"].Rows.Select(it => it["Amount"].Value).Should().Equal(99.5d, 20.5d);
     }
 
+    /// <summary>生成されたBook型のReplaceはOpenで欠落を許すと存在する列に書き込みます。</summary>
     [Fact]
     public void 生成されたBook型のReplaceはOpenで欠落を許すと存在する列に書き込みます()
     {
@@ -271,6 +288,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         tested.Tables["sales_detail"].Rows.Select(it => it["Amount"].Value).Should().Equal(99.5d, 20.5d);
     }
 
+    /// <summary>生成されたTableのReplaceは手書きPOCOのReplaceと同じセル値を保存します。</summary>
     [Fact]
     public void 生成されたTableのReplaceは手書きPOCOのReplaceと同じセル値を保存します()
     {
@@ -319,6 +337,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
             options => options.WithStrictOrdering());
     }
 
+    /// <summary>生成された行から顧客ID、金額、説明を取り出し、手書きの行型と比較できる形にします。</summary>
     static (object? CustomerId, object? Amount, object? Description) ReadGeneratedRow(object row) =>
         (
             PropertyValue(row, "CustomerId"),
@@ -326,11 +345,13 @@ public sealed class コード生成型付きTableのテスト : IDisposable
             PropertyValue(row, "Description")
         );
 
+    /// <summary>実行時に生成された型のプロパティ値を名前で取り出します。</summary>
     static object? PropertyValue(object source, string propertyName) =>
         source.GetType()
             .GetProperty(propertyName)
             ?.GetValue(source);
 
+    /// <summary>手書きの行型から、生成行と同じ並びで比較する値を取り出します。</summary>
     static (object? CustomerId, object? Amount, object? Description) ReadHandWrittenRow(ReadTableComparison row) =>
         (
             row.CustomerId,
@@ -338,6 +359,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
             row.Description
         );
 
+    /// <summary>指定した明細を持つ生成Data型を用意します。</summary>
     static object CreateBookDataWithSalesDetail(
         Assembly generatedAssembly,
         (int CustomerId, double Amount, string Description) salesDetail)
@@ -347,6 +369,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         return data;
     }
 
+    /// <summary>指定した商品を、生成された商品行型の配列にします。</summary>
     static Array CreateProductRows(Type rowType, (int Id, string Name) product)
     {
         dynamic row = Activator.CreateInstance(rowType) ?? throw new InvalidOperationException(rowType.Name);
@@ -357,6 +380,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         return rows;
     }
 
+    /// <summary>ブックのテーブル名を変更し、生成時と実行時で名前が異なる状態を用意します。</summary>
     static void RenameProductListTable(string filePath, string name)
     {
         using var document = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(filePath, true);
@@ -371,6 +395,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         table.DisplayName = name;
     }
 
+    /// <summary>明細を入力順に生成行型の配列へ変換します。</summary>
     static Array CreateRows(
         Type rowType,
         params (int CustomerId, double Amount, string Description)[] sourceRows)
@@ -385,6 +410,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         return rows;
     }
 
+    /// <summary>顧客ID、金額、説明を設定した生成行を作ります。</summary>
     static object CreateRow(
         Type rowType,
         (int CustomerId, double Amount, string Description) source)
@@ -400,18 +426,24 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         return row;
     }
 
+    /// <summary>Excelに存在しない列を指定する行型です。</summary>
     sealed class MissingColumnRow
     {
+        /// <summary>列が見つからないときの振る舞いを検証するための項目です。</summary>
         public int 存在しない列 { get; set; }
     }
 
+    /// <summary>生成された行と同じ明細を手書きの型で読み、結果を比較するための行型です。</summary>
     sealed class ReadTableComparison
     {
+        /// <summary>Excel上の「customer_id」に対応付けるプロパティです。</summary>
         [SpreadsheetName("customer_id")]
         public int CustomerId { get; set; }
 
+        /// <summary>読み取り結果を比較する明細の金額です。</summary>
         public double Amount { get; set; }
 
+        /// <summary>明細の説明文です。</summary>
         public string Description { get; set; } = "";
     }
 }

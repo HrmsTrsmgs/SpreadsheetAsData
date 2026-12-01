@@ -7,6 +7,7 @@ namespace Marimo.SpreadsheetAsData;
 /// </summary>
 static class EnumerableExtensions
 {
+    /// <summary>列挙の順序を保って位置を取得したり、先頭要素の有無を確認したりします。</summary>
     extension<T>(IEnumerable<T> self)
     {
         /// <summary>

@@ -8,8 +8,10 @@ namespace Marimo.SpreadsheetAsData;
 /// <typeparam name="T">各データ行を対応付ける型。</typeparam>
 public class Table<T> : Table, IEnumerable<T>
 {
+    /// <summary>行型のプロパティと、属性で明示された場合のExcel列名を組にして保持します。</summary>
     readonly record struct ColumnMapping(PropertyInfo Property, string? ExplicitName)
     {
+        /// <summary>明示されたExcel列名を優先し、未指定ならプロパティ名を返します。</summary>
         internal string ColumnName => ExplicitName ?? Property.Name;
     }
 
@@ -26,6 +28,7 @@ public class Table<T> : Table, IEnumerable<T>
     {
     }
 
+    /// <summary>元テーブルのシートと定義を共有し、行型のプロパティとの列対応を組み立てます。</summary>
     internal Table(Table source, bool allowMissingColumns)
         : base(source.TableDefinitionPart, source.Worksheet)
     {
@@ -63,9 +66,9 @@ public class Table<T> : Table, IEnumerable<T>
         GetEnumerator();
 
     /// <summary>
-    /// Excel テーブルの内容を、指定した型付き行の内容で置き換えます。
+    /// 既存のデータ行と入力の行を先頭から一対一に対応付けて値を更新します。行の追加・削除は行いません。
     /// </summary>
-    /// <param name="items">置き換え後の型付き行。</param>
+    /// <param name="items">書き込む行の列挙。入力が少ない場合は残りの既存行を変更せず、余った入力行は書き込みません。</param>
     public void Replace(IEnumerable<T> items)
     {
         ValidateAttributedProperties(HasPublicGetter);

@@ -7,6 +7,7 @@ namespace Marimo.SpreadsheetAsData.CodeGeneration;
 /// </summary>
 static class CSharpIdentifierNames
 {
+    /// <summary>生成名がC#の識別子として有効かを検証し、衝突判定に使う名前を取得します。</summary>
     extension(string self)
     {
         /// <summary>
@@ -50,6 +51,7 @@ static class CSharpIdentifierNames
             _ => false
         };
 
+    /// <summary>識別子として使う際にエスケープを要するC#の予約語かどうかを判定します。</summary>
     static bool IsCSharpKeyword(string name) =>
         name is "abstract" or "as" or "base" or "bool" or "break" or "byte"
             or "case" or "catch" or "char" or "checked" or "class" or "const" or "continue"

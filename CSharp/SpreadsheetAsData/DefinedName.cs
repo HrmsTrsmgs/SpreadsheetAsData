@@ -2,12 +2,15 @@
 
 /// <summary>
 /// Excelブックに定義された名前を表します。
-/// 名前付きセルや名前付き範囲を対象とし、Excelテーブル名は含みません。
+/// セルや範囲の参照のほか、定数や外部参照を含みます。Excelテーブル名とは別に扱います。
 /// </summary>
 public sealed class DefinedName
 {
+    /// <summary>ブック内のセルまたは範囲を参照する定義名の解決先です。</summary>
     readonly CellRange? range;
+    /// <summary>外部ブックを参照する定義名の値を、要求された時点で解決する処理です。</summary>
     readonly Func<object>? externalValue;
+    /// <summary>セルを参照しない定義名が直接保持する定数です。</summary>
     readonly object? constantValue;
 
     /// <summary>
@@ -16,7 +19,7 @@ public sealed class DefinedName
     /// <param name="name">Excel上の定義名。</param>
     /// <param name="worksheet">定義名が属するワークシート。ブックスコープの場合は null。</param>
     /// <param name="range">定義名が表すセル範囲。外部ブック参照では null。</param>
-    /// <param name="externalValue">外部ブック参照の場合に保存された値。</param>
+    /// <param name="externalValue">外部参照の保存済みキャッシュ値を取得する処理。</param>
     /// <param name="constantValue">定義名が表す定数。</param>
     internal DefinedName(
         string name,
@@ -53,7 +56,7 @@ public sealed class DefinedName
     /// 定義名が表す単一セルの値、数値・文字列・真偽値の定数を取得します。
     /// 外部ブックを参照する定義名では、ブックに保存された単一セルの数値、文字列または真偽値のキャッシュを返します。
     /// </summary>
-    /// <exception cref="InvalidOperationException">定義名または参照先セルに保存済み計算結果がない場合、または外部ブックを参照する定義名に対応する値のキャッシュがない場合。</exception>
+    /// <exception cref="InvalidOperationException">参照先が複数セルの場合、対応する定数や計算結果がない場合、または外部参照のキャッシュから値を取得できない場合。</exception>
     public object Value
     {
         get

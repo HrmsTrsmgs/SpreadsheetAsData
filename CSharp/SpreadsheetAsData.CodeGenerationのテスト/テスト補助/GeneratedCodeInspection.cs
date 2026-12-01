@@ -60,6 +60,7 @@ static class GeneratedCodeInspection
     internal static Assembly AssemblyFrom(IEnumerable<string> sources) =>
         GeneratedSourceCompiler.Compile(sources);
 
+    /// <summary>生成アセンブリから既定の名前空間の型を探します。</summary>
     extension(Assembly self)
     {
         /// <summary>
@@ -95,6 +96,7 @@ static class GeneratedCodeInspection
                 : throw new InvalidOperationException(typeName);
     }
 
+    /// <summary>生成型の公開メソッドやプロパティを名前で指定して実行または検査します。</summary>
     extension(Type self)
     {
         /// <summary>
@@ -188,6 +190,7 @@ sealed class GeneratedType(TypeDeclarationSyntax declaration)
     internal PropertyDeclarationSyntax Property(string name) =>
         declaration.PropertyDeclaration(name);
 
+    /// <summary>検証に失敗したときに型名と名前空間を区別できる表記を返します。</summary>
     public override string ToString() =>
         $"{Name}: {NamespaceName ?? "(名前空間なし)"}";
 }

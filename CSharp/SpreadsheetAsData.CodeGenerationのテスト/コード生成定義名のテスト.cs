@@ -7,19 +7,25 @@ using Spreadsheet = DocumentFormat.OpenXml.Spreadsheet;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
 
+/// <summary>ブックとシートそれぞれの定義名が、生成型の値プロパティとブックデータにどう現れるかを検証します。</summary>
 public sealed class コード生成定義名のテスト : IDisposable
 {
+    /// <summary>生成メンバー名が衝突しない定義名のブックです。</summary>
     const string DefinedNamesExcelFilePath = @"TestData\コード生成\衝突なし\定義名.xlsx";
+    /// <summary>「定義名」ブックを生成器の入力として使うためのパスです。</summary>
     const string SameNameInDifferentScopesExcelFilePath = @"TestData\コード生成\定義名.xlsx";
 
+    /// <summary>元のテストデータを変更せず、書き込みや保存を確認するための作業ファイルを管理します。</summary>
     readonly TemporaryExcelFiles temporaryFiles = new();
 
+    /// <summary>このテストで確保した一時ファイルを片付けます。</summary>
     public void Dispose()
     {
         temporaryFiles.Dispose();
         GC.SuppressFinalize(this);
     }
 
+    /// <summary>Dataの定義名はブックスコープの後に全シートの単一セルと範囲の順で生成します。</summary>
     [Fact]
     public void Dataの定義名はブックスコープの後に全シートの単一セルと範囲の順で生成します()
     {
@@ -45,6 +51,7 @@ public sealed class コード生成定義名のテスト : IDisposable
                 "SalesDetail", "ProductList");
     }
 
+    /// <summary>ブックスコープの単一セル定義名をBookの値プロパティとして生成します。</summary>
     [Fact]
     public void ブックスコープの単一セル定義名をBookの値プロパティとして生成します()
     {
@@ -59,6 +66,7 @@ public sealed class コード生成定義名のテスト : IDisposable
         tested.PropertyType.Should().Be<object>();
     }
 
+    /// <summary>ブックスコープの複数セル定義名をBookの値プロパティとして生成します。</summary>
     [Fact]
     public void ブックスコープの複数セル定義名をBookの値プロパティとして生成します()
     {
@@ -73,6 +81,7 @@ public sealed class コード生成定義名のテスト : IDisposable
         tested.PropertyType.Should().Be<IEnumerable<IEnumerable<object?>>>();
     }
 
+    /// <summary>シートローカルの単一セル定義名をSheetの値プロパティとして生成します。</summary>
     [Fact]
     public void シートローカルの単一セル定義名をSheetの値プロパティとして生成します()
     {
@@ -87,6 +96,7 @@ public sealed class コード生成定義名のテスト : IDisposable
         tested.PropertyType.Should().Be<object>();
     }
 
+    /// <summary>シートローカルの複数セル定義名をSheetの値プロパティとして生成します。</summary>
     [Fact]
     public void シートローカルの複数セル定義名をSheetの値プロパティとして生成します()
     {
@@ -101,6 +111,7 @@ public sealed class コード生成定義名のテスト : IDisposable
         tested.PropertyType.Should().Be<IEnumerable<IEnumerable<object?>>>();
     }
 
+    /// <summary>ブックスコープとシートローカルで同じ定義名を区別して生成します。</summary>
     [Fact]
     public void ブックスコープとシートローカルで同じ定義名を区別して生成します()
     {
@@ -114,6 +125,7 @@ public sealed class コード生成定義名のテスト : IDisposable
             .PropertyDeclaration("Total").Should().NotBeNull();
     }
 
+    /// <summary>生成されたBook型の単一セル定義名プロパティへ値を直接書き込めます。</summary>
     [Fact]
     public void 生成されたBook型の単一セル定義名プロパティへ値を直接書き込めます()
     {
@@ -140,6 +152,7 @@ public sealed class コード生成定義名のテスト : IDisposable
             .Should().Be("generated");
     }
 
+    /// <summary>生成されたBook型の単一セル定義名プロパティから値を直接読み取れます。</summary>
     [Fact]
     public void 生成されたBook型の単一セル定義名プロパティから値を直接読み取れます()
     {
@@ -158,6 +171,7 @@ public sealed class コード生成定義名のテスト : IDisposable
         tested.Should().Be("main");
     }
 
+    /// <summary>生成されたBook型の複数セル定義名プロパティから値を直接読み取れます。</summary>
     [Fact]
     public void 生成されたBook型の複数セル定義名プロパティから値を直接読み取れます()
     {
@@ -182,6 +196,7 @@ public sealed class コード生成定義名のテスト : IDisposable
         rows[1].Should().Equal(100d, 200d);
     }
 
+    /// <summary>生成されたBook型の複数セル定義名プロパティへ値を直接書き込めます。</summary>
     [Fact]
     public void 生成されたBook型の複数セル定義名プロパティへ値を直接書き込めます()
     {
@@ -217,6 +232,7 @@ public sealed class コード生成定義名のテスト : IDisposable
         rows[1].Should().Equal(300d, 400d);
     }
 
+    /// <summary>生成されたSheet型の単一セル定義名プロパティへ値を直接書き込めます。</summary>
     [Fact]
     public void 生成されたSheet型の単一セル定義名プロパティへ値を直接書き込めます()
     {
@@ -243,6 +259,7 @@ public sealed class コード生成定義名のテスト : IDisposable
             .Should().Be("generated");
     }
 
+    /// <summary>生成されたSheet型の単一セル定義名プロパティから値を直接読み取れます。</summary>
     [Fact]
     public void 生成されたSheet型の単一セル定義名プロパティから値を直接読み取れます()
     {
@@ -261,6 +278,7 @@ public sealed class コード生成定義名のテスト : IDisposable
         tested.Should().Be(1d);
     }
 
+    /// <summary>生成されたSheet型の複数セル定義名プロパティから値を直接読み取れます。</summary>
     [Fact]
     public void 生成されたSheet型の複数セル定義名プロパティから値を直接読み取れます()
     {
@@ -285,6 +303,7 @@ public sealed class コード生成定義名のテスト : IDisposable
         rows[1].Should().Equal(2d, 20.5d);
     }
 
+    /// <summary>生成されたSheet型の複数セル定義名プロパティへ値を直接書き込めます。</summary>
     [Fact]
     public void 生成されたSheet型の複数セル定義名プロパティへ値を直接書き込めます()
     {

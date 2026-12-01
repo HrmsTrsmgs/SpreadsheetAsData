@@ -7,6 +7,7 @@ namespace Marimo.SpreadsheetAsData.Test.テスト補助;
 /// </summary>
 sealed class TemporaryExcelFiles : IDisposable
 {
+    /// <summary>テストで使用する一時Excelファイルのパスを管理します。</summary>
     readonly TemporaryExcelFilePaths filePaths = new("SpreadsheetAsData.Tests");
 
     /// <summary>
@@ -37,5 +38,6 @@ sealed class TemporaryExcelFiles : IDisposable
     /// <returns>まだ存在しない一時Excelファイルパス。</returns>
     internal string NewFilePath() => filePaths.Reserve();
 
+    /// <summary>このテストで確保した一時ファイルを片付けます。</summary>
     public void Dispose() => filePaths.Dispose();
 }

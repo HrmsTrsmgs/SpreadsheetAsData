@@ -5,6 +5,7 @@
 /// </summary>
 static class DictionaryExtensions
 {
+    /// <summary>解決済みの値を辞書から取り出し、未登録のキーに対してだけ値を生成します。</summary>
     extension<TKey, TValue>(IDictionary<TKey, TValue> self)
         where TKey : notnull
     {

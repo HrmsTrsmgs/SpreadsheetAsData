@@ -4,8 +4,10 @@ using Xunit;
 
 namespace Marimo.SpreadsheetAsData.Test;
 
+/// <summary>A1形式のセル参照と1始まりの座標の相互変換、Excelの範囲制限、座標の等価性を検証します。</summary>
 public class CellNameのテスト
 {
+    /// <summary>TryParseはA1形式のセル参照を解析します。</summary>
     [Fact]
     public void TryParseはA1形式のセル参照を解析します()
     {
@@ -14,36 +16,42 @@ public class CellNameのテスト
         tested.Should().Be(new CellName(3, 3));
     }
 
+    /// <summary>TryParseはA1形式でない文字列の場合にfalseを返します。</summary>
     [Fact]
     public void TryParseはA1形式でない文字列の場合にfalseを返します()
     {
         CellName.TryParse("cell_name", out _).Should().BeFalse();
     }
 
+    /// <summary>TryParseは行番号が0の場合にfalseを返します。</summary>
     [Fact]
     public void TryParseは行番号が0の場合にfalseを返します()
     {
         CellName.TryParse("A0", out _).Should().BeFalse();
     }
 
+    /// <summary>TryParseは最大行番号を超える場合にfalseを返します。</summary>
     [Fact]
     public void TryParseは最大行番号を超える場合にfalseを返します()
     {
         CellName.TryParse("A1048577", out _).Should().BeFalse();
     }
 
+    /// <summary>TryParseは最大列番号を超える場合にfalseを返します。</summary>
     [Fact]
     public void TryParseは最大列番号を超える場合にfalseを返します()
     {
         CellName.TryParse("XFE1", out _).Should().BeFalse();
     }
 
+    /// <summary>TryParseはuintに収まらない行番号の場合にfalseを返します。</summary>
     [Fact]
     public void TryParseはuintに収まらない行番号の場合にfalseを返します()
     {
         CellName.TryParse("A4294967296", out _).Should().BeFalse();
     }
 
+    /// <summary>ParseメソッドでCellNameが生成できます。</summary>
     [Fact]
     public void ParseメソッドでCellNameが生成できます()
     {
@@ -52,6 +60,7 @@ public class CellNameのテスト
         ).Should().NotThrow();
     }
 
+    /// <summary>列番号と行番号を指定してCellNameがせいせいできます。</summary>
     [Fact]
     public void 列番号と行番号を指定してCellNameがせいせいできます()
     {
@@ -60,24 +69,28 @@ public class CellNameのテスト
         ).Should().NotThrow();
     }
 
+    /// <summary>同じセル位置は同一として扱われます。</summary>
     [Fact]
     public void 同じセル位置は同一として扱われます()
     {
         CellName.Parse("A1").Should().Be(CellName.Parse("A1"));
     }
 
+    /// <summary>行が違うと同一ではないとして扱われます。</summary>
     [Fact]
     public void 行が違うと同一ではないとして扱われます()
     {
         CellName.Parse("A2").Should().NotBe(CellName.Parse("A1"));
     }
 
+    /// <summary>列が違うと同一ではないとして扱われます。</summary>
     [Fact]
     public void 列が違うと同一ではないとして扱われます()
     {
         CellName.Parse("B1").Should().NotBe(CellName.Parse("A1"));
     }
 
+    /// <summary>同じセル位置は等値演算子で同一として扱われます。</summary>
     [Fact]
     public void 同じセル位置は等値演算子で同一として扱われます()
     {
@@ -86,6 +99,7 @@ public class CellNameのテスト
         tested.Should().BeTrue();
     }
 
+    /// <summary>違うセル位置は等値演算子で同一ではないとして扱われます。</summary>
     [Fact]
     public void 違うセル位置は等値演算子で同一ではないとして扱われます()
     {
@@ -94,6 +108,7 @@ public class CellNameのテスト
         tested.Should().BeFalse();
     }
 
+    /// <summary>違うセル位置は非等値演算子で同一ではないとして扱われます。</summary>
     [Fact]
     public void 違うセル位置は非等値演算子で同一ではないとして扱われます()
     {
@@ -102,6 +117,7 @@ public class CellNameのテスト
         tested.Should().BeTrue();
     }
 
+    /// <summary>指定したセルの位置を一意としてハッシュのキーとして使えます。</summary>
     [Fact]
     public void 指定したセルの位置を一意としてハッシュのキーとして使えます()
     {
@@ -119,6 +135,7 @@ public class CellNameのテスト
         set.Should().HaveCount(3);
     }
 
+    /// <summary>Parseメソッドに無効なセル名を指定するとFormatExceptionを投げます。</summary>
     [Fact]
     public void Parseメソッドに無効なセル名を指定するとFormatExceptionを投げます()
     {
@@ -133,6 +150,7 @@ public class CellNameのテスト
         ).Should().Throw<FormatException>();
     }
 
+    /// <summary>Parseは行番号が0のセル参照を変換しません。</summary>
     [Fact]
     public void Parseは行番号が0のセル参照を変換しません()
     {
@@ -141,6 +159,7 @@ public class CellNameのテスト
         action.Should().Throw<FormatException>();
     }
 
+    /// <summary>Parseメソッドに大きすぎる列名を指定した場合はFormatExceptionを投げます。</summary>
     [Fact]
     public void Parseメソッドに大きすぎる列名を指定した場合はFormatExceptionを投げます()
     {
@@ -152,6 +171,7 @@ public class CellNameのテスト
         ).Should().Throw<FormatException>();
     }
 
+    /// <summary>コンストラクタに大きすぎる列番号を指定した場合はFormatExceptionを投げます。</summary>
     [Fact]
     public void コンストラクタに大きすぎる列番号を指定した場合はFormatExceptionを投げます()
     {
@@ -160,6 +180,7 @@ public class CellNameのテスト
         ).Should().Throw<FormatException>();
     }
 
+    /// <summary>コンストラクターは列番号が0の場合に<see cref="FormatException"/> が報告されることを確認します。</summary>
     [Fact]
     public void コンストラクターは列番号が0の場合に失敗します()
     {
@@ -168,6 +189,7 @@ public class CellNameのテスト
         action.Should().Throw<FormatException>();
     }
 
+    /// <summary>Parseメソッドに大きすぎる行番号を指定した場合はFormatExceptionを投げます。</summary>
     [Fact]
     public void Parseメソッドに大きすぎる行番号を指定した場合はFormatExceptionを投げます()
     {
@@ -176,6 +198,7 @@ public class CellNameのテスト
         ).Should().Throw<FormatException>();
     }
 
+    /// <summary>Parseはuintに収まらない行番号の場合にFormatExceptionを投げます。</summary>
     [Fact]
     public void Parseはuintに収まらない行番号の場合にFormatExceptionを投げます()
     {
@@ -184,6 +207,7 @@ public class CellNameのテスト
         action.Should().Throw<FormatException>();
     }
 
+    /// <summary>コンストラクタに大きすぎる行番号を指定した場合はFormatExceptionを投げます。</summary>
     [Fact]
     public void コンストラクタに大きすぎる行番号を指定した場合はFormatExceptionを投げます()
     {
@@ -192,6 +216,7 @@ public class CellNameのテスト
         ).Should().Throw<FormatException>();
     }
 
+    /// <summary>コンストラクターは行番号が0の場合に<see cref="FormatException"/> が報告されることを確認します。</summary>
     [Fact]
     public void コンストラクターは行番号が0の場合に失敗します()
     {
@@ -200,6 +225,7 @@ public class CellNameのテスト
         action.Should().Throw<FormatException>();
     }
 
+    /// <summary>ColumnNameプロパティで列名を取得できます。</summary>
     [Fact]
     public void ColumnNameプロパティで列名を取得できます()
     {
@@ -207,6 +233,7 @@ public class CellNameのテスト
         CellName.Parse("B1").ColumnName.Should().Be("B");
     }
 
+    /// <summary>行列番号で生成した場合にColumnNameプロパティで列名を取得できます。</summary>
     [Fact]
     public void 行列番号で生成した場合にColumnNameプロパティで列名を取得できます()
     {
@@ -214,6 +241,7 @@ public class CellNameのテスト
         new CellName(2, 1).ColumnName.Should().Be("B");
     }
 
+    /// <summary>ColumnIndexプロパティで一文字の列番号を取得できます。</summary>
     [Fact]
     public void ColumnIndexプロパティで一文字の列番号を取得できます()
     {
@@ -221,6 +249,7 @@ public class CellNameのテスト
         CellName.Parse("Z1").ColumnIndex.Should().Be(26U);
     }
 
+    /// <summary>ColumnIndexプロパティで二文字のの列番号を取得できます。</summary>
     [Fact]
     public void ColumnIndexプロパティで二文字のの列番号を取得できます()
     {
@@ -228,6 +257,7 @@ public class CellNameのテスト
         CellName.Parse("ZZ1").ColumnIndex.Should().Be(702U);
     }
 
+    /// <summary>ColumnIndexプロパティで三文字のの列番号を取得できます。</summary>
     [Fact]
     public void ColumnIndexプロパティで三文字のの列番号を取得できます()
     {
@@ -235,12 +265,14 @@ public class CellNameのテスト
         CellName.Parse("XFD1").ColumnIndex.Should().Be(16384U);
     }
 
+    /// <summary>コンストラクタで生成した場合にColumnIndexプロパティで大きな行番号を取得できます。</summary>
     [Fact]
     public void コンストラクタで生成した場合にColumnIndexプロパティで大きな行番号を取得できます()
     {
         new CellName(16384, 1).ColumnIndex.Should().Be(16384U);
     }
 
+    /// <summary>RowIndexプロパティで行番号を取得できます。</summary>
     [Fact]
     public void RowIndexプロパティで行番号を取得できます()
     {
@@ -248,6 +280,7 @@ public class CellNameのテスト
         CellName.Parse("A2").RowIndex.Should().Be(2U);
     }
 
+    /// <summary>行列番号で生成した場合にRowIndexプロパティで行番号を取得できます。</summary>
     [Fact]
     public void 行列番号で生成した場合にRowIndexプロパティで行番号を取得できます()
     {
@@ -255,18 +288,21 @@ public class CellNameのテスト
         new CellName(1, 2).RowIndex.Should().Be(2U);
     }
 
+    /// <summary>Parseメソッドで生成した場合にRowIndexプロパティで大きな行番号を取得できます。</summary>
     [Fact]
     public void Parseメソッドで生成した場合にRowIndexプロパティで大きな行番号を取得できます()
     {
         CellName.Parse("A1048576").RowIndex.Should().Be(1048576U);
     }
 
+    /// <summary>コンストラクタで生成した場合にRowIndexプロパティで大きな行番号を取得できます。</summary>
     [Fact]
     public void コンストラクタで生成した場合にRowIndexプロパティで大きな行番号を取得できます()
     {
         new CellName(1, 1048576).RowIndex.Should().Be(1048576U);
     }
 
+    /// <summary>ToStringメソッドはA1形式で文字列を返します。</summary>
     [Fact]
     public void ToStringメソッドはA1形式で文字列を返します()
     {

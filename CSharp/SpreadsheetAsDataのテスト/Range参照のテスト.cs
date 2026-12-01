@@ -5,18 +5,24 @@ using Xunit;
 
 namespace Marimo.SpreadsheetAsData.Test;
 
+/// <summary>A1形式と定義名でセル範囲を取得する際のスコープ、同一性、範囲の読み書きを検証します。</summary>
 public class Range参照のテスト : IDisposable
 {
+    /// <summary>各テストが対象のシートやテーブルを取得する元のブックです。</summary>
     readonly Workbook book;
+    /// <summary>シートローカルの名前とブックスコープの名前を区別するためのシートです。</summary>
     readonly Worksheet sheet2;
+    /// <summary>元のテストデータを変更せず、書き込みや保存を確認するための作業ファイルを管理します。</summary>
     readonly TemporaryExcelFiles temporaryFiles = new();
 
+    /// <summary>定義名を含むブックを開き、シートローカルの参照に使うSheet2を取得します。</summary>
     public Range参照のテスト()
     {
         book = Workbook.Open(@"TestData\定義名.xlsx");
         sheet2 = book.Sheets["Sheet2"];
     }
 
+    /// <summary>このテストで確保した一時ファイルを片付けます。</summary>
     public void Dispose()
     {
         book.Dispose();
@@ -24,6 +30,7 @@ public class Range参照のテスト : IDisposable
         GC.SuppressFinalize(this);
     }
 
+    /// <summary>RangeはA1形式の範囲参照から名前なし範囲を取得します。</summary>
     [Fact]
     public void RangeはA1形式の範囲参照から名前なし範囲を取得します()
     {
@@ -32,6 +39,7 @@ public class Range参照のテスト : IDisposable
         tested.Should().BeSameAs(sheet2.Range["C32", "D36"]);
     }
 
+    /// <summary>WorksheetのRangeはシート名付きA1形式の範囲参照から範囲を取得します。</summary>
     [Fact]
     public void WorksheetのRangeはシート名付きA1形式の範囲参照から範囲を取得します()
     {
@@ -41,6 +49,7 @@ public class Range参照のテスト : IDisposable
         tested.BottomRightCell.Should().BeSameAs(sheet2.Cells["D36"]);
     }
 
+    /// <summary>WorksheetのRangeはシート名の有無によらず同じ範囲を取得します。</summary>
     [Fact]
     public void WorksheetのRangeはシート名の有無によらず同じ範囲を取得します()
     {
@@ -50,6 +59,7 @@ public class Range参照のテスト : IDisposable
         qualified.Should().BeSameAs(unqualified);
     }
 
+    /// <summary>WorkbookのRangeは参照先シートを特定できないA1形式の範囲参照を拒否します。</summary>
     [Fact]
     public void WorkbookのRangeは参照先シートを特定できないA1形式の範囲参照を拒否します()
     {
@@ -58,6 +68,7 @@ public class Range参照のテスト : IDisposable
         action.Should().Throw<InvalidOperationException>();
     }
 
+    /// <summary>WorkbookのRangeはシート名付きA1形式の範囲参照から範囲を取得します。</summary>
     [Fact]
     public void WorkbookのRangeはシート名付きA1形式の範囲参照から範囲を取得します()
     {
@@ -67,6 +78,7 @@ public class Range参照のテスト : IDisposable
         tested.BottomRightCell.Should().BeSameAs(sheet2.Cells["D36"]);
     }
 
+    /// <summary>WorkbookのRangeはシート名付きA1形式の範囲参照からWorksheetと同じ範囲を取得します。</summary>
     [Fact]
     public void WorkbookのRangeはシート名付きA1形式の範囲参照からWorksheetと同じ範囲を取得します()
     {
@@ -76,6 +88,7 @@ public class Range参照のテスト : IDisposable
         fromBook.Should().BeSameAs(fromWorksheet);
     }
 
+    /// <summary>WorkbookのRangeは引用符付きシート名からも同じ範囲を取得します。</summary>
     [Fact]
     public void WorkbookのRangeは引用符付きシート名からも同じ範囲を取得します()
     {
@@ -85,6 +98,7 @@ public class Range参照のテスト : IDisposable
         quoted.Should().BeSameAs(unquoted);
     }
 
+    /// <summary>WorksheetのRangeは別シートを指定したA1形式の範囲参照から範囲を取得します。</summary>
     [Fact]
     public void WorksheetのRangeは別シートを指定したA1形式の範囲参照から範囲を取得します()
     {
@@ -94,6 +108,7 @@ public class Range参照のテスト : IDisposable
         tested.BottomRightCell.Should().BeSameAs(sheet2.Cells["D36"]);
     }
 
+    /// <summary>WorksheetのRangeは別シートから参照しても同じ範囲を取得します。</summary>
     [Fact]
     public void WorksheetのRangeは別シートから参照しても同じ範囲を取得します()
     {
@@ -103,6 +118,7 @@ public class Range参照のテスト : IDisposable
         fromSheet1.Should().BeSameAs(fromSheet2);
     }
 
+    /// <summary>WorkbookのRangeはシート名と両端のA1形式のセル参照からWorksheetと同じ範囲を取得します。</summary>
     [Fact]
     public void WorkbookのRangeはシート名と両端のA1形式のセル参照からWorksheetと同じ範囲を取得します()
     {
@@ -112,6 +128,7 @@ public class Range参照のテスト : IDisposable
         fromBook.Should().BeSameAs(fromWorksheet);
     }
 
+    /// <summary>WorkbookのRangeはシート名と両端のCellNameからWorksheetと同じ範囲を取得します。</summary>
     [Fact]
     public void WorkbookのRangeはシート名と両端のCellNameからWorksheetと同じ範囲を取得します()
     {
@@ -121,6 +138,7 @@ public class Range参照のテスト : IDisposable
         fromBook.Should().BeSameAs(fromWorksheet);
     }
 
+    /// <summary>Rangeは無効なA1形式の範囲参照を指定した場合に<see cref="FormatException"/> が報告されることを確認します。</summary>
     [Fact]
     public void Rangeは無効なA1形式の範囲参照を指定した場合に失敗します()
     {
@@ -129,6 +147,7 @@ public class Range参照のテスト : IDisposable
         action.Should().Throw<FormatException>();
     }
 
+    /// <summary>Rangeはブックスコープの名前参照から名前付き範囲を取得します。</summary>
     [Fact]
     public void Rangeはブックスコープの名前参照から名前付き範囲を取得します()
     {
@@ -138,6 +157,7 @@ public class Range参照のテスト : IDisposable
         tested.BottomRightCell.Should().BeSameAs(sheet2.Cells["D36"]);
     }
 
+    /// <summary>RangeはA1形式のセル参照と同じ名前の定義名を優先します。</summary>
     [Fact]
     public void RangeはA1形式のセル参照と同じ名前の定義名を優先します()
     {
@@ -148,6 +168,7 @@ public class Range参照のテスト : IDisposable
         tested.BottomRightCell.Should().BeSameAs(sheet2.Cells["C27"]);
     }
 
+    /// <summary>Rangeはブックスコープの単一セル名を名前付き範囲として取得します。</summary>
     [Fact]
     public void Rangeはブックスコープの単一セル名を名前付き範囲として取得します()
     {
@@ -157,6 +178,7 @@ public class Range参照のテスト : IDisposable
         tested.BottomRightCell.Should().BeSameAs(sheet2.Cells["F33"]);
     }
 
+    /// <summary>Rangeはワークシートスコープの名前参照から名前付き範囲を取得します。</summary>
     [Fact]
     public void Rangeはワークシートスコープの名前参照から名前付き範囲を取得します()
     {
@@ -169,6 +191,7 @@ public class Range参照のテスト : IDisposable
         cell.BottomRightCell.Should().BeSameAs(sheet2.Cells["E25"]);
     }
 
+    /// <summary>Rangeは同じ名前参照から取得した範囲を同一オブジェクトとして扱います。</summary>
     [Fact]
     public void Rangeは同じ名前参照から取得した範囲を同一オブジェクトとして扱います()
     {
@@ -176,6 +199,7 @@ public class Range参照のテスト : IDisposable
         sheet2.Range["range_name"].Should().BeSameAs(sheet2.Range["range_name"]);
     }
 
+    /// <summary>名前付き範囲のキャッシュは未解決の名前を再検索し解決した範囲だけを再利用します。</summary>
     [Fact]
     public void 名前付き範囲のキャッシュは未解決の名前を再検索し解決した範囲だけを再利用します()
     {
@@ -190,12 +214,14 @@ public class Range参照のテスト : IDisposable
         cache.Find("book_range").Should().BeSameAs(range);
     }
 
+    /// <summary>Rangeは同じA1形式の範囲参照から取得した範囲を同一オブジェクトとして扱います。</summary>
     [Fact]
     public void Rangeは同じA1形式の範囲参照から取得した範囲を同一オブジェクトとして扱います()
     {
         sheet2.Range["C32:D36"].Should().BeSameAs(sheet2.Range["C32:D36"]);
     }
 
+    /// <summary>Rangeは名前参照と同じ位置を指すA1形式の範囲参照を別オブジェクトとして扱います。</summary>
     [Fact]
     public void Rangeは名前参照と同じ位置を指すA1形式の範囲参照を別オブジェクトとして扱います()
     {
@@ -203,6 +229,7 @@ public class Range参照のテスト : IDisposable
         sheet2.Range["range_name"].Should().NotBeSameAs(sheet2.Range["B23", "C27"]);
     }
 
+    /// <summary>NameはA1形式の範囲参照から取得した範囲ではnullを返します。</summary>
     [Fact]
     public void NameはA1形式の範囲参照から取得した範囲ではnullを返します()
     {
@@ -211,6 +238,7 @@ public class Range参照のテスト : IDisposable
         tested.Name.Should().BeNull();
     }
 
+    /// <summary>Nameはブックスコープの名前参照から取得した範囲では名前を返します。</summary>
     [Fact]
     public void Nameはブックスコープの名前参照から取得した範囲では名前を返します()
     {
@@ -221,6 +249,7 @@ public class Range参照のテスト : IDisposable
         cell.Name.Should().Be("book_cell");
     }
 
+    /// <summary>Nameはワークシートスコープの名前参照から取得した範囲では名前を返します。</summary>
     [Fact]
     public void Nameはワークシートスコープの名前参照から取得した範囲では名前を返します()
     {
@@ -231,6 +260,7 @@ public class Range参照のテスト : IDisposable
         cell.Name.Should().Be("cell_name");
     }
 
+    /// <summary>ToStringは名前なし範囲ではA1形式の範囲参照を返します。</summary>
     [Fact]
     public void ToStringは名前なし範囲ではA1形式の範囲参照を返します()
     {
@@ -239,6 +269,7 @@ public class Range参照のテスト : IDisposable
         tested.ToString().Should().Be("C32:D36");
     }
 
+    /// <summary>ToStringは名前付き範囲では名前を返します。</summary>
     [Fact]
     public void ToStringは名前付き範囲では名前を返します()
     {
@@ -247,6 +278,7 @@ public class Range参照のテスト : IDisposable
         tested.ToString().Should().Be("book_range");
     }
 
+    /// <summary>Valuesは範囲内のセル値を行ごとに列挙します。</summary>
     [Fact]
     public void Valuesは範囲内のセル値を行ごとに列挙します()
     {
@@ -262,6 +294,7 @@ public class Range参照のテスト : IDisposable
         rows[1].Should().Equal(true, false);
     }
 
+    /// <summary>Valuesから取得したセル値はキャストせず数値として計算できます。</summary>
     [Fact]
     public void Valuesから取得したセル値はキャストせず数値として計算できます()
     {
@@ -272,6 +305,7 @@ public class Range参照のテスト : IDisposable
         tested.Should().Be(2.2);
     }
 
+    /// <summary>ValuesはA1形式の範囲へ行ごとの値を書き込めます。</summary>
     [Fact]
     public void ValuesはA1形式の範囲へ行ごとの値を書き込めます()
     {
@@ -291,6 +325,7 @@ public class Range参照のテスト : IDisposable
         (sheet.Cells["B2"].Value as object).Should().BeOfType<BlankValue>();
     }
 
+    /// <summary>Valuesは範囲サイズと値サイズが違う場合に<see cref="ArgumentException"/> が報告されることを確認します。</summary>
     [Fact]
     public void Valuesは範囲サイズと値サイズが違う場合に失敗します()
     {

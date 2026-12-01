@@ -6,8 +6,11 @@ using Xunit;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
 
+/// <summary>Pages出力の再生成、危険な出力先の拒否、生成失敗時の既存ファイルの保全を検証します。</summary>
 public sealed class GitHubPages生成スクリプトのテスト
 {
+    /// <summary>末尾の区切り文字の有無によらずリポジトリルートへの出力を内容変更前に拒否します。</summary>
+    /// <param name="withTrailingSeparator">出力先の末尾にディレクトリ区切りを付けるかどうか。</param>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -34,6 +37,7 @@ public sealed class GitHubPages生成スクリプトのテスト
         }
     }
 
+    /// <summary>ドキュメント生成でdotnetが失敗した場合は既存の出力を残して原因を報告します。</summary>
     [Fact]
     public async Task ドキュメント生成でdotnetが失敗した場合は既存の出力を残して原因を報告します()
     {
@@ -51,6 +55,7 @@ public sealed class GitHubPages生成スクリプトのテスト
         File.ReadAllText(markerPath).Should().Be("keep");
     }
 
+    /// <summary>生成物用の出力先は既存内容を置き換えて再生成できます。</summary>
     [Fact]
     public async Task 生成物用の出力先は既存内容を置き換えて再生成できます()
     {
@@ -69,8 +74,10 @@ public sealed class GitHubPages生成スクリプトのテスト
     }
 }
 
+/// <summary>正規化の対象として指定したファイルだけが変更されることを検証します。</summary>
 public sealed class 変更ファイル正規化スクリプトのテスト
 {
+    /// <summary>指定したファイルだけを正規化します。</summary>
     [Fact]
     public async Task 指定したファイルだけを正規化します()
     {
@@ -89,6 +96,7 @@ public sealed class 変更ファイル正規化スクリプトのテスト
     }
 
 
+    /// <summary>対象を指定しなければファイルを変更しません。</summary>
     [Fact]
     public async Task 対象を指定しなければファイルを変更しません()
     {
@@ -104,6 +112,7 @@ public sealed class 変更ファイル正規化スクリプトのテスト
         File.ReadAllText(filePath).Should().Be("unrelated \n");
     }
 
+    /// <summary>BOMなしのCSharpファイルにUTF8のBOMを付加します。</summary>
     [Fact]
     public async Task BOMなしのCSharpファイルにUTF8のBOMを付加します()
     {
@@ -116,6 +125,7 @@ public sealed class 変更ファイル正規化スクリプトのテスト
         File.ReadAllBytes(filePath).Take(3).Should().Equal(0xEF, 0xBB, 0xBF);
     }
 
+    /// <summary>MarkdownファイルからUTF8のBOMを除きます。</summary>
     [Fact]
     public async Task MarkdownファイルからUTF8のBOMを除きます()
     {
@@ -128,6 +138,7 @@ public sealed class 変更ファイル正規化スクリプトのテスト
         File.ReadAllBytes(filePath).Take(3).Should().Equal("tex"u8.ToArray());
     }
 
+    /// <summary>正規化済みのファイルは再実行しても変わりません。</summary>
     [Fact]
     public async Task 正規化済みのファイルは再実行しても変わりません()
     {
@@ -144,15 +155,19 @@ public sealed class 変更ファイル正規化スクリプトのテスト
     }
 }
 
+/// <summary>開発スクリプトを実リポジトリから隔離して実行する一時ディレクトリを用意します。</summary>
 sealed class 一時スクリプトリポジトリ : IDisposable
 {
+    /// <summary>このテストのスクリプトと入出力を配置する一時ルートです。</summary>
     internal string DirectoryPath { get; } =
         Path.Combine(
             Path.GetTempPath(), "SpreadsheetAsData.Tests", Guid.NewGuid().ToString("N"));
 
+    /// <summary>開発スクリプトを実リポジトリから隔離して実行する一時ディレクトリを用意します。</summary>
     internal 一時スクリプトリポジトリ() =>
         Directory.CreateDirectory(Path.Combine(DirectoryPath, "scripts"));
 
+    /// <summary>Pages生成スクリプトが参照する文書とサイトの入力を準備します。</summary>
     internal void AddPagesContent()
     {
         var docsPath = Path.Combine(DirectoryPath, "docs", "api", "csharp");
@@ -162,6 +177,7 @@ sealed class 一時スクリプトリポジトリ : IDisposable
         File.WriteAllText(Path.Combine(sitePath, "index.html"), "api");
     }
 
+    /// <summary>指定した出力先とdotnet終了コードでPages生成スクリプトを実行します。</summary>
     internal Task<PowerShell実行結果> RunPages(string outputPath, int dotnetExitCode = 0)
     {
         CopyScript("Invoke-Dotnet.ps1");
@@ -171,6 +187,7 @@ sealed class 一時スクリプトリポジトリ : IDisposable
             $"function dotnet {{ $global:LASTEXITCODE = {dotnetExitCode} }}");
     }
 
+    /// <summary>指定ファイルを対象に正規化スクリプトを実行します。</summary>
     internal Task<PowerShell実行結果> RunNormalizer(params string[] paths)
     {
         var quotedPaths = paths.Select(path => $"'{PowerShellLiteral(path)}'");
@@ -178,6 +195,7 @@ sealed class 一時スクリプトリポジトリ : IDisposable
         return Run("Normalize-ChangedTextFiles.ps1", arguments);
     }
 
+    /// <summary>テスト用ディレクトリと、そこに生成したファイルを削除します。</summary>
     public void Dispose()
     {
         if (Directory.Exists(DirectoryPath))
@@ -186,6 +204,7 @@ sealed class 一時スクリプトリポジトリ : IDisposable
         }
     }
 
+    /// <summary>一時リポジトリでPowerShellを実行し、終了コードと出力を検証用に返します。</summary>
     async Task<PowerShell実行結果> Run(string fileName, string arguments, string setup = "")
     {
         var scriptPath = CopyScript(fileName);
@@ -196,6 +215,7 @@ sealed class 一時スクリプトリポジトリ : IDisposable
         return await PowerShell実行結果.RunAsync(runnerPath, DirectoryPath);
     }
 
+    /// <summary>対象の開発スクリプトをテスト用リポジトリに配置します。</summary>
     string CopyScript(string fileName)
     {
         var scriptPath = Path.Combine(DirectoryPath, "scripts", fileName);
@@ -207,5 +227,6 @@ sealed class 一時スクリプトリポジトリ : IDisposable
         return scriptPath;
     }
 
+    /// <summary>パスをPowerShellの単一引用符付き文字列に埋め込めるよう引用符をエスケープします。</summary>
     static string PowerShellLiteral(string path) => path.Replace("'", "''");
 }
