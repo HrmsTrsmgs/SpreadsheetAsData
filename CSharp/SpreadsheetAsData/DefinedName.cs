@@ -7,7 +7,7 @@
 public sealed class DefinedName
 {
     readonly CellRange? range;
-    readonly Func<double>? externalValue;
+    readonly Func<object>? externalValue;
     readonly object? constantValue;
 
     /// <summary>
@@ -22,7 +22,7 @@ public sealed class DefinedName
         string name,
         Worksheet? worksheet,
         CellRange? range,
-        Func<double>? externalValue = null,
+        Func<object>? externalValue = null,
         object? constantValue = null)
     {
         Name = name;
@@ -51,9 +51,9 @@ public sealed class DefinedName
 
     /// <summary>
     /// 定義名が表す単一セルの値、数値・文字列・真偽値の定数を取得します。
-    /// 外部ブックを参照する定義名では、ブックに保存された単一セルの数値キャッシュを返します。
+    /// 外部ブックを参照する定義名では、ブックに保存された単一セルの数値または文字列キャッシュを返します。
     /// </summary>
-    /// <exception cref="InvalidOperationException">定義名または参照先セルに保存済み計算結果がない場合、または外部ブックを参照する定義名に単一セルの数値キャッシュがない場合。</exception>
+    /// <exception cref="InvalidOperationException">定義名または参照先セルに保存済み計算結果がない場合、または外部ブックを参照する定義名に対応する値のキャッシュがない場合。</exception>
     public object Value
     {
         get

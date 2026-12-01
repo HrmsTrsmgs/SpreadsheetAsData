@@ -129,7 +129,7 @@ public class DefinedNameのテスト
         action.Should().ThrowExactly<InvalidOperationException>();
     }
 
-    [Fact(Skip = "定義名の外部キャッシュ 3 保存済みの文字列の対応前のため保留。外部セルの文字列の読み取りを扱うときに解除します。")]
+    [Fact]
     public void Valueは外部セルに保存された文字列を返します()
     {
         using var book = Workbook.Open(@"TestData\定義名の外部キャッシュ\文字列と真偽値のキャッシュ.xlsx");

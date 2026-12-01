@@ -182,7 +182,7 @@ public partial class Workbook : IDisposable
             ? Sheets[(int)localSheetId.Value]
             : null;
 
-    double ExternalValue(string reference)
+    object ExternalValue(string reference)
     {
         var closingBracket = reference.IndexOf(']');
         var externalWorkbookIndex = int.Parse(
@@ -208,7 +208,10 @@ public partial class Workbook : IDisposable
             .SelectMany(it => it.Elements<Spreadsheet.ExternalCell>())
             .Single(it => it.CellReference?.Value == cellReference);
 
-        return double.Parse(cell.GetFirstChild<Spreadsheet.Xstring>()!.Text, CultureInfo.InvariantCulture);
+        var value = cell.GetFirstChild<Spreadsheet.Xstring>()!.Text;
+        return cell.DataType?.Value == Spreadsheet.CellValues.String
+            ? value
+            : double.Parse(value, CultureInfo.InvariantCulture);
     }
 
     /// <summary>
