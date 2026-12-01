@@ -49,6 +49,11 @@ static class GeneratedTypeNames
             return "string";
         }
 
+        if (values.All(it => it is DateTime))
+        {
+            return "global::System.DateTime";
+        }
+
         var nonBlankValues =
             from value in values
             where value is not BlankValue

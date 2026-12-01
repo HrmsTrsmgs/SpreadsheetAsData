@@ -55,7 +55,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
     }
 
     [Theory]
-    [InlineData("StartedAt", typeof(DateTime), Skip = "Excel日時 06: 日時列からDateTimeを生成できるようになったら解除")]
+    [InlineData("StartedAt", typeof(DateTime))]
     [InlineData("Amount", typeof(double))]
     public void 生成された行型は同じシリアル値でも日時列と数値列を区別します(
         string propertyName, Type expectedType)
