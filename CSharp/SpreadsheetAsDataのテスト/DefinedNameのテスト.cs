@@ -4,8 +4,10 @@ using Xunit;
 
 namespace Marimo.SpreadsheetAsData.Test;
 
+/// <summary>定義名のスコープと、セル参照・定数・外部参照から取得する値を検証します。</summary>
 public class DefinedNameのテスト
 {
+    /// <summary>ToStringはExcel上の定義名を返します。</summary>
     [Fact]
     public void ToStringはExcel上の定義名を返します()
     {
@@ -19,6 +21,7 @@ public class DefinedNameのテスト
             .ToString().Should().Be("cell_name");
     }
 
+    /// <summary>Valueは定義名の数値定数を返します。</summary>
     [Fact]
     public void Valueは定義名の数値定数を返します()
     {
@@ -28,6 +31,7 @@ public class DefinedNameのテスト
         tested.Value.Should().BeOfType<double>().Which.Should().Be(0.1);
     }
 
+    /// <summary>Valueは定義名の文字列定数を返します。</summary>
     [Fact]
     public void Valueは定義名の文字列定数を返します()
     {
@@ -37,6 +41,7 @@ public class DefinedNameのテスト
         tested.Value.Should().BeOfType<string>().Which.Should().Be("Hello");
     }
 
+    /// <summary>Valueは定義名の文字列定数の引用符を復元します。</summary>
     [Fact]
     public void Valueは定義名の文字列定数の引用符を復元します()
     {
@@ -45,6 +50,7 @@ public class DefinedNameのテスト
         book.DefinedNames.Single(it => it.Name == "QuotedText").Value.Should().BeOfType<string>().Which.Should().Be("He said \"OK\"");
     }
 
+    /// <summary>Valueは空文字列の定数を空文字列として返します。</summary>
     [Fact]
     public void Valueは空文字列の定数を空文字列として返します()
     {
@@ -53,6 +59,7 @@ public class DefinedNameのテスト
         book.DefinedNames.Single(it => it.Name == "EmptyText").Value.Should().BeOfType<string>().Which.Should().Be(string.Empty);
     }
 
+    /// <summary>Valueは定義名のTRUEを真偽値のtrueとして返します。</summary>
     [Fact]
     public void Valueは定義名のTRUEを真偽値のtrueとして返します()
     {
@@ -61,6 +68,7 @@ public class DefinedNameのテスト
         book.DefinedNames.Single(it => it.Name == "Enabled").Value.Should().BeOfType<bool>().Which.Should().BeTrue();
     }
 
+    /// <summary>Valueは定義名のFALSEを真偽値のfalseとして返します。</summary>
     [Fact]
     public void Valueは定義名のFALSEを真偽値のfalseとして返します()
     {
@@ -69,6 +77,7 @@ public class DefinedNameのテスト
         book.DefinedNames.Single(it => it.Name == "Disabled").Value.Should().BeOfType<bool>().Which.Should().BeFalse();
     }
 
+    /// <summary>Rangeは数値定数の定義名に対してNotSupportedExceptionをスローします。</summary>
     [Fact]
     public void Rangeは数値定数の定義名に対してNotSupportedExceptionをスローします()
     {
@@ -80,6 +89,7 @@ public class DefinedNameのテスト
         action.Should().ThrowExactly<NotSupportedException>();
     }
 
+    /// <summary>Valueは定義名が参照する数式セルの保存済み計算結果を返します。</summary>
     [Fact]
     public void Valueは定義名が参照する数式セルの保存済み計算結果を返します()
     {
@@ -88,6 +98,7 @@ public class DefinedNameのテスト
         book.DefinedNames.Single(it => it.Name == "CachedTotal").Value.Should().Be(3d);
     }
 
+    /// <summary>Valueは定義名が参照する数式セルに保存済み計算結果がなければエラーにします。</summary>
     [Fact]
     public void Valueは定義名が参照する数式セルに保存済み計算結果がなければエラーにします()
     {
@@ -99,6 +110,7 @@ public class DefinedNameのテスト
         action.Should().ThrowExactly<InvalidOperationException>();
     }
 
+    /// <summary>Valueは定義名自体が数式で保存済み計算結果がなければエラーにします。</summary>
     [Fact]
     public void Valueは定義名自体が数式で保存済み計算結果がなければエラーにします()
     {
@@ -110,6 +122,7 @@ public class DefinedNameのテスト
         action.Should().ThrowExactly<InvalidOperationException>();
     }
 
+    /// <summary>Valueは外部セルの保存値を返します。</summary>
     [Fact]
     public void Valueは外部セルの保存値を返します()
     {
@@ -118,6 +131,7 @@ public class DefinedNameのテスト
         book.DefinedNames.Single(it => it.Name == "RemoteAmount").Value.Should().Be(142d);
     }
 
+    /// <summary>Valueは外部の参照先セルに保存値がなければエラーにします。</summary>
     [Fact]
     public void Valueは外部の参照先セルに保存値がなければエラーにします()
     {
@@ -129,6 +143,7 @@ public class DefinedNameのテスト
         action.Should().ThrowExactly<InvalidOperationException>();
     }
 
+    /// <summary>Valueは外部セルに保存された文字列を返します。</summary>
     [Fact]
     public void Valueは外部セルに保存された文字列を返します()
     {
@@ -137,6 +152,7 @@ public class DefinedNameのテスト
         book.DefinedNames.Single(it => it.Name == "RemoteLabel").Value.Should().BeOfType<string>().Which.Should().Be("Ready");
     }
 
+    /// <summary>Valueは外部セルに保存された真偽値のtrueを返します。</summary>
     [Fact]
     public void Valueは外部セルに保存された真偽値のtrueを返します()
     {
@@ -145,6 +161,7 @@ public class DefinedNameのテスト
         book.DefinedNames.Single(it => it.Name == "RemoteApproved").Value.Should().BeOfType<bool>().Which.Should().BeTrue();
     }
 
+    /// <summary>Valueは外部セルに保存された真偽値のfalseを返します。</summary>
     [Fact]
     public void Valueは外部セルに保存された真偽値のfalseを返します()
     {
@@ -153,6 +170,7 @@ public class DefinedNameのテスト
         book.DefinedNames.Single(it => it.Name == "RemotePending").Value.Should().BeOfType<bool>().Which.Should().BeFalse();
     }
 
+    /// <summary>Valueは外部リンクにシートキャッシュがなければエラーにします。</summary>
     [Fact]
     public void Valueは外部リンクにシートキャッシュがなければエラーにします()
     {
@@ -164,6 +182,7 @@ public class DefinedNameのテスト
         action.Should().ThrowExactly<InvalidOperationException>();
     }
 
+    /// <summary>Valueは外部のキャッシュセルに保存値がなければエラーにします。</summary>
     [Fact]
     public void Valueは外部のキャッシュセルに保存値がなければエラーにします()
     {
@@ -175,6 +194,7 @@ public class DefinedNameのテスト
         action.Should().ThrowExactly<InvalidOperationException>();
     }
 
+    /// <summary>Valueは空白を含む外部シート名が引用されていても保存値を返します。</summary>
     [Fact]
     public void Valueは空白を含む外部シート名が引用されていても保存値を返します()
     {
@@ -183,6 +203,7 @@ public class DefinedNameのテスト
         book.DefinedNames.Single(it => it.Name == "RemoteAmount").Value.Should().Be(56d);
     }
 
+    /// <summary>Valueはブックの外部参照順で選んだリンクの保存値を返します。</summary>
     [Fact]
     public void Valueはブックの外部参照順で選んだリンクの保存値を返します()
     {
@@ -191,6 +212,7 @@ public class DefinedNameのテスト
         book.DefinedNames.Single(it => it.Name == "RemoteAmount").Value.Should().Be(305d);
     }
 
+    /// <summary>Rangeは外部セルを参照する定義名に対してNotSupportedExceptionをスローします。</summary>
     [Fact]
     public void Rangeは外部セルを参照する定義名に対してNotSupportedExceptionをスローします()
     {

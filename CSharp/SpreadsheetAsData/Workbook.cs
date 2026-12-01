@@ -18,8 +18,11 @@ public partial class Workbook : IDisposable
     /// ブック内の定義名とExcelテーブルをデータオブジェクトへ対応付けます。
     /// </summary>
     readonly WorkbookDataMapper dataMapper;
+    /// <summary>置換時に、対応するExcelテーブルが存在しない項目を飛ばすかを示します。</summary>
     readonly bool allowMissingTables;
+    /// <summary>置換時に、行型には存在するがExcelテーブルにない列を飛ばすかを示します。</summary>
     readonly bool allowMissingColumns;
+    /// <summary>置換時に、対応する定義名が存在しない項目を飛ばすかを示します。</summary>
     readonly bool allowMissingDefinedNames;
 
     /// <summary>
@@ -45,6 +48,7 @@ public partial class Workbook : IDisposable
     /// <param name="filePath">開く Spreadsheet ファイルのパス。</param>
     /// <param name="validate">Open XMLとして検証する場合はtrue。</param>
     /// <returns>開いたブック。</returns>
+    /// <exception cref="InvalidDataException">検証を指定し、文書がOpen XMLの検証を通らなかった場合。</exception>
     public static Workbook Open(string filePath, bool validate) =>
         ValidateIfRequested(Open(filePath), validate);
 
@@ -72,7 +76,7 @@ public partial class Workbook : IDisposable
     /// 派生した型付きブックから、指定したファイルを開き、欠落した書き込み先の扱いを設定します。
     /// </summary>
     /// <param name="filePath">開く Spreadsheet ファイルのパス。</param>
-    /// <param name="allowMissingTargets">欠落した書き込み先を許容する場合は <see langword="true"/>。</param>
+    /// <param name="allowMissingTargets">置換時に存在しないテーブルや列を飛ばす場合は <see langword="true"/>。欠落した定義名には適用しません。</param>
     protected Workbook(string filePath, bool allowMissingTargets)
         : this(
             DocumentSession.Open(filePath),
@@ -94,7 +98,7 @@ public partial class Workbook : IDisposable
     /// 派生した型付きブックから、指定したストリーム上のファイルを開き、欠落した書き込み先の扱いを設定します。
     /// </summary>
     /// <param name="stream">開く Spreadsheet ファイルを格納したストリーム。</param>
-    /// <param name="allowMissingTargets">欠落した書き込み先を許容する場合は <see langword="true"/>。</param>
+    /// <param name="allowMissingTargets">置換時に存在しないテーブルや列を飛ばす場合は <see langword="true"/>。欠落した定義名には適用しません。</param>
     protected Workbook(Stream stream, bool allowMissingTargets)
         : this(
             DocumentSession.Open(stream),
@@ -128,6 +132,7 @@ public partial class Workbook : IDisposable
         dataMapper = new(this);
     }
 
+    /// <summary>検証を要求された場合にSDKで文書を検査し、不正な文書は閉じてから失敗を通知します。</summary>
     static Workbook ValidateIfRequested(Workbook opened, bool validate)
     {
         if (!validate || !new Validation.OpenXmlValidator().Validate(opened.Document).Any())
@@ -171,12 +176,13 @@ public partial class Workbook : IDisposable
 
     /// <summary>
     /// ブック内の定義名を列挙します。
-    /// 名前付きセルや名前付き範囲を対象とし、Excelテーブル名は含みません。
+    /// セルや範囲の参照のほか、定数や外部参照を含みます。Excelテーブル名とは別に扱います。
     /// </summary>
     public IEnumerable<DefinedName> DefinedNames =>
         from definedName in WorkbookXml.DefinedNames?.Elements<Spreadsheet.DefinedName>() ?? []
         select CreateDefinedName(definedName);
 
+    /// <summary>SDKの定義名をスコープと参照内容に応じてブックの定義名に変換します。</summary>
     DefinedName CreateDefinedName(Spreadsheet.DefinedName definedName)
     {
         var name = definedName.Name?.Value ?? throw new InvalidOperationException();
@@ -198,6 +204,7 @@ public partial class Workbook : IDisposable
             : new(name, worksheet, range: null);
     }
 
+    /// <summary>定義名の式からサポートする定数を取り出します。参照先のセルを評価する処理ではありません。</summary>
     static object? DefinedNameConstant(string text)
     {
         if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
@@ -215,14 +222,17 @@ public partial class Workbook : IDisposable
         return match.Success ? match.Groups["value"].Value.Replace("\"\"", "\"") : null;
     }
 
+    /// <summary>Excel式の引用符で囲まれた文字列定数を照合します。二重の引用符は本文の一部です。</summary>
     [GeneratedRegex("""\A"(?<value>(?:""|[^"])*)"\z""")]
     private static partial Regex PlainStringConstantPattern();
 
+    /// <summary>ローカルシート番号をシートに変換します。番号のないブックスコープではnullを返します。</summary>
     Worksheet? DefinedNameWorksheet(uint? localSheetId) =>
         localSheetId.HasValue
             ? Sheets[(int)localSheetId.Value]
             : null;
 
+    /// <summary>外部ファイルは開かず、このブックに保存された外部リンクのキャッシュから指定セルの値を取得します。</summary>
     object ExternalValue(string reference)
     {
         var parsedReference = CellRangeReference.Parse(reference);
@@ -307,6 +317,7 @@ public partial class Workbook : IDisposable
             name);
     }
 
+    /// <summary>同じ名前でも、指定したシートまたはブックのスコープに属する定義だけを探します。</summary>
     Spreadsheet.DefinedName? FindDefinedName(string name, uint? localSheetId) =>
         (
             from definedName in WorkbookXml.DefinedNames?.Elements<Spreadsheet.DefinedName>() ?? []
@@ -314,6 +325,7 @@ public partial class Workbook : IDisposable
             select definedName
         ).SingleOrDefault();
 
+    /// <summary>定義名のローカルシート番号が一致するか、双方ともブックスコープかを判定します。</summary>
     static bool HasLocalSheetId(Spreadsheet.DefinedName definedName, uint? localSheetId) =>
         localSheetId.HasValue
             ? definedName.LocalSheetId?.Value == localSheetId.Value
@@ -330,7 +342,7 @@ public partial class Workbook : IDisposable
     public WorkbookCellCollection Cell { get; }
 
     /// <summary>
-    /// ブック内の Excel テーブルを取得するコレクションを取得します。
+    /// ワークシートをまたいでExcelテーブルを列挙し、名前で取得できるコレクションです。
     /// </summary>
     public TableCollection Tables { get; }
 

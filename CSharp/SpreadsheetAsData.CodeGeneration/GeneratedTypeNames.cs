@@ -19,6 +19,7 @@ static class GeneratedTypeNames
     internal static string DataTypeName(string filePath) =>
         $"{WorkbookFileIdentifier(filePath)}Data";
 
+    /// <summary>ディレクトリと拡張子を除いたファイル名を生成型名の識別子へ変換します。</summary>
     static string WorkbookFileIdentifier(string filePath) =>
         Path.GetFileNameWithoutExtension(filePath).ToCSharpIdentifier();
 

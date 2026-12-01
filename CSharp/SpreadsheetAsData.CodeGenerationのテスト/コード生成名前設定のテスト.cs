@@ -5,12 +5,17 @@ using Xunit;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
 
+/// <summary>名前辞書の優先順位と、生成名を変更した場合の元のExcel項目との対応を検証します。</summary>
 public sealed class コード生成名前設定のテスト
 {
+    /// <summary>「簡易名前置換」ブックを生成器の入力として使うためのパスです。</summary>
     const string SimpleNameMappingsExcelFilePath = @"TestData\コード生成\簡易名前置換.xlsx";
+    /// <summary>「文脈付き名前置換」ブックを生成器の入力として使うためのパスです。</summary>
     const string ContextualNameMappingsExcelFilePath = @"TestData\コード生成\文脈付き名前置換.xlsx";
+    /// <summary>「定義名」ブックを生成器の入力として使うためのパスです。</summary>
     const string DefinedNamesWithoutCollisionsExcelFilePath = @"TestData\コード生成\衝突なし\定義名.xlsx";
 
+    /// <summary>書式文字を含む定義名から生成Dataプロパティへ値を読み込みます。</summary>
     [Fact]
     public void 書式文字を含む定義名から生成Dataプロパティへ値を読み込みます()
     {
@@ -26,6 +31,7 @@ public sealed class コード生成名前設定のテスト
         tested.Should().Be("直接文字列");
     }
 
+    /// <summary>NameMappingsは自動名前変換より優先されます。</summary>
     [Fact]
     public void NameMappingsは自動名前変換より優先されます()
     {
@@ -38,6 +44,7 @@ public sealed class コード生成名前設定のテスト
             .Should().NotBeNull();
     }
 
+    /// <summary>NameMappingsはExcelテーブル名へ適用されます。</summary>
     [Fact]
     public void NameMappingsはExcelテーブル名へ適用されます()
     {
@@ -56,6 +63,7 @@ public sealed class コード生成名前設定のテスト
             .PropertyNames.Should().Contain("OrderLine");
     }
 
+    /// <summary>NameMappingsは辞書を代入して設定できます。</summary>
     [Fact]
     public void NameMappingsは辞書を代入して設定できます()
     {
@@ -73,6 +81,7 @@ public sealed class コード生成名前設定のテスト
             .Should().NotBeNull();
     }
 
+    /// <summary>NameMappingsは対象種類を指定せず同じ元名へ適用されます。</summary>
     [Fact]
     public void NameMappingsは対象種類を指定せず同じ元名へ適用されます()
     {
@@ -86,6 +95,7 @@ public sealed class コード生成名前設定のテスト
             .PropertyDeclaration("MappedData").Should().NotBeNull();
     }
 
+    /// <summary>NameMappingsは文脈付きキーで同じ元列名をテーブルごとに異なる名前へ変更できます。</summary>
     [Fact]
     public void NameMappingsは文脈付きキーで同じ元列名をテーブルごとに異なる名前へ変更できます()
     {
@@ -106,6 +116,7 @@ public sealed class コード生成名前設定のテスト
             .PropertyDeclaration("ProductId").Should().NotBeNull();
     }
 
+    /// <summary>NameMappingsは文脈付きキーでブック定義名とシートローカル定義名を区別できます。</summary>
     [Fact]
     public void NameMappingsは文脈付きキーでブック定義名とシートローカル定義名を区別できます()
     {
@@ -126,6 +137,7 @@ public sealed class コード生成名前設定のテスト
             .PropertyDeclaration("SheetTotal").Should().NotBeNull();
     }
 
+    /// <summary>NameMappingsは文脈付きキーを単純キーより優先します。</summary>
     [Fact]
     public void NameMappingsは文脈付きキーを単純キーより優先します()
     {
@@ -144,6 +156,7 @@ public sealed class コード生成名前設定のテスト
             .Should().NotBeNull();
     }
 
+    /// <summary>NameMappingsで変更した生成DataプロパティへExcelテーブルの行データを読み込みます。</summary>
     [Fact]
     public void NameMappingsで変更した生成DataプロパティへExcelテーブルの行データを読み込みます()
     {
@@ -171,6 +184,7 @@ public sealed class コード生成名前設定のテスト
         tested.Should().Be(1);
     }
 
+    /// <summary>NameMappingsで変更した生成DataプロパティからExcelテーブルへ書き込みます。</summary>
     [Fact]
     public void NameMappingsで変更した生成DataプロパティからExcelテーブルへ書き込みます()
     {
@@ -201,6 +215,7 @@ public sealed class コード生成名前設定のテスト
             .Should().Be(2d);
     }
 
+    /// <summary>NameMappingsで変更した生成Dataプロパティへ定義名の値を読み込みます。</summary>
     [Fact]
     public void NameMappingsで変更した生成Dataプロパティへ定義名の値を読み込みます()
     {
@@ -220,6 +235,7 @@ public sealed class コード生成名前設定のテスト
         tested.Should().Be("main");
     }
 
+    /// <summary>NameMappingsで変更した生成Dataプロパティから定義名へ書き込みます。</summary>
     [Fact]
     public void NameMappingsで変更した生成Dataプロパティから定義名へ書き込みます()
     {
@@ -242,6 +258,7 @@ public sealed class コード生成名前設定のテスト
         (book.Cell["main_cell"].Value as object).Should().Be("changed");
     }
 
+    /// <summary>NameMappingsで変更した生成Data範囲プロパティへ定義名の値を読み込みます。</summary>
     [Fact]
     public void NameMappingsで変更した生成Data範囲プロパティへ定義名の値を読み込みます()
     {
@@ -266,6 +283,7 @@ public sealed class コード生成名前設定のテスト
         rows[1].Should().Equal(100d, 200d);
     }
 
+    /// <summary>NameMappingsで変更した生成Data範囲プロパティから定義名へ書き込みます。</summary>
     [Fact]
     public void NameMappingsで変更した生成Data範囲プロパティから定義名へ書き込みます()
     {
@@ -296,6 +314,7 @@ public sealed class コード生成名前設定のテスト
                 options => options.WithStrictOrdering());
     }
 
+    /// <summary>文脈付きNameMappingsで変更した生成Dataプロパティへシートローカル定義名の値を読み込みます。</summary>
     [Fact]
     public void 文脈付きNameMappingsで変更した生成Dataプロパティへシートローカル定義名の値を読み込みます()
     {
@@ -315,6 +334,7 @@ public sealed class コード生成名前設定のテスト
         tested.Should().Be(1d);
     }
 
+    /// <summary>文脈付きNameMappingsで変更した生成Dataプロパティからシートローカル定義名へ書き込みます。</summary>
     [Fact]
     public void 文脈付きNameMappingsで変更した生成Dataプロパティからシートローカル定義名へ書き込みます()
     {
@@ -338,6 +358,7 @@ public sealed class コード生成名前設定のテスト
             .Should().Be(2d);
     }
 
+    /// <summary>文脈付きNameMappingsで変更した生成Data範囲プロパティへシートローカル定義名の値を読み込みます。</summary>
     [Fact]
     public void 文脈付きNameMappingsで変更した生成Data範囲プロパティへシートローカル定義名の値を読み込みます()
     {
@@ -362,6 +383,7 @@ public sealed class コード生成名前設定のテスト
         rows[1].Should().Equal(2d, 20.5d);
     }
 
+    /// <summary>文脈付きNameMappingsで変更した生成Data範囲プロパティからシートローカル定義名へ書き込みます。</summary>
     [Fact]
     public void 文脈付きNameMappingsで変更した生成Data範囲プロパティからシートローカル定義名へ書き込みます()
     {

@@ -6,22 +6,31 @@ using Xunit;
 
 namespace Marimo.SpreadsheetAsData.Test;
 
+/// <summary>列名と行型のプロパティの対応、値変換、行の置換、および対応付けに失敗した際の診断を検証します。</summary>
 public sealed class 型付きTableのテスト : IDisposable
 {
+    /// <summary>列対応や行の列挙を検証するテーブルを含む入力ブックのパスです。</summary>
     const string TestFilePath = @"TestData\テーブル.xlsx";
+    /// <summary>属性で列名を指定した行型の検証に使うテーブル名です。</summary>
     const string MappingTableName = "型付き行マッピング";
+    /// <summary>属性のないプロパティと同名の列を持つテーブルの名前です。</summary>
     const string PropertyNameMappingTableName = "プロパティ名マッピング";
 
+    /// <summary>各テストが対象のシートやテーブルを取得する元のブックです。</summary>
     readonly Workbook book;
+    /// <summary>各テストが入力ブックから取得して検証する Table&lt;TestMappedRow&gt; です。</summary>
     readonly Table<TestMappedRow> tested;
+    /// <summary>元のテストデータを変更せず、書き込みや保存を確認するための作業ファイルを管理します。</summary>
     readonly TemporaryExcelFiles temporaryFiles = new();
 
+    /// <summary>明示的な列対応を持つ行型で「型付き行マッピング」テーブルを開きます。</summary>
     public 型付きTableのテスト()
     {
         book = Workbook.Open(TestFilePath);
         tested = book.ReadTable<TestMappedRow>(MappingTableName);
     }
 
+    /// <summary>ブックを閉じてから、このテストで使った一時ファイルを削除します。</summary>
     public void Dispose()
     {
         book.Close();
@@ -29,6 +38,7 @@ public sealed class 型付きTableのテスト : IDisposable
         GC.SuppressFinalize(this);
     }
 
+    /// <summary>型付きTableは属性で指定した列をプロパティへ設定して各データ行を順に列挙します。</summary>
     [Fact]
     public void 型付きTableは属性で指定した列をプロパティへ設定して各データ行を順に列挙します()
     {
@@ -56,6 +66,7 @@ public sealed class 型付きTableのテスト : IDisposable
             options => options.WithStrictOrdering());
     }
 
+    /// <summary>型付きTableは真偽値をboolプロパティへ読み込みます。</summary>
     [Fact]
     public void 型付きTableは真偽値をboolプロパティへ読み込みます()
     {
@@ -64,6 +75,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Equal(false, true, false);
     }
 
+    /// <summary>型付きTableは明示的な引数なしコンストラクターを持つ構造体へセル値を読み込みます。</summary>
     [Fact]
     public void 型付きTableは明示的な引数なしコンストラクターを持つ構造体へセル値を読み込みます()
     {
@@ -72,6 +84,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Equal(1, 2, 3);
     }
 
+    /// <summary>型付きTableは列挙してもstaticプロパティを書き換えません。</summary>
     [Fact]
     public void 型付きTableは列挙してもstaticプロパティを書き換えません()
     {
@@ -82,6 +95,7 @@ public sealed class 型付きTableのテスト : IDisposable
         RowWithStaticProperty.文字列.Should().Be("shared");
     }
 
+    /// <summary>Replaceはstaticプロパティを列へ書き込みません。</summary>
     [Fact]
     public void Replaceはstaticプロパティを列へ書き込みません()
     {
@@ -97,6 +111,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Be(10d);
     }
 
+    /// <summary>型付きTableは数値をnullableなdoubleプロパティへ読み込みます。</summary>
     [Fact]
     public void 型付きTableは数値をnullableなdoubleプロパティへ読み込みます()
     {
@@ -105,6 +120,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Equal(4.4, 5.5, 6.6);
     }
 
+    /// <summary>型付きTableは空白セルをnullableなdoubleプロパティのnullとして読み込みます。</summary>
     [Fact]
     public void 型付きTableは空白セルをnullableなdoubleプロパティのnullとして読み込みます()
     {
@@ -113,6 +129,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Equal(0d, null);
     }
 
+    /// <summary>型付きTableは整数値をnullableなintプロパティへ読み込みます。</summary>
     [Fact]
     public void 型付きTableは整数値をnullableなintプロパティへ読み込みます()
     {
@@ -121,6 +138,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Equal(1, 2, 3);
     }
 
+    /// <summary>型付きTableは空白セルをnullableなintプロパティのnullとして読み込みます。</summary>
     [Fact]
     public void 型付きTableは空白セルをnullableなintプロパティのnullとして読み込みます()
     {
@@ -129,6 +147,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Equal(0, null);
     }
 
+    /// <summary>型付きTableは真偽値をnullableなboolプロパティへ読み込みます。</summary>
     [Fact]
     public void 型付きTableは真偽値をnullableなboolプロパティへ読み込みます()
     {
@@ -137,6 +156,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Equal(false, true, false);
     }
 
+    /// <summary>型付きTableは空白セルをnullableなboolプロパティのnullとして読み込みます。</summary>
     [Fact]
     public void 型付きTableは空白セルをnullableなboolプロパティのnullとして読み込みます()
     {
@@ -145,6 +165,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Equal(false, null);
     }
 
+    /// <summary>型付きTableは空白セルをstringプロパティの空文字列として読み込みます。</summary>
     [Fact]
     public void 型付きTableは空白セルをstringプロパティの空文字列として読み込みます()
     {
@@ -156,6 +177,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Equal("", "たちつてと", "なにぬねの");
     }
 
+    /// <summary>型付きTableは空白セルをintプロパティの0として読み込みます。</summary>
     [Fact]
     public void 型付きTableは空白セルをintプロパティの0として読み込みます()
     {
@@ -167,6 +189,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Equal(1, 0, 3);
     }
 
+    /// <summary>型付きTableは空白セルをdoubleプロパティの0として読み込みます。</summary>
     [Fact]
     public void 型付きTableは空白セルをdoubleプロパティの0として読み込みます()
     {
@@ -178,6 +201,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Equal(4.4, 0d, 6.6);
     }
 
+    /// <summary>型付きTableは空白セルをboolプロパティのfalseとして読み込みます。</summary>
     [Fact]
     public void 型付きTableは空白セルをboolプロパティのfalseとして読み込みます()
     {
@@ -186,6 +210,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Equal(false, false);
     }
 
+    /// <summary>型付きTableはデータ行がない場合に空の列挙になります。</summary>
     [Fact]
     public void 型付きTableはデータ行がない場合に空の列挙になります()
     {
@@ -193,6 +218,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().BeEmpty();
     }
 
+    /// <summary>型付きTableは属性がないプロパティ名を列名として使用します。</summary>
     [Fact]
     public void 型付きTableは属性がないプロパティ名を列名として使用します()
     {
@@ -213,6 +239,7 @@ public sealed class 型付きTableのテスト : IDisposable
                 options => options.WithStrictOrdering());
     }
 
+    /// <summary>Replaceは属性で指定した列の値を置き換えます。</summary>
     [Fact]
     public void Replaceは属性で指定した列の値を置き換えます()
     {
@@ -272,6 +299,7 @@ public sealed class 型付きTableのテスト : IDisposable
                 options => options.WithStrictOrdering());
     }
 
+    /// <summary>Replaceはnullableなdoubleの値とnullを数値と空白として書き込みます。</summary>
     [Fact]
     public void Replaceはnullableなdoubleの値とnullを数値と空白として書き込みます()
     {
@@ -290,6 +318,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Equal(1.5, new BlankValue(), 3.5);
     }
 
+    /// <summary>Replaceはnullableなintの値とnullを数値と空白として書き込みます。</summary>
     [Fact]
     public void Replaceはnullableなintの値とnullを数値と空白として書き込みます()
     {
@@ -308,6 +337,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Equal(10d, new BlankValue(), 30d);
     }
 
+    /// <summary>Replaceはnullableなboolの値とnullを真偽値と空白として書き込みます。</summary>
     [Fact]
     public void Replaceはnullableなboolの値とnullを真偽値と空白として書き込みます()
     {
@@ -326,6 +356,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Equal(true, new BlankValue(), false);
     }
 
+    /// <summary>Replaceは文字列プロパティの空文字列を空白セルとして書き込みます。</summary>
     [Fact]
     public void Replaceは文字列プロパティの空文字列を空白セルとして書き込みます()
     {
@@ -344,6 +375,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Equal(new BlankValue(), " ", "text");
     }
 
+    /// <summary>Replaceは属性がないプロパティ名を列名として使用します。</summary>
     [Fact]
     public void Replaceは属性がないプロパティ名を列名として使用します()
     {
@@ -387,6 +419,7 @@ public sealed class 型付きTableのテスト : IDisposable
                 options => options.WithStrictOrdering());
     }
 
+    /// <summary>Replaceは書き込み元に対応プロパティがない列を変更しません。</summary>
     [Fact]
     public void Replaceは書き込み元に対応プロパティがない列を変更しません()
     {
@@ -411,6 +444,7 @@ public sealed class 型付きTableのテスト : IDisposable
         rows.Select(it => it.TextValue).Should().Equal("さしすせそ", "たちつてと", "なにぬねの");
     }
 
+    /// <summary>Replaceはワークシート上の順序でデータ行を置き換えます。</summary>
     [Fact]
     public void Replaceはワークシート上の順序でデータ行を置き換えます()
     {
@@ -436,6 +470,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Equal(10d, 20d, 30d);
     }
 
+    /// <summary>ReadTableは置換用の型が存在しない列を指定した場合に<see cref="TableMappingException"/> が報告されることを確認します。</summary>
     [Fact]
     public void ReadTableは置換用の型が存在しない列を指定した場合に失敗します()
     {
@@ -445,6 +480,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Throw<TableMappingException>();
     }
 
+    /// <summary>ReadTableは置換用の型の複数プロパティが同じ列を指定した場合に<see cref="TableMappingException"/> が報告されることを確認します。</summary>
     [Fact]
     public void ReadTableは置換用の型の複数プロパティが同じ列を指定した場合に失敗します()
     {
@@ -454,6 +490,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Throw<TableMappingException>();
     }
 
+    /// <summary>Replaceは属性を付けたプロパティにpublicなgetterがない場合に<see cref="TableMappingException"/> が報告されることを確認します。</summary>
     [Fact]
     public void Replaceは属性を付けたプロパティにpublicなgetterがない場合に失敗します()
     {
@@ -465,6 +502,7 @@ public sealed class 型付きTableのテスト : IDisposable
         action.Should().Throw<TableMappingException>();
     }
 
+    /// <summary>Replaceは属性のない書き込み専用プロパティを無視します。</summary>
     [Fact]
     public void Replaceは属性のない書き込み専用プロパティを無視します()
     {
@@ -483,6 +521,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Be(10d);
     }
 
+    /// <summary>Replaceはセル値へ変換できないプロパティ型の場合に<see cref="TableMappingException"/> が報告されることを確認します。</summary>
     [Fact]
     public void Replaceはセル値へ変換できないプロパティ型の場合に失敗します()
     {
@@ -494,6 +533,7 @@ public sealed class 型付きTableのテスト : IDisposable
         action.Should().Throw<TableMappingException>();
     }
 
+    /// <summary>型付きTableはマッピング先に対応プロパティがない列を無視します。</summary>
     [Fact]
     public void 型付きTableはマッピング先に対応プロパティがない列を無視します()
     {
@@ -502,6 +542,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Equal(1, 2, 3);
     }
 
+    /// <summary>型付きTableは属性で指定した列が存在しない場合に失敗します。</summary>
     [Fact]
     public void 型付きTableは属性で指定した列が存在しない場合に失敗します()
     {
@@ -518,6 +559,7 @@ public sealed class 型付きTableのテスト : IDisposable
         thrown.Which.SourceValue.Should().BeNull();
     }
 
+    /// <summary>型付きTableはセル値をプロパティ型へ変換できない場合に失敗します。</summary>
     [Fact]
     public void 型付きTableはセル値をプロパティ型へ変換できない場合に失敗します()
     {
@@ -535,6 +577,7 @@ public sealed class 型付きTableのテスト : IDisposable
         thrown.Which.SourceValue.Should().Be("さしすせそ");
     }
 
+    /// <summary>型付きTableは小数をintへ変換しようとした場合に失敗します。</summary>
     [Fact]
     public void 型付きTableは小数をintへ変換しようとした場合に失敗します()
     {
@@ -553,6 +596,7 @@ public sealed class 型付きTableのテスト : IDisposable
         thrown.Which.SourceValue.Should().Be(4.4);
     }
 
+    /// <summary>型付きTableは小数をnullableなintへ変換しようとした場合に失敗します。</summary>
     [Fact]
     public void 型付きTableは小数をnullableなintへ変換しようとした場合に失敗します()
     {
@@ -565,6 +609,8 @@ public sealed class 型付きTableのテスト : IDisposable
         thrown.Which.SourceValue.Should().Be(4.4);
     }
 
+    /// <summary>型付きTableはintの範囲外の整数値をintへ変換しようとした場合に<see cref="TableMappingException"/> が報告されることを確認します。</summary>
+    /// <param name="value">このケースで変換または判定する入力値。</param>
     [Theory]
     [InlineData((double)int.MinValue - 1)]
     [InlineData((double)int.MaxValue + 1)]
@@ -579,6 +625,8 @@ public sealed class 型付きTableのテスト : IDisposable
             .Which.SourceValue.Should().Be(value);
     }
 
+    /// <summary>型付きTableはintの最小値と最大値を読み込めます。</summary>
+    /// <param name="value">このケースで変換または判定する入力値。</param>
     [Theory]
     [InlineData(int.MinValue)]
     [InlineData(int.MaxValue)]
@@ -591,6 +639,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Be(value);
     }
 
+    /// <summary>型付きTableは複数のプロパティが同じ列を指定した場合に失敗します。</summary>
     [Fact]
     public void 型付きTableは複数のプロパティが同じ列を指定した場合に失敗します()
     {
@@ -605,6 +654,7 @@ public sealed class 型付きTableのテスト : IDisposable
         thrown.Which.SourceValue.Should().BeNull();
     }
 
+    /// <summary>型付きTableは属性を付けたプロパティにpublicなsetterがない場合に失敗します。</summary>
     [Fact]
     public void 型付きTableは属性を付けたプロパティにpublicなsetterがない場合に失敗します()
     {
@@ -623,6 +673,7 @@ public sealed class 型付きTableのテスト : IDisposable
         thrown.Which.SourceValue.Should().BeNull();
     }
 
+    /// <summary>型付きTableは属性のない読み取り専用プロパティを無視します。</summary>
     [Fact]
     public void 型付きTableは属性のない読み取り専用プロパティを無視します()
     {
@@ -640,6 +691,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().OnlyContain(value => value == "computed");
     }
 
+    /// <summary>型付きTableはpublicな引数なしコンストラクターがない型では失敗します。</summary>
     [Fact]
     public void 型付きTableはpublicな引数なしコンストラクターがない型では失敗します()
     {
@@ -656,17 +708,22 @@ public sealed class 型付きTableのテスト : IDisposable
         thrown.Which.SourceValue.Should().BeNull();
     }
 
+    /// <summary>属性に頼らず、予約語を含むプロパティ名を列名に対応付ける行型です。</summary>
     public sealed class PropertyNameMappedRow
     {
 #pragma warning disable IDE1006 // 属性を使わず、Excel列名そのものに対応付けるテストです。
+        /// <summary>属性を使用せずfloat列に対応する数値です。</summary>
         public double @float { get; set; }
 
+        /// <summary>属性を使用せずstring列に対応する文字列です。</summary>
         public string @string { get; set; } = "";
 #pragma warning restore IDE1006
     }
 
+    /// <summary>属性のある列から公開getterを取り除いた場合の書き込みを検証する型です。</summary>
     public sealed class WritableAttributedPropertyWithoutPublicGetterRow
     {
+        /// <summary>Excel上の「数値2」に対応付けるプロパティです。</summary>
         [SpreadsheetName("数値2")]
         [SuppressMessage("Performance", "CA1822", Justification = "属性を付けた書き込み専用のインスタンスプロパティを検証するため。")]
         public int IntegerValue
@@ -675,11 +732,14 @@ public sealed class 型付きTableのテスト : IDisposable
         }
     }
 
+    /// <summary>書き込み専用プロパティと通常の列を持ち、置換対象の選択を検証する行型です。</summary>
     public sealed class WritableRowWithWriteOnlyProperty
     {
+        /// <summary>Excel上の「数値2」に対応付けるプロパティです。</summary>
         [SpreadsheetName("数値2")]
         public int IntegerValue { get; set; }
 
+        /// <summary>getterのないプロパティで、テーブル置換時に値を取り出せません。</summary>
         [SuppressMessage("Performance", "CA1822", Justification = "行の書き込み専用インスタンスプロパティが置換対象外になることを検証するため。")]
         public string Description
         {
@@ -687,126 +747,167 @@ public sealed class 型付きTableのテスト : IDisposable
         }
     }
 
+    /// <summary>セルが受け付けない型を列の書き込み値として返す行型です。</summary>
     public sealed class WritableUnsupportedValueRow
     {
+        /// <summary>Excel上の「数値2」に対応付けるプロパティです。</summary>
         [SpreadsheetName("数値2")]
         public DateTime Value { get; set; }
     }
 
+    /// <summary>文字列列だけを読み書きする行型です。</summary>
     public sealed class StringOnlyRow
     {
+        /// <summary>Excel上の「文字列」に対応付けるプロパティです。</summary>
         [SpreadsheetName("文字列")]
         public string TextValue { get; set; } = "";
     }
 
+    /// <summary>インスタンスの列と静的プロパティを区別するための行型です。</summary>
     public sealed class RowWithStaticProperty
     {
+        /// <summary>Excel上の「数値2」に対応付けるプロパティです。</summary>
         [SpreadsheetName("数値2")]
         public int IntegerValue { get; set; }
 
+        /// <summary>静的な値であり、行インスタンスへの読み込み対象には含めません。</summary>
         public static string 文字列 { get; set; } = "";
     }
 
+    /// <summary>小数列の空白をnullとして保持できる行型です。</summary>
     public sealed class NullableDoubleRow
     {
+        /// <summary>Excel上の「数値」に対応付けるプロパティです。</summary>
         [SpreadsheetName("数値")]
         public double? FloatingPointValue { get; set; }
     }
 
+    /// <summary>整数列の空白をnullとして保持できる行型です。</summary>
     public sealed class NullableIntegerRow
     {
+        /// <summary>Excel上の「数値2」に対応付けるプロパティです。</summary>
         [SpreadsheetName("数値2")]
         public int? IntegerValue { get; set; }
     }
 
+    /// <summary>空白を含む数値列をnullableな整数として受け取る行型です。</summary>
     public sealed class NullableIntegerWithBlankRow
     {
+        /// <summary>Excel上の「数値」に対応付けるプロパティです。</summary>
         [SpreadsheetName("数値")]
         public int? IntegerValue { get; set; }
     }
 
+    /// <summary>真偽値列の空白をnullとして保持できる行型です。</summary>
     public sealed class NullableBooleanRow
     {
+        /// <summary>Excel上の「真偽値」に対応付けるプロパティです。</summary>
         [SpreadsheetName("真偽値")]
         public bool? BooleanValue { get; set; }
     }
 
+    /// <summary>真偽値列を非nullableなboolで受け取る行型です。</summary>
     public sealed class BooleanOnlyRow
     {
+        /// <summary>Excel上の「真偽値」に対応付けるプロパティです。</summary>
         [SpreadsheetName("真偽値")]
         public bool BooleanValue { get; set; }
     }
 
+    /// <summary>数値列を非nullableな整数で受け取る行型です。</summary>
     public sealed class IntegerOnlyRow
     {
+        /// <summary>Excel上の「数値2」に対応付けるプロパティです。</summary>
         [SpreadsheetName("数値2")]
         public int IntegerValue { get; set; }
     }
 
+    /// <summary>既定値とは異なる初期値を設定し、読み込み時の構造体の初期化を検証します。</summary>
     public struct StructWithParameterlessConstructor
     {
+        /// <summary>既定値とは異なる初期値を設定し、読み込み時の構造体の初期化を検証します。</summary>
         public StructWithParameterlessConstructor()
         {
             IntegerValue = -1;
         }
 
+        /// <summary>Excel上の「数値2」に対応付けるプロパティです。</summary>
         [SpreadsheetName("数値2")]
         public int IntegerValue { get; set; }
     }
 
+    /// <summary>Excelに存在しない列を指定する行型です。</summary>
     public sealed class MissingColumnRow
     {
+        /// <summary>Excel上の「missing」に対応付けるプロパティです。</summary>
         [SpreadsheetName("missing")]
         public int Value { get; set; }
     }
 
+    /// <summary>文字列列から整数への非対応の変換を検証する行型です。</summary>
     public sealed class StringAsIntegerRow
     {
+        /// <summary>Excel上の「文字列」に対応付けるプロパティです。</summary>
         [SpreadsheetName("文字列")]
         public int Value { get; set; }
     }
 
+    /// <summary>小数を含む列を整数で受け取り、変換できない値を検証する行型です。</summary>
     public sealed class FloatingPointAsIntegerRow
     {
+        /// <summary>Excel上の「数値」に対応付けるプロパティです。</summary>
         [SpreadsheetName("数値")]
         public int Value { get; set; }
     }
 
+    /// <summary>データ行のないテーブルの二つの列に対応する型です。</summary>
     public sealed class EmptyTableRow
     {
+        /// <summary>Excel上の「列1」に対応付けるプロパティです。</summary>
         [SpreadsheetName("列1")]
         public string FirstValue { get; set; } = "";
 
+        /// <summary>Excel上の「列2」に対応付けるプロパティです。</summary>
         [SpreadsheetName("列2")]
         public string SecondValue { get; set; } = "";
     }
 
+    /// <summary>二つのプロパティが同じ列を指定する場合の検証に使う型です。</summary>
     public sealed class DuplicateColumnRow
     {
+        /// <summary>Excel上の「数値2」に対応付けるプロパティです。</summary>
         [SpreadsheetName("数値2")]
         public int FirstValue { get; set; }
 
+        /// <summary>Excel上の「数値2」に対応付けるプロパティです。</summary>
         [SpreadsheetName("数値2")]
         public int SecondValue { get; set; }
     }
 
+    /// <summary>属性で指定した列のsetterを非公開にした行型です。</summary>
     public sealed class AttributedPropertyWithoutPublicSetterRow
     {
+        /// <summary>Excel上の「数値2」に対応付けるプロパティです。</summary>
         [SpreadsheetName("数値2")]
         public int IntegerValue { get; private set; }
     }
 
+    /// <summary>読み取り専用の計算プロパティと書き込み可能な列を持つ行型です。</summary>
     public sealed class RowWithReadOnlyProperty
     {
+        /// <summary>Excel上の「数値2」に対応付けるプロパティです。</summary>
         [SpreadsheetName("数値2")]
         public int IntegerValue { get; set; }
 
+        /// <summary>setterのない計算値で、セル値の代入対象には含めません。</summary>
         [SuppressMessage("Performance", "CA1822", Justification = "行の読み取り専用インスタンスプロパティが読み込み対象外になることを検証するため。")]
         public string Description => "computed";
     }
 
+    /// <summary>引数なしで生成できない行型の読み込みを検証します。</summary>
     public sealed class RowWithoutPublicParameterlessConstructor(int value)
     {
+        /// <summary>Excel上の「数値2」に対応付けるプロパティです。</summary>
         [SpreadsheetName("数値2")]
         public int Value { get; set; } = value;
     }

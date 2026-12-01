@@ -160,6 +160,7 @@ public class Cell
                 it => CellName.Parse(it.CellReference?.Value ?? throw new NotSupportedException()).ColumnIndex > cellName.ColumnIndex));
     }
 
+    /// <summary>行番号を取得します。行要素に番号がなければ、その行に属するセルの参照から求めます。</summary>
     static uint RowIndexOf(Row row)
     {
         if (row.RowIndex?.Value is uint index)
@@ -212,12 +213,12 @@ public class Cell
     public Workbook Book => Sheet.Book;
 
     /// <summary>
-    /// セルの行番号を取得します。
+    /// ワークシート上の1始まりの行番号を取得します。
     /// </summary>
     public uint RowIndex => CellName.Parse(Reference).RowIndex;
 
     /// <summary>
-    /// セルの列番号を取得します。
+    /// ワークシート上の1始まりの列番号を取得します。
     /// </summary>
     public uint ColumnIndex => CellName.Parse(Reference).ColumnIndex;
 

@@ -4,10 +4,13 @@ using Xunit;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
 
+/// <summary>Excelファイルと生成設定を入力に、利用できるC#ソースと診断結果を取得できることを検証します。</summary>
 public sealed class コード生成統合のテスト
 {
+    /// <summary>「統合」ブックを生成器の入力として使うためのパスです。</summary>
     const string IntegratedExcelFilePath = @"TestData\コード生成\統合.xlsx";
 
+    /// <summary>指定した名前空間へすべての型を生成します。</summary>
     [Fact]
     public void 指定した名前空間へすべての型を生成します()
     {
@@ -27,6 +30,7 @@ public sealed class コード生成統合のテスト
             .Should().OnlyContain(it => it.Namespace == "Generated.Custom");
     }
 
+    /// <summary>基本的なExcelファイルからコンパイルできるソースを生成します。</summary>
     [Fact]
     public void 基本的なExcelファイルからコンパイルできるソースを生成します()
     {
@@ -37,6 +41,7 @@ public sealed class コード生成統合のテスト
             .Should().NotBeNull();
     }
 
+    /// <summary>同じExcelファイルと設定から同じ生成結果を返します。</summary>
     [Fact]
     public void 同じExcelファイルと設定から同じ生成結果を返します()
     {
@@ -46,6 +51,7 @@ public sealed class コード生成統合のテスト
                     IntegratedExcelFilePath));
     }
 
+    /// <summary>正常なExcelファイルではエラー診断を返しません。</summary>
     [Fact]
     public void 正常なExcelファイルではエラー診断を返しません()
     {

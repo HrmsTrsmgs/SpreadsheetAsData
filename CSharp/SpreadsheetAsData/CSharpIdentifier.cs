@@ -7,6 +7,7 @@ namespace Marimo.SpreadsheetAsData;
 /// </summary>
 public static class CSharpIdentifier
 {
+    /// <summary>Excelから取得した名前をC#で使用する識別子に変換します。</summary>
     extension(string self)
     {
         /// <summary>

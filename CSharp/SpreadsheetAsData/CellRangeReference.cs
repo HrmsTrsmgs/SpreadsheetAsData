@@ -45,6 +45,7 @@ readonly partial struct CellRangeReference
             ? result
             : throw new FormatException();
 
+    /// <summary>絶対参照のドル記号を許容し、セル参照の列と行の表記を照合します。</summary>
     [GeneratedRegex(
 @"^\$?[A-Z]+\$?\d+$")]
     private static partial Regex CellReferencePattern();
@@ -78,6 +79,7 @@ readonly partial struct CellRangeReference
         return true;
     }
 
+    /// <summary>A1形式を確認して絶対参照の印を取り除き、行と列を解析します。</summary>
     static bool TryParseCellReference(string reference, out CellName result)
     {
         result = default;
@@ -91,8 +93,10 @@ readonly partial struct CellRangeReference
     /// </summary>
     sealed partial class CellRangeReferenceText
     {
+        /// <summary>シート名と両端のセル参照を取り出すための一致結果です。</summary>
         readonly Match match;
 
+        /// <summary>一致結果を保持し、参照の各部分をグループ名で取り出せるようにします。</summary>
         CellRangeReferenceText(Match match)
         {
             this.match = match;
@@ -138,8 +142,10 @@ readonly partial struct CellRangeReference
             return true;
         }
 
+        /// <summary>参照文字列から指定した名前のグループの文字列を取り出します。</summary>
         string GroupValue(string groupName) => match.Groups[groupName].Value;
 
+        /// <summary>省略可能な部分が一致しなかったときは空文字列ではなくnullを返します。</summary>
         string? OptionalGroupValue(string groupName)
         {
             var group = match.Groups[groupName];
@@ -148,6 +154,7 @@ readonly partial struct CellRangeReference
                 : null;
         }
 
+        /// <summary>引用されたシート名内のアポストロフィを考慮して、シート名と範囲の両端を分離します。</summary>
         [GeneratedRegex(
 @"^(?:(?:'(?<quotedSheet>(?:[^']|'')*)'|(?<sheet>[^!']*))!)?(?<startCell>[^!:]*)(?::(?<endCell>[^!:]*))?$")]
         private static partial Regex CellRangeReferencePattern();

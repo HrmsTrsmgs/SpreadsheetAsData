@@ -15,10 +15,14 @@ namespace Marimo.SpreadsheetAsData.CodeGeneration.Test.テスト補助;
 /// </summary>
 sealed class MSBuild連携テストプロジェクト : IDisposable
 {
+    /// <summary>「BasicStructure」ブックを生成器の入力として使うためのパスです。</summary>
     const string BasicStructureExcelFilePath = @"TestData\コード生成\BasicStructure.xlsx";
+    /// <summary>テスト用プロジェクトと参照するビルド出力をそろえる構成名です。</summary>
     const string Configuration = "Debug";
+    /// <summary>テスト用プロジェクトをビルドする対象フレームワークです。</summary>
     const string TargetFramework = "net11.0";
 
+    /// <summary>各テストが独立してプロジェクトを作成できる一時ディレクトリを用意します。</summary>
     MSBuild連携テストプロジェクト()
     {
         DirectoryPath =
@@ -46,6 +50,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
         File.ReadAllText(RepositoryFilePath(
             @"SpreadsheetAsData.Build\buildTransitive\Marimo.SpreadsheetAsData.Build.targets"));
 
+    /// <summary>テスト用ディレクトリと、そこに生成したファイルを削除します。</summary>
     public void Dispose()
     {
         if (Directory.Exists(DirectoryPath))
@@ -446,6 +451,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
         return scriptFilePath;
     }
 
+    /// <summary>配布パッケージと同じ相対配置にビルド定義とツールを用意します。</summary>
     void AddPackageLayout()
     {
         var buildTransitiveDirectory = Path.Combine(DirectoryPath, "Package", "buildTransitive");
@@ -480,6 +486,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
         }
     }
 
+    /// <summary>リポジトリ内の実ファイルをテスト用の配置先へコピーします。</summary>
     static void CopyRepositoryFile(
         string relativePathFromCSharpDirectory,
         string destinationPath)
@@ -490,6 +497,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
             true);
     }
 
+    /// <summary>CSharpディレクトリからの相対パスをテスト実行時の絶対パスに解決します。</summary>
     static string RepositoryFilePath(string relativePathFromCSharpDirectory) =>
         Path.GetFullPath(
             Path.Combine(
@@ -500,6 +508,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
                 "..",
                 relativePathFromCSharpDirectory));
 
+    /// <summary>指定のExcelファイルに対応する名前辞書をJSONとして配置します。</summary>
     static string WriteDictionary(
         string directoryPath,
         string excelFileName,
@@ -511,6 +520,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
         return filePath;
     }
 
+    /// <summary>Excelファイル名に対応してタスクが探す名前辞書のファイル名を返します。</summary>
     static string DictionaryFileName(string excelFileName) =>
         $"{Path.GetFileNameWithoutExtension(excelFileName)}.spreadsheetasdata.json";
 }
@@ -590,18 +600,25 @@ sealed record PowerShell実行結果(
 /// </summary>
 sealed class RecordingBuildEngine : IBuildEngine
 {
+    /// <summary>タスクが報告したエラーを発生順に保持します。</summary>
     internal List<BuildErrorEventArgs> Errors { get; } = [];
 
+    /// <summary>タスクが報告した警告を発生順に保持します。</summary>
     internal List<BuildWarningEventArgs> Warnings { get; } = [];
 
+    /// <summary>失敗後の続行を要求しないテスト用ビルドエンジンです。</summary>
     public bool ContinueOnError => false;
 
+    /// <summary>実プロジェクトの行に対応しないため0を返します。</summary>
     public int LineNumberOfTaskNode => 0;
 
+    /// <summary>実プロジェクトの列に対応しないため0を返します。</summary>
     public int ColumnNumberOfTaskNode => 0;
 
+    /// <summary>実プロジェクトを関連付けないため空文字列を返します。</summary>
     public string ProjectFileOfTaskNode => "";
 
+    /// <summary>子プロジェクトのビルドはこの記録用エンジンの対象外で、呼び出しは例外になります。</summary>
     public bool BuildProjectFile(
         string projectFileName,
         string[] targetNames,
@@ -609,19 +626,23 @@ sealed class RecordingBuildEngine : IBuildEngine
         IDictionary targetOutputs) =>
         throw new NotImplementedException();
 
+    /// <summary>テストの観測対象ではないカスタムイベントを無視します。</summary>
     public void LogCustomEvent(CustomBuildEventArgs e)
     {
     }
 
+    /// <summary>タスクが報告したエラーを後で検証できるように記録します。</summary>
     public void LogErrorEvent(BuildErrorEventArgs e)
     {
         Errors.Add(e);
     }
 
+    /// <summary>エラーや警告ではない通常のメッセージは記録しません。</summary>
     public void LogMessageEvent(BuildMessageEventArgs e)
     {
     }
 
+    /// <summary>タスクが報告した警告を後で検証できるように記録します。</summary>
     public void LogWarningEvent(BuildWarningEventArgs e)
     {
         Warnings.Add(e);

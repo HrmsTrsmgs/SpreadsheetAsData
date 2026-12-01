@@ -5,8 +5,11 @@ using Xunit;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
 
+/// <summary>利用側のプロジェクトで、復元・ビルド・デザイン時ビルド・Cleanが生成ソースをどう扱うかを検証します。</summary>
 public sealed class MSBuild連携タスクのテスト
 {
+    /// <summary>生成されたファイルはnullable有効の利用側で指定の警告をエラーとしてコンパイルできます。</summary>
+    /// <param name="diagnosticId">利用側のコンパイルでエラーとして扱う警告のID。</param>
     [Theory]
     [InlineData("CS8669")]
     [InlineData("CS8618")]
@@ -29,6 +32,7 @@ public sealed class MSBuild連携タスクのテスト
         action.Should().NotThrow();
     }
 
+    /// <summary>Excel項目ごとの名前空間で同名の生成型を併用できます。</summary>
     [Fact]
     public void Excel項目ごとの名前空間で同名の生成型を併用できます()
     {
@@ -46,6 +50,7 @@ public sealed class MSBuild連携タスクのテスト
         generatedAssembly.GetType("ArchiveModel.MasterBook").Should().NotBeNull();
     }
 
+    /// <summary>Excel項目の名前空間を変更または解除すると生成結果を更新します。</summary>
     [Fact]
     public void Excel項目の名前空間を変更または解除すると生成結果を更新します()
     {
@@ -60,6 +65,7 @@ public sealed class MSBuild連携タスクのテスト
         project.Generate(excelFilePath).SingleGeneratedSource.Should().Contain("namespace Generated;");
     }
 
+    /// <summary>パッケージ参照でブックごとに名前空間を分けてコンパイルし利用できます。</summary>
     [Fact]
     public async Task パッケージ参照でブックごとに名前空間を分けてコンパイルし利用できます()
     {
@@ -90,6 +96,7 @@ public sealed class MSBuild連携タスクのテスト
         tested.Output.Should().Contain("current:SalesData").And.Contain("archive:SalesData");
     }
 
+    /// <summary>引数なしの生成Bookは出力先のExcelを開きSaveもそのコピーだけを変更します。</summary>
     [Fact]
     public async Task 引数なしの生成Bookは出力先のExcelを開きSaveもそのコピーだけを変更します()
     {
@@ -132,6 +139,8 @@ public sealed class MSBuild連携タスクのテスト
         File.ReadAllBytes(sourcePath).Should().Equal(original);
     }
 
+    /// <summary>パッケージ参照で生成した型をコンパイルしてExcelを読み書きできます。</summary>
+    /// <param name="packageId">一時プロジェクトから参照するNuGetパッケージのID。</param>
     [Theory]
     [InlineData("Marimo.SpreadsheetAsData")]
     [InlineData("Marimo.SpreadsheetAsData.Build")]
@@ -155,6 +164,9 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Contain("SpreadsheetAsData.dll").And.NotContain("SpreadsheetAsData.Build.dll");
     }
 
+    /// <summary>OpenXml3を利用するパッケージと併用して生成型からExcelを読み書きできます。</summary>
+    /// <param name="packageId">一時プロジェクトから参照するNuGetパッケージのID。</param>
+    /// <param name="version">一時プロジェクトで参照するパッケージのバージョン。</param>
     [Theory]
     [InlineData("DocumentFormat.OpenXml", "3.5.1")]
     [InlineData("Marimo.DocumentAsData", "0.3.0")]
@@ -181,6 +193,8 @@ public sealed class MSBuild連携タスクのテスト
         tested.Output.Should().Contain("SalesData").And.Contain("saved:Updated");
     }
 
+    /// <summary>パッケージ参照のデザイン時ビルドは再生成せずExcelと生成コードを紐づけます。</summary>
+    /// <param name="packageId">一時プロジェクトから参照するNuGetパッケージのID。</param>
     [Theory]
     [InlineData("Marimo.SpreadsheetAsData")]
     [InlineData("Marimo.SpreadsheetAsData.Build")]
@@ -211,6 +225,8 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Contain("SpreadsheetAsData");
     }
 
+    /// <summary>パッケージ利用プロジェクトのCleanは元Excelと手書きコードを残して生成ソースを削除します。</summary>
+    /// <param name="packageId">一時プロジェクトから参照するNuGetパッケージのID。</param>
     [Theory]
     [InlineData("Marimo.SpreadsheetAsData")]
     [InlineData("Marimo.SpreadsheetAsData.Build")]
@@ -235,6 +251,8 @@ public sealed class MSBuild連携タスクのテスト
         File.Exists(Path.Combine(project.DirectoryPath, "Program.cs")).Should().BeTrue();
     }
 
+    /// <summary>パッケージ参照で生成対象から外したExcelの生成コードはCompileに含めません。</summary>
+    /// <param name="packageId">一時プロジェクトから参照するNuGetパッケージのID。</param>
     [Theory]
     [InlineData("Marimo.SpreadsheetAsData")]
     [InlineData("Marimo.SpreadsheetAsData.Build")]
@@ -257,6 +275,7 @@ public sealed class MSBuild連携タスクのテスト
             .Should().NotContain(it => it.StartsWith("BasicStructure.SpreadsheetAsData.g.cs|"));
     }
 
+    /// <summary>SpreadsheetAsData項目からExcelファイルの隣へ生成コードを出力します。</summary>
     [Fact]
     public void SpreadsheetAsData項目からExcelファイルの隣へ生成コードを出力します()
     {
@@ -274,6 +293,7 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Contain("public partial class BasicStructureBook : Workbook");
     }
 
+    /// <summary>生成コードは元Excelファイルへ紐づくメタデータを返します。</summary>
     [Fact]
     public void 生成コードは元Excelファイルへ紐づくメタデータを返します()
     {
@@ -289,6 +309,7 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Be("true");
     }
 
+    /// <summary>プロジェクト直下の辞書を使用します。</summary>
     [Fact]
     public void プロジェクト直下の辞書を使用します()
     {
@@ -309,6 +330,7 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Contain("public SalesSheet Sales => new(this);");
     }
 
+    /// <summary>Excelファイルと同じディレクトリの辞書をプロジェクト直下の辞書より優先します。</summary>
     [Fact]
     public void Excelファイルと同じディレクトリの辞書をプロジェクト直下の辞書より優先します()
     {
@@ -336,6 +358,7 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Contain("public SameDirectorySalesSheet SameDirectorySales => new(this);");
     }
 
+    /// <summary>異なるディレクトリにある同名Excelファイルの生成ファイルは衝突しません。</summary>
     [Fact]
     public void 異なるディレクトリにある同名Excelファイルの生成ファイルは衝突しません()
     {
@@ -354,6 +377,7 @@ public sealed class MSBuild連携タスクのテスト
                 ]);
     }
 
+    /// <summary>辞書を追加変更削除すると生成結果を更新します。</summary>
     [Fact]
     public void 辞書を追加変更削除すると生成結果を更新します()
     {
@@ -396,6 +420,7 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Contain("public SalesDataSheet SalesData => new(this);");
     }
 
+    /// <summary>不正な辞書JSONでは辞書ファイルを示して失敗します。</summary>
     [Fact]
     public void 不正な辞書JSONでは辞書ファイルを示して失敗します()
     {
@@ -413,6 +438,7 @@ public sealed class MSBuild連携タスクのテスト
         tested.Errors.Single().File.Should().Be(dictionaryFilePath);
     }
 
+    /// <summary>PowerShellからdotnet msbuildでコード生成できます。</summary>
     [Fact]
     public async Task PowerShellからdotnet_msbuildでコード生成できます()
     {
@@ -430,6 +456,7 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Contain("public partial class BasicStructureBook : Workbook");
     }
 
+    /// <summary>PowerShellからdotnet msbuildのDesignTimeBuildで生成コードを参照できます。</summary>
     [Fact]
     public async Task PowerShellからdotnet_msbuildのDesignTimeBuildで生成コードを参照できます()
     {
@@ -446,6 +473,7 @@ public sealed class MSBuild連携タスクのテスト
         tested.ExitCode.Should().Be(0, tested.Output);
     }
 
+    /// <summary>SDK形式プロジェクトでは生成コードを既定Compileと重複させず元Excelファイルへ紐づけます。</summary>
     [Fact]
     public async Task SDK形式プロジェクトでは生成コードを既定Compileと重複させず元Excelファイルへ紐づけます()
     {
@@ -461,6 +489,7 @@ public sealed class MSBuild連携タスクのテスト
         tested.ExitCode.Should().Be(0, tested.Output);
     }
 
+    /// <summary>DesignTimeBuild用targetsはVisual Studioが拒否する項目メタデータ条件を使いません。</summary>
     [Fact]
     public void DesignTimeBuild用targetsはVisual_Studioが拒否する項目メタデータ条件を使いません()
     {

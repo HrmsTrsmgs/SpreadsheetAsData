@@ -7,15 +7,23 @@ using Xunit;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
 
+/// <summary>コンパイルした生成Bookを利用する側から、構造の検証と型付きプロパティ経由の読み書きを確かめます。</summary>
 public sealed class コード生成アクセスのテスト
 {
+    /// <summary>「BasicStructure」ブックを生成器の入力として使うためのパスです。</summary>
     const string BasicStructureExcelFilePath = @"TestData\コード生成\BasicStructure.xlsx";
+    /// <summary>「テーブルなし」ブックを生成器の入力として使うためのパスです。</summary>
     const string WithoutTablesExcelFilePath = @"TestData\コード生成\テーブルなし.xlsx";
+    /// <summary>「統合」ブックを生成器の入力として使うためのパスです。</summary>
     const string IntegratedExcelFilePath = @"TestData\コード生成\統合.xlsx";
+    /// <summary>ブックスコープの単一セルと範囲の定義名を持つブックです。</summary>
     const string DefinedNamesExcelFilePath = @"TestData\コード生成\ブックスコープ\定義名.xlsx";
+    /// <summary>「定義名」ブックを生成器の入力として使うためのパスです。</summary>
     const string DefinedNamesWithSheetScopeExcelFilePath = @"TestData\コード生成\シートローカル単一セル\定義名.xlsx";
+    /// <summary>「定義名」ブックを生成器の入力として使うためのパスです。</summary>
     const string DefinedNamesWithoutCollisionsExcelFilePath = @"TestData\コード生成\衝突なし\定義名.xlsx";
 
+    /// <summary>Bookは各ワークシートを型付きプロパティとして公開します。</summary>
     [Fact]
     public void Bookは各ワークシートを型付きプロパティとして公開します()
     {
@@ -33,6 +41,7 @@ public sealed class コード生成アクセスのテスト
             generatedAssembly.GeneratedType("SalesDataSheet"));
     }
 
+    /// <summary>Bookはワークシートプロパティから型付きSheetを取得します。</summary>
     [Fact]
     public void Bookはワークシートプロパティから型付きSheetを取得します()
     {
@@ -48,6 +57,7 @@ public sealed class コード生成アクセスのテスト
         tested.Should().NotBeNull();
     }
 
+    /// <summary>同じSheetプロパティから取得した未格納セルへの最後の書き込みを保存します。</summary>
     [Fact]
     public void 同じSheetプロパティから取得した未格納セルへの最後の書き込みを保存します()
     {
@@ -72,6 +82,7 @@ public sealed class コード生成アクセスのテスト
         (savedBook.Sheets["SalesData"].Cells["XFD1048576"].Value as object).Should().Be("last");
     }
 
+    /// <summary>Bookは各Excelテーブルを型付きプロパティとして公開します。</summary>
     [Fact]
     public void Bookは各Excelテーブルを型付きプロパティとして公開します()
     {
@@ -89,6 +100,7 @@ public sealed class コード生成アクセスのテスト
             generatedAssembly.GeneratedType("SalesDetailTable"));
     }
 
+    /// <summary>BookはExcelテーブルプロパティから型付きTableを取得します。</summary>
     [Fact]
     public void BookはExcelテーブルプロパティから型付きTableを取得します()
     {
@@ -104,6 +116,7 @@ public sealed class コード生成アクセスのテスト
         tested.Should().NotBeNull();
     }
 
+    /// <summary>生成されたBook型からWorkbookの非型付きAPIも使用できます。</summary>
     [Fact]
     public void 生成されたBook型からWorkbookの非型付きAPIも使用できます()
     {
@@ -121,6 +134,8 @@ public sealed class コード生成アクセスのテスト
         tested["SalesData"].Should().NotBeNull();
     }
 
+    /// <summary>生成されたBook型は欠落を許すとテーブルや列が不足するファイルも開けます。</summary>
+    /// <param name="excelFilePath">このケースの入力となるExcelファイルのパス。</param>
     [Theory]
     [InlineData(WithoutTablesExcelFilePath)]
     [InlineData(@"TestData\コード生成\列不足.xlsx")]
@@ -134,6 +149,8 @@ public sealed class コード生成アクセスのテスト
         tested.Sheets.Keys.Should().Equal("SalesData", "ProductMaster");
     }
 
+    /// <summary>生成されたBook型は欠落を許すとテーブルや列が不足するStreamも開けます。</summary>
+    /// <param name="excelFilePath">このケースの入力となるExcelファイルのパス。</param>
     [Theory]
     [InlineData(WithoutTablesExcelFilePath)]
     [InlineData(@"TestData\コード生成\列不足.xlsx")]
@@ -148,6 +165,10 @@ public sealed class コード生成アクセスのテスト
         tested.Sheets.Keys.Should().Equal("SalesData", "ProductMaster");
     }
 
+    /// <summary>生成されたBook型はOpenで欠落を許してもReadに必要な項目がなければ失敗します。</summary>
+    /// <param name="sourceExcelFilePath">Book型を生成するためのテンプレートのパス。</param>
+    /// <param name="bookTypeName">生成元の構造を持ち、実行時の入力を開くBook型の名前。</param>
+    /// <param name="openedExcelFilePath">生成済みBook型を使って実行時に開くファイルのパス。</param>
     [Theory]
     [InlineData(BasicStructureExcelFilePath, "BasicStructureBook", WithoutTablesExcelFilePath)]
     [InlineData(BasicStructureExcelFilePath, "BasicStructureBook", @"TestData\コード生成\列不足.xlsx")]
@@ -165,6 +186,7 @@ public sealed class コード生成アクセスのテスト
         read.Should().Throw<Exception>().Which.Should().NotBeOfType<RuntimeBinderException>();
     }
 
+    /// <summary>Replaceは異なるスコープの同名定義名に対応すると失敗します。</summary>
     [Fact]
     public void Replaceは異なるスコープの同名定義名に対応すると失敗します()
     {
@@ -176,6 +198,7 @@ public sealed class コード生成アクセスのテスト
         replace.Should().Throw<Exception>().Which.Should().NotBeOfType<RuntimeBinderException>();
     }
 
+    /// <summary>生成されたBook型は必要なシートがないファイルをOpenすると<see cref="InvalidDataException"/> が報告されることを確認します。</summary>
     [Fact]
     public void 生成されたBook型は必要なシートがないファイルをOpenすると失敗します()
     {
@@ -195,6 +218,7 @@ public sealed class コード生成アクセスのテスト
             .WithInnerException<InvalidDataException>();
     }
 
+    /// <summary>生成されたBook型は必要なテーブルがないファイルをOpenすると<see cref="InvalidDataException"/> が報告されることを確認します。</summary>
     [Fact]
     public void 生成されたBook型は必要なテーブルがないファイルをOpenすると失敗します()
     {
@@ -213,6 +237,7 @@ public sealed class コード生成アクセスのテスト
             .WithInnerException<InvalidDataException>();
     }
 
+    /// <summary>生成されたBook型は必要なテーブル列がないファイルをOpenすると<see cref="InvalidDataException"/> が報告されることを確認します。</summary>
     [Fact]
     public void 生成されたBook型は必要なテーブル列がないファイルをOpenすると失敗します()
     {
@@ -231,6 +256,7 @@ public sealed class コード生成アクセスのテスト
             .WithInnerException<InvalidDataException>();
     }
 
+    /// <summary>生成されたBook型は必要なブックスコープの定義名がないファイルをOpenすると<see cref="InvalidDataException"/> が報告されることを確認します。</summary>
     [Fact]
     public void 生成されたBook型は必要なブックスコープの定義名がないファイルをOpenすると失敗します()
     {
@@ -249,6 +275,8 @@ public sealed class コード生成アクセスのテスト
             .WithInnerException<InvalidDataException>();
     }
 
+    /// <summary>生成されたBook型は単一セルのブック定義名が複数セルに変わったファイルをOpenすると<see cref="InvalidDataException"/> が報告されることを確認します。</summary>
+    /// <param name="allowMissingTargets">生成ブックを開くときに、欠落したテーブルや列を許容するかどうか。</param>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -270,6 +298,7 @@ public sealed class コード生成アクセスのテスト
             .WithInnerException<InvalidDataException>();
     }
 
+    /// <summary>生成されたBook型は必要なシートローカルの定義名がないファイルをOpenすると<see cref="InvalidDataException"/> が報告されることを確認します。</summary>
     [Fact]
     public void 生成されたBook型は必要なシートローカルの定義名がないファイルをOpenすると失敗します()
     {
@@ -288,6 +317,8 @@ public sealed class コード生成アクセスのテスト
             .WithInnerException<InvalidDataException>();
     }
 
+    /// <summary>生成されたBook型は単一セルのシートローカル定義名が複数セルに変わったファイルをOpenすると<see cref="InvalidDataException"/> が報告されることを確認します。</summary>
+    /// <param name="allowMissingTargets">生成ブックを開くときに、欠落したテーブルや列を許容するかどうか。</param>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -309,6 +340,7 @@ public sealed class コード生成アクセスのテスト
             .WithInnerException<InvalidDataException>();
     }
 
+    /// <summary>生成されたBook型は同名のブック定義名があっても必要なシートローカル定義名がなければOpenに<see cref="InvalidDataException"/> が報告されることを確認します。</summary>
     [Fact]
     public void 生成されたBook型は同名のブック定義名があっても必要なシートローカル定義名がなければOpenに失敗します()
     {
@@ -332,6 +364,7 @@ public sealed class コード生成アクセスのテスト
             .WithInnerException<InvalidDataException>();
     }
 
+    /// <summary>生成されたBook型は別シートの同名定義名を必要なシートローカル定義名の代わりにしません。</summary>
     [Fact]
     public void 生成されたBook型は別シートの同名定義名を必要なシートローカル定義名の代わりにしません()
     {
@@ -350,6 +383,10 @@ public sealed class コード生成アクセスのテスト
             .WithInnerException<InvalidDataException>();
     }
 
+    /// <summary>生成されたBook型は生成元になかったテーブルや列や定義名が追加されてもOpenできます。</summary>
+    /// <param name="sourceExcelFilePath">Book型を生成するためのテンプレートのパス。</param>
+    /// <param name="bookTypeName">生成元の構造を持ち、実行時の入力を開くBook型の名前。</param>
+    /// <param name="openedExcelFilePath">生成済みBook型を使って実行時に開くファイルのパス。</param>
     [Theory]
     [InlineData(WithoutTablesExcelFilePath, "テーブルなしBook", BasicStructureExcelFilePath)]
     [InlineData(@"TestData\コード生成\列不足.xlsx", "列不足Book", BasicStructureExcelFilePath)]
@@ -373,6 +410,9 @@ public sealed class コード生成アクセスのテスト
         tested.Should().NotThrow();
     }
 
+    /// <summary>生成されたBook型は複数セルの定義名が単一セルに変わってもOpenできます。</summary>
+    /// <param name="sourceExcelFilePath">Book型を生成するためのテンプレートのパス。</param>
+    /// <param name="openedExcelFilePath">生成済みBook型を使って実行時に開くファイルのパス。</param>
     [Theory]
     [InlineData(@"TestData\コード生成\単一セル定義名の範囲化\定義名.xlsx", DefinedNamesExcelFilePath)]
     [InlineData(@"TestData\コード生成\シートローカル単一セル定義名の範囲化\定義名.xlsx", DefinedNamesWithSheetScopeExcelFilePath)]
@@ -394,6 +434,7 @@ public sealed class コード生成アクセスのテスト
         tested.Should().NotThrow();
     }
 
+    /// <summary>生成されたBookは単一セルへ縮小した定義名もDataの範囲として読み込みます。</summary>
     [Fact]
     public void 生成されたBookは単一セルへ縮小した定義名もDataの範囲として読み込みます()
     {
@@ -410,6 +451,7 @@ public sealed class コード生成アクセスのテスト
         tested.Should().ContainSingle().Which.Should().Equal("main");
     }
 
+    /// <summary>生成されたBookはDataの範囲から単一セルへ縮小した定義名を置換します。</summary>
     [Fact]
     public void 生成されたBookはDataの範囲から単一セルへ縮小した定義名を置換します()
     {
@@ -430,6 +472,7 @@ public sealed class コード生成アクセスのテスト
         (book.Cell["main_cell"].Value as object).Should().Be("changed");
     }
 
+    /// <summary>生成されたBook型は定義名の参照位置だけが変わってもOpenできます。</summary>
     [Fact]
     public void 生成されたBook型は定義名の参照位置だけが変わってもOpenできます()
     {
@@ -450,6 +493,8 @@ public sealed class コード生成アクセスのテスト
         tested.Should().NotThrow();
     }
 
+    /// <summary>生成されたBook型はテーブルのデータ行が減っても空になってもOpenできます。</summary>
+    /// <param name="excelFilePath">このケースの入力となるExcelファイルのパス。</param>
     [Theory]
     [InlineData(@"TestData\コード生成\データ行減少.xlsx")]
     [InlineData(@"TestData\コード生成\データ行なし.xlsx")]
@@ -469,6 +514,7 @@ public sealed class コード生成アクセスのテスト
         tested.Should().NotThrow();
     }
 
+    /// <summary>生成されたBook型は必要なテーブルが別シートへ移動してもOpenできます。</summary>
     [Fact]
     public void 生成されたBook型は必要なテーブルが別シートへ移動してもOpenできます()
     {
@@ -485,6 +531,7 @@ public sealed class コード生成アクセスのテスト
         tested.Should().NotThrow();
     }
 
+    /// <summary>生成されたBook型は別テーブルの同名列を必要な列の代わりにしません。</summary>
     [Fact]
     public void 生成されたBook型は別テーブルの同名列を必要な列の代わりにしません()
     {
@@ -503,6 +550,7 @@ public sealed class コード生成アクセスのテスト
             .WithInnerException<InvalidDataException>();
     }
 
+    /// <summary>生成されたBook型はテーブルの列順だけが変わってもOpenできます。</summary>
     [Fact]
     public void 生成されたBook型はテーブルの列順だけが変わってもOpenできます()
     {
@@ -522,6 +570,7 @@ public sealed class コード生成アクセスのテスト
         tested.Should().NotThrow();
     }
 
+    /// <summary>生成されたBook型は構造の検証でOpenに失敗するとファイルを解放します。</summary>
     [Fact]
     public void 生成されたBook型は構造の検証でOpenに失敗するとファイルを解放します()
     {
@@ -547,6 +596,7 @@ public sealed class コード生成アクセスのテスト
         tested.Should().NotThrow();
     }
 
+    /// <summary>生成されたBook型は構造の検証条件の評価中に例外が発生してもファイルを解放します。</summary>
     [Fact]
     public void 生成されたBook型は構造の検証条件の評価中に例外が発生してもファイルを解放します()
     {
@@ -580,6 +630,7 @@ public sealed class コード生成アクセスのテスト
         }
     }
 
+    /// <summary>生成されたBook型は必要なシートがないStreamをOpenすると<see cref="InvalidDataException"/> が報告されることを確認します。</summary>
     [Fact]
     public void 生成されたBook型は必要なシートがないStreamをOpenすると失敗します()
     {
@@ -598,6 +649,7 @@ public sealed class コード生成アクセスのテスト
             .WithInnerException<InvalidDataException>();
     }
 
+    /// <summary>生成されたBook型は構造の検証でOpenに失敗しても呼び出し側のStreamを閉じません。</summary>
     [Fact]
     public void 生成されたBook型は構造の検証でOpenに失敗しても呼び出し側のStreamを閉じません()
     {
@@ -616,6 +668,7 @@ public sealed class コード生成アクセスのテスト
         stream.CanRead.Should().BeTrue();
     }
 
+    /// <summary>生成されたBook型はStreamから開けます。</summary>
     [Fact]
     public void 生成されたBook型はStreamから開けます()
     {
@@ -635,6 +688,7 @@ public sealed class コード生成アクセスのテスト
             .Should().Equal("SalesData", "ProductMaster");
     }
 
+    /// <summary>生成されたBookのReadとReplaceはCS0109をエラーとしてもコンパイルできます。</summary>
     [Fact]
     public void 生成されたBookのReadとReplaceはCS0109をエラーとしてもコンパイルできます()
     {
@@ -646,6 +700,7 @@ public sealed class コード生成アクセスのテスト
         action.Should().NotThrow();
     }
 
+    /// <summary>生成されたBookはDataを型引数なしで読み込みます。</summary>
     [Fact]
     public void 生成されたBookはDataを型引数なしで読み込みます()
     {
@@ -664,6 +719,7 @@ public sealed class コード生成アクセスのテスト
         tested.Should().Be("main");
     }
 
+    /// <summary>生成されたBookはシートローカルの単一セル定義名をDataへ読み込みます。</summary>
     [Fact]
     public void 生成されたBookはシートローカルの単一セル定義名をDataへ読み込みます()
     {
@@ -682,6 +738,7 @@ public sealed class コード生成アクセスのテスト
         tested.Should().Be(1d);
     }
 
+    /// <summary>生成されたBookはシートローカルの複数セル定義名をDataへ読み込みます。</summary>
     [Fact]
     public void 生成されたBookはシートローカルの複数セル定義名をDataへ読み込みます()
     {
@@ -705,6 +762,7 @@ public sealed class コード生成アクセスのテスト
         rows[1].Should().Equal(2d, 20.5d);
     }
 
+    /// <summary>生成されたBookはData型を明記せず置換できます。</summary>
     [Fact]
     public void 生成されたBookはData型を明記せず置換できます()
     {
@@ -727,6 +785,7 @@ public sealed class コード生成アクセスのテスト
             ]);
     }
 
+    /// <summary>生成されたBookはDataからシートローカルの単一セル定義名を置換します。</summary>
     [Fact]
     public void 生成されたBookはDataからシートローカルの単一セル定義名を置換します()
     {
@@ -758,6 +817,7 @@ public sealed class コード生成アクセスのテスト
             .Should().Be(2d);
     }
 
+    /// <summary>生成されたBookはDataからシートローカルの複数セル定義名を置換します。</summary>
     [Fact]
     public void 生成されたBookはDataからシートローカルの複数セル定義名を置換します()
     {
@@ -790,6 +850,7 @@ public sealed class コード生成アクセスのテスト
                 options => options.WithStrictOrdering());
     }
 
+    /// <summary>Sheetはそのシートに属するExcelテーブルを型付きプロパティとして公開します。</summary>
     [Fact]
     public void Sheetはそのシートに属するExcelテーブルを型付きプロパティとして公開します()
     {
@@ -806,6 +867,7 @@ public sealed class コード生成アクセスのテスト
         sheetType.GetProperty("ProductList").Should().BeNull();
     }
 
+    /// <summary>SheetはExcelテーブルプロパティから型付きTableを取得します。</summary>
     [Fact]
     public void SheetはExcelテーブルプロパティから型付きTableを取得します()
     {
@@ -821,6 +883,7 @@ public sealed class コード生成アクセスのテスト
         tested.Should().NotBeNull();
     }
 
+    /// <summary>生成されたSheet型からWorksheetの非型付きAPIも使用できます。</summary>
     [Fact]
     public void 生成されたSheet型からWorksheetの非型付きAPIも使用できます()
     {

@@ -7,6 +7,7 @@ namespace Marimo.SpreadsheetAsData.CodeGeneration;
 /// </summary>
 static class CodeGenerationOptionNames
 {
+    /// <summary>生成設定の名前辞書を、ブック・シート・列の文脈に応じて適用します。</summary>
     extension(CodeGenerationOptions self)
     {
         /// <summary>

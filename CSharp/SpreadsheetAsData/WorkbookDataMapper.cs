@@ -7,8 +7,10 @@ namespace Marimo.SpreadsheetAsData;
 /// </summary>
 sealed class WorkbookDataMapper(Workbook book)
 {
+    /// <summary>データプロパティに対応するExcel上の対象を、テーブル・単一セル・範囲に区別します。</summary>
     readonly union PropertyTarget(Table, Cell, CellRange);
 
+    /// <summary>ブックから公開インスタンスプロパティへ値を読み込みます。構造体でも同じインスタンスを更新します。</summary>
     internal T Read<T>()
     {
         // 値型でも各SetValueが同じインスタンスを更新するよう、一度だけボックス化します。
@@ -25,6 +27,7 @@ sealed class WorkbookDataMapper(Workbook book)
         return (T)data!;
     }
 
+    /// <summary>対応するテーブル・セル・範囲を、プロパティへ渡す行列挙・単一値・二次元の値に変換します。</summary>
     object? ReadPropertyValue(PropertyInfo property) =>
         ResolveTarget(property) switch
         {
@@ -33,9 +36,11 @@ sealed class WorkbookDataMapper(Workbook book)
             CellRange range => range.Values
         };
 
+    /// <summary>単一セルの空白を文字列プロパティには空文字列として渡します。</summary>
     static object? ReadCellValue(TypedValue value, Type propertyType) =>
         value is BlankValue && propertyType == typeof(string) ? "" : value.Value;
 
+    /// <summary>読み取り可能なプロパティの書き込み先を先に解決してから、ブックの値を置換します。</summary>
     internal void Replace<T>(
         T data,
         bool allowMissingTables,
@@ -55,6 +60,7 @@ sealed class WorkbookDataMapper(Workbook book)
         }
     }
 
+    /// <summary>項目の種類で欠落が許容され、テーブルにも定義名や範囲にも対応しない場合だけ置換を省きます。</summary>
     bool CanSkipMissingTarget(PropertyInfo property, bool allowMissingTables, bool allowMissingDefinedNames)
     {
         var isTableRows = property.PropertyType.IsGenericType
@@ -70,6 +76,7 @@ sealed class WorkbookDataMapper(Workbook book)
         return !FindTables(property, attribute?.Name).Any() && !HasRangeTarget(property, attribute);
     }
 
+    /// <summary>属性の名前とスコープ、明示された範囲参照、または名前規約で対応する範囲があるかを調べます。</summary>
     bool HasRangeTarget(PropertyInfo property, SpreadsheetNameAttribute? attribute) =>
         attribute is not null
             ? book.DefinedNames.Any(definedName =>
@@ -90,6 +97,7 @@ sealed class WorkbookDataMapper(Workbook book)
             : target;
     }
 
+    /// <summary>対応先がテーブル・セル・範囲のどれかに応じて、プロパティの値を書き込みます。</summary>
     static void ReplacePropertyValue<T>(PropertyInfo property, PropertyTarget target, T data)
     {
         switch (target)
@@ -109,7 +117,7 @@ sealed class WorkbookDataMapper(Workbook book)
     }
 
     /// <summary>
-    /// テーブルを定義名より優先します。二次元の値を受け取る場合は一セルでも範囲として扱います。
+    /// テーブルを先に検索し、見つからなければ定義名を解決します。二次元の値を要求するプロパティには単一セルも範囲として渡します。
     /// </summary>
     PropertyTarget ResolveTarget(PropertyInfo property, bool requireUniqueTable = false)
     {
@@ -171,6 +179,7 @@ sealed class WorkbookDataMapper(Workbook book)
         ).Single()
         .Invoke(typedTable, [rows]);
 
+    /// <summary>明示名では指定スコープから、それ以外ではプロパティ名に対応する一意な定義名から範囲を取得します。</summary>
     CellRange DefinedNameRange(PropertyInfo property, SpreadsheetNameAttribute? attribute)
     {
         if (attribute is not null)

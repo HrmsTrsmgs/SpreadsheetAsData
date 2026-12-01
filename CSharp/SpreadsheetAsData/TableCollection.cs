@@ -58,6 +58,7 @@ public class TableCollection : IEnumerable<Table>
         ).SingleOrDefault()
             ?? throw new KeyNotFoundException();
 
+    /// <summary>同じテーブル定義パートには、列挙経由でも名前からの取得でも同じテーブルを返します。</summary>
     Table GetTable(Worksheet sheet, Packaging.TableDefinitionPart tableDefinitionPart) =>
         cache.GetValue(
             tableDefinitionPart,

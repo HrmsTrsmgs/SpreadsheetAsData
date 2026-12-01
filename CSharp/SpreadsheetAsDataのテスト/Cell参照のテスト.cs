@@ -4,23 +4,29 @@ using Xunit;
 
 namespace Marimo.SpreadsheetAsData.Test;
 
+/// <summary>座標、A1参照、定義名でブックやシートから指定したセルに到達できる条件を検証します。</summary>
 public class Cell参照のテスト : IDisposable
 {
+    /// <summary>各テストが対象のシートやテーブルを取得する元のブックです。</summary>
     readonly Workbook book;
+    /// <summary>シートローカルの名前とブックスコープの名前を区別するためのシートです。</summary>
     readonly Worksheet sheet2;
 
+    /// <summary>定義名を含むブックを開き、シートローカルの参照に使うSheet2を取得します。</summary>
     public Cell参照のテスト()
     {
         book = Workbook.Open(@"TestData\定義名.xlsx");
         sheet2 = book.Sheets["Sheet2"];
     }
 
+    /// <summary>このテストが開いたブックを閉じます。</summary>
     public void Dispose()
     {
         book.Dispose();
         GC.SuppressFinalize(this);
     }
 
+    /// <summary>Cellはブックスコープの単一セル名からセルを取得します。</summary>
     [Fact]
     public void Cellはブックスコープの単一セル名からセルを取得します()
     {
@@ -29,6 +35,7 @@ public class Cell参照のテスト : IDisposable
         tested.Should().BeSameAs(sheet2.Cells["F33"]);
     }
 
+    /// <summary>Cellはワークシートスコープの単一セル名からセルを取得します。</summary>
     [Fact]
     public void Cellはワークシートスコープの単一セル名からセルを取得します()
     {
@@ -37,6 +44,7 @@ public class Cell参照のテスト : IDisposable
         tested.Should().BeSameAs(sheet2.Cells["E25"]);
     }
 
+    /// <summary>WorkbookのCellはシート名と列番号と行番号からWorksheetと同じセルを取得します。</summary>
     [Fact]
     public void WorkbookのCellはシート名と列番号と行番号からWorksheetと同じセルを取得します()
     {
@@ -46,6 +54,7 @@ public class Cell参照のテスト : IDisposable
         fromBook.Should().BeSameAs(fromWorksheet);
     }
 
+    /// <summary>WorkbookのCellはシート名とCellNameからWorksheetと同じセルを取得します。</summary>
     [Fact]
     public void WorkbookのCellはシート名とCellNameからWorksheetと同じセルを取得します()
     {
@@ -55,6 +64,7 @@ public class Cell参照のテスト : IDisposable
         fromBook.Should().BeSameAs(fromWorksheet);
     }
 
+    /// <summary>Cellは存在しないブックスコープの名前を指定した場合に<see cref="KeyNotFoundException"/> が報告されることを確認します。</summary>
     [Fact]
     public void Cellは存在しないブックスコープの名前を指定した場合に失敗します()
     {
@@ -63,6 +73,7 @@ public class Cell参照のテスト : IDisposable
         action.Should().Throw<KeyNotFoundException>();
     }
 
+    /// <summary>Cellは存在しないワークシートスコープの名前を指定した場合に<see cref="KeyNotFoundException"/> が報告されることを確認します。</summary>
     [Fact]
     public void Cellは存在しないワークシートスコープの名前を指定した場合に失敗します()
     {
@@ -71,6 +82,7 @@ public class Cell参照のテスト : IDisposable
         action.Should().Throw<KeyNotFoundException>();
     }
 
+    /// <summary>Cellはブックスコープの複数セル名では<see cref="InvalidOperationException"/> が報告されることを確認します。</summary>
     [Fact]
     public void Cellはブックスコープの複数セル名では失敗します()
     {
@@ -79,6 +91,7 @@ public class Cell参照のテスト : IDisposable
         action.Should().Throw<InvalidOperationException>();
     }
 
+    /// <summary>Cellはワークシートスコープの複数セル名では<see cref="InvalidOperationException"/> が報告されることを確認します。</summary>
     [Fact]
     public void Cellはワークシートスコープの複数セル名では失敗します()
     {
@@ -87,6 +100,7 @@ public class Cell参照のテスト : IDisposable
         action.Should().Throw<InvalidOperationException>();
     }
 
+    /// <summary>WorksheetのCellはA1形式のセル参照へ値を書き込めます。</summary>
     [Fact]
     public void WorksheetのCellはA1形式のセル参照へ値を書き込めます()
     {
@@ -97,6 +111,7 @@ public class Cell参照のテスト : IDisposable
         (tested.Value as object).Should().Be(9.9);
     }
 
+    /// <summary>WorksheetのCellは列番号と行番号からCellsと同じセルを取得します。</summary>
     [Fact]
     public void WorksheetのCellは列番号と行番号からCellsと同じセルを取得します()
     {
@@ -106,6 +121,7 @@ public class Cell参照のテスト : IDisposable
         fromCell.Should().BeSameAs(fromCells);
     }
 
+    /// <summary>WorksheetのCellはCellNameからCellsと同じセルを取得します。</summary>
     [Fact]
     public void WorksheetのCellはCellNameからCellsと同じセルを取得します()
     {

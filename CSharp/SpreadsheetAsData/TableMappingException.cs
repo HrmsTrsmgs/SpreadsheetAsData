@@ -12,6 +12,7 @@ public sealed class TableMappingException : Exception
     {
     }
 
+    /// <summary>対応付けに失敗したテーブルと行データ型を記録します。</summary>
     internal TableMappingException(
         Table table,
         Type mappingType)
@@ -20,6 +21,7 @@ public sealed class TableMappingException : Exception
         MappingType = mappingType;
     }
 
+    /// <summary>対応付けに失敗したテーブル、行型、列名を記録します。</summary>
     internal TableMappingException(
         Table table,
         Type mappingType,
@@ -29,6 +31,7 @@ public sealed class TableMappingException : Exception
         ColumnName = columnName;
     }
 
+    /// <summary>対応付けに失敗した列とプロパティを記録します。</summary>
     internal TableMappingException(
         Table table,
         Type mappingType,
@@ -40,6 +43,7 @@ public sealed class TableMappingException : Exception
         PropertyType = property.PropertyType;
     }
 
+    /// <summary>変換に失敗した行と元のセル値を列・プロパティの情報に加えます。</summary>
     internal TableMappingException(
         Table table,
         Type mappingType,
@@ -84,7 +88,7 @@ public sealed class TableMappingException : Exception
     public uint? WorksheetRowIndex { get; init; }
 
     /// <summary>
-    /// 値変換に失敗した元のセル値を取得または設定します。
+    /// 読み込み時のセル値、または書き込み時にセル値へ変換できなかったプロパティ値を示します。
     /// </summary>
     public object? SourceValue { get; init; }
 }

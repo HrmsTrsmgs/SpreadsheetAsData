@@ -63,13 +63,16 @@ public class CellRange
     /// </summary>
     public Cell BottomRightCell => sheet.Cells[bottomRight.ToString()];
 
+    /// <summary>上下両端のセルを含む行数です。</summary>
     int RowCount => (int)(bottomRight.RowIndex - topLeft.RowIndex + 1);
 
+    /// <summary>左右両端のセルを含む列数です。</summary>
     int ColumnCount => (int)(bottomRight.ColumnIndex - topLeft.ColumnIndex + 1);
 
     /// <summary>
     /// 範囲内のセル値を、左上から右下へ向かう行ごとの列挙として取得または設定します。
     /// </summary>
+    /// <exception cref="ArgumentException">書き込む行数または各行の列数がセル範囲と一致しない場合。寸法は書き込み前に検証します。</exception>
     public IEnumerable<IEnumerable<dynamic?>> Values
     {
         get =>

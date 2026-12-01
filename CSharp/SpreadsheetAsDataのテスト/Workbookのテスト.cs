@@ -7,15 +7,20 @@ using Xunit;
 
 namespace Marimo.SpreadsheetAsData.Test;
 
+/// <summary>ブックを開いてから閉じるまでの所有権・保存・ロックと、ブック単位のデータの読み書きを検証します。</summary>
 [Collection(nameof(CurrentDirectoryCollection))]
 public class Workbookのテスト : IDisposable
 {
 
+    /// <summary>各テストが入力ブックから取得して検証する Workbook です。</summary>
     readonly Workbook tested;
+    /// <summary>元のテストデータを変更せず、書き込みや保存を確認するための作業ファイルを管理します。</summary>
     readonly TemporaryExcelFiles temporaryFiles = new();
 
+    /// <summary>元のBook1.xlsxと区別してテスト用のコピーを参照するパスです。</summary>
     public const string コピーパス = @"TestData\Book1-Copy.xlsx";
 
+    /// <summary>保存やロックを検証しても元のBook1.xlsxを変更しないよう、一時コピーを開きます。</summary>
     public Workbookのテスト()
     {
         if (!File.Exists(コピーパス))
@@ -25,6 +30,7 @@ public class Workbookのテスト : IDisposable
         tested = Workbook.Open(temporaryFiles.Copy("Book1.xlsx"));
     }
 
+    /// <summary>ブックを閉じてから、このテストで使った一時ファイルを削除します。</summary>
     public void Dispose()
     {
         tested.Close();
@@ -32,6 +38,7 @@ public class Workbookのテスト : IDisposable
         GC.SuppressFinalize(this);
     }
 
+    /// <summary>Openはファイルを束縛します。</summary>
     [Fact]
     public void Openはファイルを束縛します()
     {
@@ -48,6 +55,7 @@ public class Workbookのテスト : IDisposable
         }
     }
 
+    /// <summary>Open中は元ファイルへの他からの書き込みを禁止します。</summary>
     [Fact]
     public void Open中は元ファイルへの他からの書き込みを禁止します()
     {
@@ -63,6 +71,7 @@ public class Workbookのテスト : IDisposable
         action.Should().Throw<IOException>();
     }
 
+    /// <summary>Save後も元ファイルへの他からの書き込みを禁止します。</summary>
     [Fact]
     public void Save後も元ファイルへの他からの書き込みを禁止します()
     {
@@ -80,6 +89,7 @@ public class Workbookのテスト : IDisposable
         action.Should().Throw<IOException>();
     }
 
+    /// <summary>同じファイルを二つのWorkbookで開いている間は保存できず片方を閉じれば保存できます。</summary>
     [Fact]
     public void 同じファイルを二つのWorkbookで開いている間は保存できず片方を閉じれば保存できます()
     {
@@ -101,6 +111,7 @@ public class Workbookのテスト : IDisposable
         (saved.Sheets["いろいろなデータ"].Cell["A1"].Value as object).Should().Be(9.9);
     }
 
+    /// <summary>Saveは既存の読み取りハンドルを変更せず元ファイルを切り替えます。</summary>
     [Fact]
     public void Saveは既存の読み取りハンドルを変更せず元ファイルを切り替えます()
     {
@@ -119,6 +130,7 @@ public class Workbookのテスト : IDisposable
         File.ReadAllBytes(filePath).Should().NotEqual(originalBytes);
     }
 
+    /// <summary>Save失敗時は元ファイルと書き込み禁止を維持し原因を除けば再保存できます。</summary>
     [Fact]
     public void Save失敗時は元ファイルと書き込み禁止を維持し原因を除けば再保存できます()
     {
@@ -147,6 +159,7 @@ public class Workbookのテスト : IDisposable
         (savedBook.Sheets["いろいろなデータ"].Cell["A1"].Value as object).Should().Be(9.9);
     }
 
+    /// <summary>OpenはMemoryStream上のブックを開きます。</summary>
     [Fact]
     public void OpenはMemoryStream上のブックを開きます()
     {
@@ -159,6 +172,7 @@ public class Workbookのテスト : IDisposable
             .Should().Equal("Sheet1", "Sheet2", "いろいろなデータ");
     }
 
+    /// <summary>Openは空ファイルを拒否し失敗後にファイルを解放します。</summary>
     [Fact]
     public void Openは空ファイルを拒否し失敗後にファイルを解放します()
     {
@@ -174,6 +188,7 @@ public class Workbookのテスト : IDisposable
         stream.Length.Should().Be(0);
     }
 
+    /// <summary>Openは読み取り専用のStream上のブックを開きます。</summary>
     [Fact]
     public void Openは読み取り専用のStream上のブックを開きます()
     {
@@ -185,6 +200,7 @@ public class Workbookのテスト : IDisposable
         (tested.Sheets["Sheet1"].Cell["A1"].Value as object).Should().Be("直接文字列");
     }
 
+    /// <summary>OpenはシークできないStream上のブックを開きます。</summary>
     [Fact]
     public void OpenはシークできないStream上のブックを開きます()
     {
@@ -196,6 +212,8 @@ public class Workbookのテスト : IDisposable
         (tested.Sheets["Sheet1"].Cell["A1"].Value as object).Should().Be("直接文字列");
     }
 
+    /// <summary>OpenはStreamの現在位置をブックの先頭として読み込みます。</summary>
+    /// <param name="prefixLength">ブックのバイト列の前に付けるデータのバイト数。</param>
     [Theory]
     [InlineData(1)]
     [InlineData(17)]
@@ -210,6 +228,8 @@ public class Workbookのテスト : IDisposable
         (tested.Sheets["Sheet1"].Cell["A1"].Value as object).Should().Be("直接文字列");
     }
 
+    /// <summary>Openは空のStreamで失敗しても呼び出し側のStreamを閉じません。</summary>
+    /// <param name="seekable">入力ストリームでシークが可能かどうか。</param>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -228,6 +248,7 @@ public class Workbookのテスト : IDisposable
         source.ToArray().Should().BeEmpty();
     }
 
+    /// <summary>Openは読み取り不可のStreamを内容を変更せず閉じずに拒否します。</summary>
     [Fact]
     public void Openは読み取り不可のStreamを内容を変更せず閉じずに拒否します()
     {
@@ -249,6 +270,7 @@ public class Workbookのテスト : IDisposable
         File.ReadAllBytes(filePath).Should().Equal(original);
     }
 
+    /// <summary>Openは再圧縮でサイズが増えるブックも固定容量のMemoryStreamで開いて閉じられます。</summary>
     [Fact]
     public void Openは再圧縮でサイズが増えるブックも固定容量のMemoryStreamで開いて閉じられます()
     {
@@ -265,6 +287,7 @@ public class Workbookのテスト : IDisposable
         tested.Should().NotThrow();
     }
 
+    /// <summary>OpenはFileStream上のブックを開きます。</summary>
     [Fact]
     public void OpenはFileStream上のブックを開きます()
     {
@@ -279,6 +302,7 @@ public class Workbookのテスト : IDisposable
             .Should().Equal("Sheet1", "Sheet2", "いろいろなデータ");
     }
 
+    /// <summary>Openは検証指定を省略した場合不正なOOXMLも開きます。</summary>
     [Fact]
     public void Openは検証指定を省略した場合不正なOOXMLも開きます()
     {
@@ -293,6 +317,7 @@ public class Workbookのテスト : IDisposable
         action.Should().NotThrow();
     }
 
+    /// <summary>Openは検証しない場合不正なOOXMLも開きます。</summary>
     [Fact]
     public void Openは検証しない場合不正なOOXMLも開きます()
     {
@@ -308,6 +333,7 @@ public class Workbookのテスト : IDisposable
         action.Should().NotThrow();
     }
 
+    /// <summary>Openは検証する場合正常なOOXMLを開きます。</summary>
     [Fact]
     public void Openは検証する場合正常なOOXMLを開きます()
     {
@@ -323,6 +349,7 @@ public class Workbookのテスト : IDisposable
         action.Should().NotThrow();
     }
 
+    /// <summary>Openは不正なOOXMLの検証で失敗するとファイルの束縛を解除します。</summary>
     [Fact]
     public void Openは不正なOOXMLの検証で失敗するとファイルの束縛を解除します()
     {
@@ -340,6 +367,7 @@ public class Workbookのテスト : IDisposable
         FluentActions.Invoking(() => File.Delete(filePath)).Should().NotThrow();
     }
 
+    /// <summary>Disposeは呼び出し側から渡されたStreamを閉じません。</summary>
     [Fact]
     public void Disposeは呼び出し側から渡されたStreamを閉じません()
     {
@@ -354,6 +382,7 @@ public class Workbookのテスト : IDisposable
         stream.CanWrite.Should().BeTrue();
     }
 
+    /// <summary>Stream版でも定義名からオブジェクトを読み込みます。</summary>
     [Fact]
     public void Stream版でも定義名からオブジェクトを読み込みます()
     {
@@ -370,6 +399,7 @@ public class Workbookのテスト : IDisposable
                 });
     }
 
+    /// <summary>Stream版のSaveAsは元のStreamを変更せず別ファイルへ保存します。</summary>
     [Fact]
     public void Stream版のSaveAsは元のStreamを変更せず別ファイルへ保存します()
     {
@@ -395,6 +425,8 @@ public class Workbookのテスト : IDisposable
         stream.ToArray().Should().Equal(original);
     }
 
+    /// <summary>SaveAsは書き込み不可のStreamからも元データを変更せず編集結果を保存します。</summary>
+    /// <param name="seekable">入力ストリームでシークが可能かどうか。</param>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -420,6 +452,7 @@ public class Workbookのテスト : IDisposable
         stream.CanRead.Should().BeTrue();
     }
 
+    /// <summary>SaveAsは途中位置から開いたStreamの前置データと元ブックを変更せず編集結果を保存します。</summary>
     [Fact]
     public void SaveAsは途中位置から開いたStreamの前置データと元ブックを変更せず編集結果を保存します()
     {
@@ -444,6 +477,7 @@ public class Workbookのテスト : IDisposable
         stream.CanRead.Should().BeTrue();
     }
 
+    /// <summary>SaveAs後に編集して再びSaveAsすると各保存時点の内容を別々に保持します。</summary>
     [Fact]
     public void SaveAs後に編集して再びSaveAsすると各保存時点の内容を別々に保持します()
     {
@@ -469,6 +503,7 @@ public class Workbookのテスト : IDisposable
         stream.ToArray().Should().Equal(original);
     }
 
+    /// <summary>SaveAsが保存先を開けず失敗しても元Streamと編集内容を保持して再保存できます。</summary>
     [Fact]
     public void SaveAsが保存先を開けず失敗しても元Streamと編集内容を保持して再保存できます()
     {
@@ -501,6 +536,7 @@ public class Workbookのテスト : IDisposable
         stream.CanRead.Should().BeTrue();
     }
 
+    /// <summary>SaveAsはシリアライズに失敗しても既存の保存先を変更しません。</summary>
     [Fact]
     public void SaveAsはシリアライズに失敗しても既存の保存先を変更しません()
     {
@@ -516,6 +552,7 @@ public class Workbookのテスト : IDisposable
         File.ReadAllBytes(savedPath).Should().Equal(originalBytes);
     }
 
+    /// <summary>SaveAsは書き出し中に失敗しても新しい保存先を残しません。</summary>
     [Fact]
     public void SaveAsは書き出し中に失敗しても新しい保存先を残しません()
     {
@@ -530,6 +567,7 @@ public class Workbookのテスト : IDisposable
         File.Exists(savedPath).Should().BeFalse();
     }
 
+    /// <summary>DisposeはSaveしていない変更を元のStreamへ書き込みません。</summary>
     [Fact]
     public void DisposeはSaveしていない変更を元のStreamへ書き込みません()
     {
@@ -544,6 +582,8 @@ public class Workbookのテスト : IDisposable
         stream.ToArray().Should().Equal(original);
     }
 
+    /// <summary>Stream版のSaveは拡張可否によらず元のStreamを変更せずに拒否します。</summary>
+    /// <param name="expandable">入力に使うメモリストリームの容量が拡張可能かどうか。</param>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -569,6 +609,7 @@ public class Workbookのテスト : IDisposable
         stream.ToArray().Should().Equal(original);
     }
 
+    /// <summary>Closeはファイルの束縛を解除します。</summary>
     [Fact]
     public void Closeはファイルの束縛を解除します()
     {
@@ -580,6 +621,7 @@ public class Workbookのテスト : IDisposable
         ).Should().NotThrow();
     }
 
+    /// <summary>Disposeはファイルの束縛を解除します。</summary>
     [Fact]
     public void Disposeはファイルの束縛を解除します()
     {
@@ -591,12 +633,14 @@ public class Workbookのテスト : IDisposable
         ).Should().NotThrow();
     }
 
+    /// <summary>Sheetsでシートが取得できます。</summary>
     [Fact]
     public void Sheetsでシートが取得できます()
     {
         tested.Sheets.Count.Should().Be(3);
     }
 
+    /// <summary>Sheetsはブック要素がない場合InvalidDataExceptionを投げます。</summary>
     [Fact]
     public void Sheetsはブック要素がない場合InvalidDataExceptionを投げます()
     {
@@ -606,30 +650,35 @@ public class Workbookのテスト : IDisposable
             .Should().Throw<InvalidDataException>();
     }
 
+    /// <summary>Sheetsに数字を指定してシートが取得できます。</summary>
     [Fact]
     public void Sheetsに数字を指定してシートが取得できます()
     {
         tested.Sheets[0].Name.Should().Be("Sheet1");
     }
 
+    /// <summary>Sheetsにシート名を指定してシートが取得できます。</summary>
     [Fact]
     public void Sheetsにシート名を指定してシートが取得できます()
     {
         tested.Sheets["Sheet1"].Name.Should().Be("Sheet1");
     }
 
+    /// <summary>インデクサに数字を指定してシートが取得できます。</summary>
     [Fact]
     public void インデクサに数字を指定してシートが取得できます()
     {
         tested[0].Name.Should().Be("Sheet1");
     }
 
+    /// <summary>インデクサにシート名を指定してシートが取得できます。</summary>
     [Fact]
     public void インデクサにシート名を指定してシートが取得できます()
     {
         tested["Sheet1"].Name.Should().Be("Sheet1");
     }
 
+    /// <summary>ReadTableは存在しないテーブル名を指定した場合に<see cref="KeyNotFoundException"/> が報告されることを確認します。</summary>
     [Fact]
     public void ReadTableは存在しないテーブル名を指定した場合に失敗します()
     {
@@ -647,6 +696,7 @@ public class Workbookのテスト : IDisposable
             .Should().Throw<KeyNotFoundException>();
     }
 
+    /// <summary>Saveはブックを閉じる前に元ファイルへ変更を反映します。</summary>
     [Fact]
     public void Saveはブックを閉じる前に元ファイルへ変更を反映します()
     {
@@ -661,6 +711,7 @@ public class Workbookのテスト : IDisposable
             .Should().Be(9.9);
     }
 
+    /// <summary>Saveは相対パスで開いた後に作業ディレクトリを変更しても元ファイルだけを更新します。</summary>
     [Fact]
     public void Saveは相対パスで開いた後に作業ディレクトリを変更しても元ファイルだけを更新します()
     {
@@ -697,6 +748,7 @@ public class Workbookのテスト : IDisposable
         }
     }
 
+    /// <summary>SaveはDispose後に呼び出すとファイルを再束縛せずに<see cref="ObjectDisposedException"/> が報告されることを確認します。</summary>
     [Fact]
     public void SaveはDispose後に呼び出すとファイルを再束縛せずに失敗します()
     {
@@ -710,6 +762,7 @@ public class Workbookのテスト : IDisposable
         FluentActions.Invoking(() => File.Delete(filePath)).Should().NotThrow();
     }
 
+    /// <summary>SaveAsはDispose後に呼び出すと保存先を変更せずに<see cref="ObjectDisposedException"/> が報告されることを確認します。</summary>
     [Fact]
     public void SaveAsはDispose後に呼び出すと保存先を変更せずに失敗します()
     {
@@ -725,6 +778,7 @@ public class Workbookのテスト : IDisposable
         File.ReadAllBytes(savedPath).Should().Equal(originalBytes);
     }
 
+    /// <summary>SaveAsは変更したセル値を別ファイルへ保存します。</summary>
     [Fact]
     public void SaveAsは変更したセル値を別ファイルへ保存します()
     {
@@ -743,6 +797,7 @@ public class Workbookのテスト : IDisposable
             .Should().Be(9.9);
     }
 
+    /// <summary>SaveAsは既存の読み取りハンドルを変更せず保存先を切り替えます。</summary>
     [Fact]
     public void SaveAsは既存の読み取りハンドルを変更せず保存先を切り替えます()
     {
@@ -763,6 +818,7 @@ public class Workbookのテスト : IDisposable
         (savedBook.Sheets["いろいろなデータ"].Cell["A1"].Value as object).Should().Be(9.9);
     }
 
+    /// <summary>SaveAsは保存元ファイルを変更しません。</summary>
     [Fact]
     public void SaveAsは保存元ファイルを変更しません()
     {
@@ -781,6 +837,7 @@ public class Workbookのテスト : IDisposable
             .Should().Be(1.1);
     }
 
+    /// <summary>SaveAsはWorkbookを閉じる前に変更したセル値を出力Streamへ保存します。</summary>
     [Fact]
     public void SaveAsはWorkbookを閉じる前に変更したセル値を出力Streamへ保存します()
     {
@@ -795,6 +852,7 @@ public class Workbookのテスト : IDisposable
         (savedBook.Sheets["Sheet1"].Cell["A1"].Value as object).Should().Be("保存した文字列");
     }
 
+    /// <summary>SaveAsは出力Streamの現在位置によらず先頭から文書を保存します。</summary>
     [Fact]
     public void SaveAsは出力Streamの現在位置によらず先頭から文書を保存します()
     {
@@ -812,6 +870,7 @@ public class Workbookのテスト : IDisposable
         (savedBook.Sheets["Sheet1"].Cell["A1"].Value as object).Should().Be("保存した文字列");
     }
 
+    /// <summary>SaveAsは保存結果より長い出力Streamの古い末尾を残さず読み直せます。</summary>
     [Fact]
     public void SaveAsは保存結果より長い出力Streamの古い末尾を残さず読み直せます()
     {
@@ -831,6 +890,7 @@ public class Workbookのテスト : IDisposable
         (savedBook.Sheets["Sheet1"].Cell["A1"].Value as object).Should().Be("保存した文字列");
     }
 
+    /// <summary>SaveAsで別Streamへ保存しても元ファイルは変更しません。</summary>
     [Fact]
     public void SaveAsで別Streamへ保存しても元ファイルは変更しません()
     {
@@ -849,6 +909,7 @@ public class Workbookのテスト : IDisposable
         File.ReadAllBytes(sourcePath).Should().Equal(original);
     }
 
+    /// <summary>SaveAsで別Streamへ保存しても元Streamは変更しません。</summary>
     [Fact]
     public void SaveAsで別Streamへ保存しても元Streamは変更しません()
     {
@@ -867,6 +928,7 @@ public class Workbookのテスト : IDisposable
         source.ToArray().Should().Equal(original);
     }
 
+    /// <summary>SaveAsとWorkbookのDisposeは出力Streamを閉じません。</summary>
     [Fact]
     public void SaveAsとWorkbookのDisposeは出力Streamを閉じません()
     {
@@ -884,6 +946,7 @@ public class Workbookのテスト : IDisposable
         destination.CanWrite.Should().BeTrue();
     }
 
+    /// <summary>SaveAsで異なるStreamへ保存すると各保存時点の内容を別々に保持します。</summary>
     [Fact]
     public void SaveAsで異なるStreamへ保存すると各保存時点の内容を別々に保持します()
     {
@@ -908,6 +971,7 @@ public class Workbookのテスト : IDisposable
         (second.Sheets["Sheet1"].Cell["A1"].Value as object).Should().Be("二回目");
     }
 
+    /// <summary>SaveAsはDispose後に呼び出すと出力Streamを変更せずに<see cref="ObjectDisposedException"/> が報告されることを確認します。</summary>
     [Fact]
     public void SaveAsはDispose後に呼び出すと出力Streamを変更せずに失敗します()
     {
@@ -922,6 +986,7 @@ public class Workbookのテスト : IDisposable
         destination.ToArray().Should().Equal(original);
     }
 
+    /// <summary>SaveAsはStreamへの出力途中の失敗を通知し元ファイルを変更せず出力Streamを閉じません。</summary>
     [Fact]
     public void SaveAsはStreamへの出力途中の失敗を通知し元ファイルを変更せず出力Streamを閉じません()
     {
@@ -945,6 +1010,7 @@ public class Workbookのテスト : IDisposable
         File.ReadAllBytes(sourcePath).Should().Equal(original);
     }
 
+    /// <summary>SaveAsはStreamへの出力途中の失敗を通知し元Streamを変更せず出力Streamを閉じません。</summary>
     [Fact]
     public void SaveAsはStreamへの出力途中の失敗を通知し元Streamを変更せず出力Streamを閉じません()
     {
@@ -968,6 +1034,7 @@ public class Workbookのテスト : IDisposable
         source.ToArray().Should().Equal(original);
     }
 
+    /// <summary>SaveAsは入力と同じStreamへの保存を元の内容を変更せずに拒否します。</summary>
     [Fact]
     public void SaveAsは入力と同じStreamへの保存を元の内容を変更せずに拒否します()
     {
@@ -989,6 +1056,7 @@ public class Workbookのテスト : IDisposable
         source.ToArray().Should().Equal(original);
     }
 
+    /// <summary>SaveAsは書き込み不可の出力Streamを変更せずに拒否します。</summary>
     [Fact]
     public void SaveAsは書き込み不可の出力Streamを変更せずに拒否します()
     {
@@ -1002,6 +1070,7 @@ public class Workbookのテスト : IDisposable
         destination.ToArray().Should().Equal(original);
     }
 
+    /// <summary>Readはプロパティ名と同じブックスコープの単一セル定義名からオブジェクトを読み込みます。</summary>
     [Fact]
     public void Readはプロパティ名と同じブックスコープの単一セル定義名からオブジェクトを読み込みます()
     {
@@ -1015,6 +1084,7 @@ public class Workbookのテスト : IDisposable
                 });
     }
 
+    /// <summary>Readは空白の単一セル定義名をstringプロパティの空文字列として読み込みます。</summary>
     [Fact]
     public void Readは空白の単一セル定義名をstringプロパティの空文字列として読み込みます()
     {
@@ -1024,6 +1094,7 @@ public class Workbookのテスト : IDisposable
         tested.Read<WorkbookData>().CustomerName.Should().BeEmpty();
     }
 
+    /// <summary>Readは構造体のプロパティへ読み込んだ値を保持します。</summary>
     [Fact]
     public void Readは構造体のプロパティへ読み込んだ値を保持します()
     {
@@ -1032,6 +1103,7 @@ public class Workbookのテスト : IDisposable
         tested.Read<StructWorkbookData>().CustomerName.Should().Be("山田太郎");
     }
 
+    /// <summary>Readはstaticプロパティを書き換えません。</summary>
     [Fact]
     public void Readはstaticプロパティを書き換えません()
     {
@@ -1049,6 +1121,7 @@ public class Workbookのテスト : IDisposable
         }
     }
 
+    /// <summary>Readは文字列セルをUri型のプロパティへ読み込めません。</summary>
     [Fact]
     public void Readは文字列セルをUri型のプロパティへ読み込めません()
     {
@@ -1058,6 +1131,7 @@ public class Workbookのテスト : IDisposable
         action.Should().Throw<Exception>();
     }
 
+    /// <summary>ReadはSpreadsheetName属性で指定した定義名からオブジェクトを読み込みます。</summary>
     [Fact]
     public void ReadはSpreadsheetName属性で指定した定義名からオブジェクトを読み込みます()
     {
@@ -1071,6 +1145,7 @@ public class Workbookのテスト : IDisposable
                 });
     }
 
+    /// <summary>ReadはSpreadsheetName属性で指定したシートローカルの単一セル定義名からオブジェクトを読み込みます。</summary>
     [Fact]
     public void ReadはSpreadsheetName属性で指定したシートローカルの単一セル定義名からオブジェクトを読み込みます()
     {
@@ -1081,6 +1156,7 @@ public class Workbookのテスト : IDisposable
             .Value.Should().Be("シートローカル");
     }
 
+    /// <summary>Readは自動変換したプロパティ名と一致するシートローカル定義名からオブジェクトを読み込みます。</summary>
     [Fact]
     public void Readは自動変換したプロパティ名と一致するシートローカル定義名からオブジェクトを読み込みます()
     {
@@ -1091,6 +1167,7 @@ public class Workbookのテスト : IDisposable
             .CellName.Should().Be("シートローカル");
     }
 
+    /// <summary>ReadはSpreadsheetName属性で指定した複数セル定義名からオブジェクトを読み込みます。</summary>
     [Fact]
     public void ReadはSpreadsheetName属性で指定した複数セル定義名からオブジェクトを読み込みます()
     {
@@ -1108,6 +1185,7 @@ public class Workbookのテスト : IDisposable
                 options => options.WithStrictOrdering());
     }
 
+    /// <summary>二次元のプロパティは単一セルの定義名も一行一列の範囲として読み書きします。</summary>
     [Fact]
     public void 二次元のプロパティは単一セルの定義名も一行一列の範囲として読み書きします()
     {
@@ -1119,6 +1197,7 @@ public class Workbookのテスト : IDisposable
         tested.Read<SingleCellRangeData>().Values.Single().Single().Should().Be("一セル");
     }
 
+    /// <summary>Readはプロパティ名と同じExcelテーブルから行データを読み込みます。</summary>
     [Fact]
     public void Readはプロパティ名と同じExcelテーブルから行データを読み込みます()
     {
@@ -1130,6 +1209,7 @@ public class Workbookのテスト : IDisposable
             .Should().Equal(1, 2, 3);
     }
 
+    /// <summary>Readはテーブルのnullableプロパティへ値と空白を読み込みます。</summary>
     [Fact]
     public void Readはテーブルのnullableプロパティへ値と空白を読み込みます()
     {
@@ -1141,6 +1221,7 @@ public class Workbookのテスト : IDisposable
         rows.Select(it => it.真偽値).Should().Equal(false, null);
     }
 
+    /// <summary>Replaceはテーブルのnullableプロパティの値とnullを書き込みます。</summary>
     [Fact]
     public void Replaceはテーブルのnullableプロパティの値とnullを書き込みます()
     {
@@ -1165,6 +1246,7 @@ public class Workbookのテスト : IDisposable
             .Should().Equal(new BlankValue(), true);
     }
 
+    /// <summary>ReadはSpreadsheetName属性で指定したExcelテーブルから行データを読み込みます。</summary>
     [Fact]
     public void ReadはSpreadsheetName属性で指定したExcelテーブルから行データを読み込みます()
     {
@@ -1176,6 +1258,7 @@ public class Workbookのテスト : IDisposable
             .Should().Equal(1, 2, 3);
     }
 
+    /// <summary>Replaceはプロパティ名と同じExcelテーブルへ行データを書き込みます。</summary>
     [Fact]
     public void Replaceはプロパティ名と同じExcelテーブルへ行データを書き込みます()
     {
@@ -1197,6 +1280,7 @@ public class Workbookのテスト : IDisposable
             .Should().Equal(4d, 5d, 6d);
     }
 
+    /// <summary>Replaceは既定で欠落したテーブルを飛ばします。</summary>
     [Fact]
     public void Replaceは既定で欠落したテーブルを飛ばします()
     {
@@ -1209,6 +1293,7 @@ public class Workbookのテスト : IDisposable
             .Should().Equal(4d, 2d, 3d);
     }
 
+    /// <summary>Replaceは既定で欠落した列を飛ばします。</summary>
     [Fact]
     public void Replaceは既定で欠落した列を飛ばします()
     {
@@ -1221,6 +1306,7 @@ public class Workbookのテスト : IDisposable
             .Should().Equal(4d, 2d, 3d);
     }
 
+    /// <summary>Replaceは既定で欠落した定義名を飛ばします。</summary>
     [Fact]
     public void Replaceは既定で欠落した定義名を飛ばします()
     {
@@ -1231,6 +1317,7 @@ public class Workbookのテスト : IDisposable
         (tested.Cell["CustomerName"].Value as object).Should().Be("佐藤花子");
     }
 
+    /// <summary>Replaceは属性で指定したブック定義名がなければ既定で飛ばします。</summary>
     [Fact]
     public void Replaceは属性で指定したブック定義名がなければ既定で飛ばします()
     {
@@ -1245,6 +1332,7 @@ public class Workbookのテスト : IDisposable
         (tested.Cell["CustomerName"].Value as object).Should().Be("佐藤花子");
     }
 
+    /// <summary>Replaceは欠落したシートローカル定義名を別スコープの同名で代用しません。</summary>
     [Fact]
     public void Replaceは欠落したシートローカル定義名を別スコープの同名で代用しません()
     {
@@ -1260,6 +1348,7 @@ public class Workbookのテスト : IDisposable
         (tested.Cell["CustomerName"].Value as object).Should().Be("山田太郎");
     }
 
+    /// <summary>Replaceは入力データに対応するプロパティがない既存列を保持します。</summary>
     [Fact]
     public void Replaceは入力データに対応するプロパティがない既存列を保持します()
     {
@@ -1272,6 +1361,7 @@ public class Workbookのテスト : IDisposable
             .Should().Be("さしすせそ");
     }
 
+    /// <summary>Replaceは入力データに対応しない既存テーブルを保持します。</summary>
     [Fact]
     public void Replaceは入力データに対応しない既存テーブルを保持します()
     {
@@ -1284,6 +1374,7 @@ public class Workbookのテスト : IDisposable
             .Should().Equal(1d, 2d, 3d);
     }
 
+    /// <summary>Replaceは欠落を許しても定義名を書き込み対象のテーブルとして扱いません。</summary>
     [Fact]
     public void Replaceは欠落を許しても定義名を書き込み対象のテーブルとして扱いません()
     {
@@ -1296,6 +1387,7 @@ public class Workbookのテスト : IDisposable
         (tested.Cell["CustomerName"].Value as object).Should().Be("山田太郎");
     }
 
+    /// <summary>Replaceは欠落を許してもテーブルを定義名として扱いません。</summary>
     [Fact]
     public void Replaceは欠落を許してもテーブルを定義名として扱いません()
     {
@@ -1308,6 +1400,7 @@ public class Workbookのテスト : IDisposable
             .Should().Equal(1d, 2d, 3d);
     }
 
+    /// <summary>Replaceは所属シートが存在しない定義名を既定で飛ばします。</summary>
     [Fact]
     public void Replaceは所属シートが存在しない定義名を既定で飛ばします()
     {
@@ -1322,6 +1415,7 @@ public class Workbookのテスト : IDisposable
         (tested.Cell["CustomerName"].Value as object).Should().Be("佐藤花子");
     }
 
+    /// <summary>Replaceは同じプロパティに複数のテーブルが対応すると失敗します。</summary>
     [Fact]
     public void Replaceは同じプロパティに複数のテーブルが対応すると失敗します()
     {
@@ -1355,6 +1449,7 @@ public class Workbookのテスト : IDisposable
         }
     }
 
+    /// <summary>ReplaceはSpreadsheetName属性で指定したExcelテーブルへ行データを書き込みます。</summary>
     [Fact]
     public void ReplaceはSpreadsheetName属性で指定したExcelテーブルへ行データを書き込みます()
     {
@@ -1376,6 +1471,7 @@ public class Workbookのテスト : IDisposable
             .Should().Equal(4d, 5d, 6d);
     }
 
+    /// <summary>Replaceはプロパティ名と同じブックスコープの単一セル定義名へオブジェクトを書き込みます。</summary>
     [Fact]
     public void Replaceはプロパティ名と同じブックスコープの単一セル定義名へオブジェクトを書き込みます()
     {
@@ -1390,6 +1486,7 @@ public class Workbookのテスト : IDisposable
         (tested.Cell["CustomerName"].Value as object).Should().Be("佐藤花子");
     }
 
+    /// <summary>ReplaceはSpreadsheetName属性で指定した定義名へオブジェクトを書き込みます。</summary>
     [Fact]
     public void ReplaceはSpreadsheetName属性で指定した定義名へオブジェクトを書き込みます()
     {
@@ -1404,6 +1501,7 @@ public class Workbookのテスト : IDisposable
         (tested.Cell["CustomerName"].Value as object).Should().Be("佐藤花子");
     }
 
+    /// <summary>Replaceはstaticプロパティをセルへ書き込みません。</summary>
     [Fact]
     public void Replaceはstaticプロパティをセルへ書き込みません()
     {
@@ -1414,6 +1512,7 @@ public class Workbookのテスト : IDisposable
         (tested.Cell["CustomerName"].Value as object).Should().Be("山田太郎");
     }
 
+    /// <summary>Replaceは書き込み専用プロパティを無視して読み取り可能なプロパティを書き込みます。</summary>
     [Fact]
     public void Replaceは書き込み専用プロパティを無視して読み取り可能なプロパティを書き込みます()
     {
@@ -1424,6 +1523,7 @@ public class Workbookのテスト : IDisposable
         (tested.Cell["CustomerName"].Value as object).Should().Be("佐藤花子");
     }
 
+    /// <summary>ReplaceはSpreadsheetName属性で指定したシートローカルの単一セル定義名へオブジェクトを書き込みます。</summary>
     [Fact]
     public void ReplaceはSpreadsheetName属性で指定したシートローカルの単一セル定義名へオブジェクトを書き込みます()
     {
@@ -1439,6 +1539,7 @@ public class Workbookのテスト : IDisposable
             .Should().Be("シートローカル");
     }
 
+    /// <summary>Replaceは自動変換したプロパティ名と一致するシートローカル定義名へオブジェクトを書き込みます。</summary>
     [Fact]
     public void Replaceは自動変換したプロパティ名と一致するシートローカル定義名へオブジェクトを書き込みます()
     {
@@ -1454,6 +1555,7 @@ public class Workbookのテスト : IDisposable
             .Should().Be("シートローカル");
     }
 
+    /// <summary>ReplaceはSpreadsheetName属性で指定した複数セル定義名へオブジェクトを書き込みます。</summary>
     [Fact]
     public void ReplaceはSpreadsheetName属性で指定した複数セル定義名へオブジェクトを書き込みます()
     {
@@ -1479,6 +1581,7 @@ public class Workbookのテスト : IDisposable
                 options => options.WithStrictOrdering());
     }
 
+    /// <summary>DefinedNamesはブック内の定義名を列挙します。</summary>
     [Fact]
     public void DefinedNamesはブック内の定義名を列挙します()
     {
@@ -1495,6 +1598,7 @@ public class Workbookのテスト : IDisposable
                 "CustomerName");
     }
 
+    /// <summary>DefinedNameはブックスコープではWorksheetを返しません。</summary>
     [Fact]
     public void DefinedNameはブックスコープではWorksheetを返しません()
     {
@@ -1511,6 +1615,7 @@ public class Workbookのテスト : IDisposable
         tested.Range.Should().BeSameAs(book.Range["book_cell"]);
     }
 
+    /// <summary>DefinedNameはワークシートスコープではWorksheetを返します。</summary>
     [Fact]
     public void DefinedNameはワークシートスコープではWorksheetを返します()
     {
@@ -1528,115 +1633,158 @@ public class Workbookのテスト : IDisposable
         tested.Range.Should().BeSameAs(sheet2.Range["cell_name"]);
     }
 
+    /// <summary>属性を使わずプロパティ名で定義名に対応するブックデータです。</summary>
     public sealed class WorkbookData
     {
+        /// <summary>定義名CustomerNameに対応する顧客名です。</summary>
         public string CustomerName { get; set; } = "";
     }
 
+    /// <summary>プロパティ名と異なる定義名を属性で指定したブックデータです。</summary>
     public sealed class AttributedWorkbookData
     {
+        /// <summary>Excel上の「CustomerName」に対応付けるプロパティです。</summary>
         [SpreadsheetName("CustomerName")]
         public string Name { get; set; } = "";
     }
 
+    /// <summary>ブックから値型のプロパティへ読み込んだ結果を検証する構造体です。</summary>
     public struct StructWorkbookData
     {
+        /// <summary>定義名CustomerNameに対応する顧客名です。</summary>
         public string CustomerName { get; set; }
     }
 
+    /// <summary>静的プロパティがインスタンスのマッピングから除かれることを確かめる型です。</summary>
     public sealed class StaticWorkbookData
     {
+        /// <summary>定義名CustomerNameに対応する顧客名です。</summary>
         public static string CustomerName { get; set; } = "静的な値";
     }
 
+    /// <summary>セル値をそのまま代入できないプロパティを持つブックデータです。</summary>
     public sealed class UriWorkbookData
     {
+        /// <summary>定義名CustomerNameに対応する顧客名です。</summary>
         public Uri? CustomerName { get; set; }
     }
 
+    /// <summary>置換時に値を取得できないプロパティと、取得可能な比較用プロパティを持つ型です。</summary>
     public sealed class WriteOnlyWorkbookData
     {
+        /// <summary>getterを持たず、置換時に読み出せないことを確認するプロパティです。</summary>
         [SuppressMessage("Performance", "CA1822", Justification = "インスタンスの書き込み専用プロパティを検証するため。")]
         public string CustomerName { set => throw new InvalidOperationException(); }
 
+        /// <summary>Excel上の「CustomerName」に対応付けるプロパティです。</summary>
         [SpreadsheetName("CustomerName")]
         public string Name { get; set; } = "";
     }
 
+    /// <summary>複数セルの定義名を二次元の値として受け取る型です。</summary>
     public sealed class AttributedWorkbookRangeData
     {
+        /// <summary>Excel上の「book_range」に対応付けるプロパティです。</summary>
         [SpreadsheetName("book_range")]
         public IEnumerable<IEnumerable<object?>> Values { get; set; } = [];
     }
 
+    /// <summary>単一セルでも二次元のプロパティには範囲として対応することを検証する型です。</summary>
     public sealed class SingleCellRangeData
     {
+        /// <summary>Excel上の「book_cell」に対応付けるプロパティです。</summary>
         [SpreadsheetName("book_cell")]
         public IEnumerable<IEnumerable<object?>> Values { get; set; } = [];
     }
 
+    /// <summary>属性でシートを指定してローカル定義名に対応付ける型です。</summary>
     public sealed class SheetScopedWorkbookData
     {
+        /// <summary>Excel上の「cell_name」に対応付けるプロパティです。</summary>
         [SpreadsheetName("cell_name", WorksheetName = "Sheet2")]
         public string Value { get; set; } = "";
     }
 
+    /// <summary>名前変換規約だけで定義名と対応付けるブックデータです。</summary>
     public sealed class ConventionWorkbookData
     {
+        /// <summary>名前変換規約によって対応するセルの値です。</summary>
         public string CellName { get; set; } = "";
     }
 
+    /// <summary>存在する定義名と存在しない定義名の両方を指定した型です。</summary>
     public sealed class MissingWorkbookNameData
     {
+        /// <summary>定義名CustomerNameに対応する顧客名です。</summary>
         public string CustomerName { get; set; } = "";
 
+        /// <summary>Excel上の「not_found」に対応付けるプロパティです。</summary>
         [SpreadsheetName("not_found")]
         public string MissingValue { get; set; } = "";
     }
 
+    /// <summary>指定したシートにないローカル定義名を含む型です。</summary>
     public sealed class MissingLocalNameData
     {
+        /// <summary>Excel上の「cell_name」に対応付けるプロパティです。</summary>
         [SpreadsheetName("cell_name", WorksheetName = "Sheet2")]
         public string CellName { get; set; } = "";
 
+        /// <summary>Excel上の「CustomerName」に対応付けるプロパティです。</summary>
         [SpreadsheetName("CustomerName", WorksheetName = "Sheet1")]
         public string MissingValue { get; set; } = "";
     }
 
+    /// <summary>実在しないシートを定義名のスコープに指定した型です。</summary>
     public sealed class MissingNameScopeData
     {
+        /// <summary>定義名CustomerNameに対応する顧客名です。</summary>
         public string CustomerName { get; set; } = "";
 
+        /// <summary>Excel上の「cell_name」に対応付けるプロパティです。</summary>
         [SpreadsheetName("cell_name", WorksheetName = "MissingSheet")]
         public string MissingValue { get; set; } = "";
     }
 
+    /// <summary>存在する列と欠落した列を同時に指定する行型です。</summary>
     public sealed class PartiallyMappedRow
     {
+        /// <summary>Excelに存在する列に書き込む整数です。</summary>
         public int 数値2 { get; set; }
 
+        /// <summary>列が見つからないときの振る舞いを検証するための項目です。</summary>
         public int 存在しない列 { get; set; }
     }
 
+    /// <summary>テーブル名と同名のプロパティで行データを読み書きする型です。</summary>
     public sealed class WorkbookTableData
     {
+        /// <summary>同名のテーブルに対応する行の列挙です。</summary>
         public IEnumerable<TestMappedRow> 型付き行マッピング { get; set; } = [];
     }
 
+    /// <summary>空白を保持できる行型をテーブルに対応付けるブックデータです。</summary>
     public sealed class NullableWorkbookTableData
     {
+        /// <summary>空白を保持する行型で扱うテーブルのデータです。</summary>
         public IEnumerable<NullableTableRowData> 空白数値マッピング { get; set; } = [];
     }
 
+    /// <summary>数値・小数・真偽値の空白をnullで受け取る行型です。</summary>
     public sealed class NullableTableRowData
     {
+        /// <summary>整数列から読み取った値です。空白はnullで保持します。</summary>
         public int? 数値 { get; set; }
+        /// <summary>小数列から読み取った値です。空白はnullで保持します。</summary>
         public double? 小数 { get; set; }
+        /// <summary>真偽値列から読み取った値です。空白はnullで保持します。</summary>
         public bool? 真偽値 { get; set; }
     }
 
+    /// <summary>プロパティ名と異なるExcelテーブル名を属性で指定した型です。</summary>
     public sealed class AttributedWorkbookTableData
     {
+        /// <summary>Excel上の「型付き行マッピング」に対応付けるプロパティです。</summary>
         [SpreadsheetName("型付き行マッピング")]
         public IEnumerable<TestMappedRow> OrderLines { get; set; } = [];
     }

@@ -8,6 +8,7 @@ namespace Marimo.SpreadsheetAsData.CodeGeneration.Test.テスト補助;
 /// </summary>
 static class GeneratedSourceAssertions
 {
+    /// <summary>生成ソースを構文木として解析し、検証に使う型宣言を抽出します。</summary>
     extension(IEnumerable<string> self)
     {
         /// <summary>
@@ -37,6 +38,7 @@ static class GeneratedSourceAssertions
             ).Single();
     }
 
+    /// <summary>生成型の宣言から検証対象のメンバーを取得します。</summary>
     extension(TypeDeclarationSyntax self)
     {
         /// <summary>
@@ -54,6 +56,7 @@ static class GeneratedSourceAssertions
             ).Single();
     }
 
+    /// <summary>生成されたメンバー宣言のXMLコメントを検査します。</summary>
     extension(MemberDeclarationSyntax self)
     {
         /// <summary>
@@ -88,6 +91,7 @@ static class GeneratedSourceAssertions
         }
     }
 
+    /// <summary>生成プロパティの属性に記述された引数を検査します。</summary>
     extension(PropertyDeclarationSyntax self)
     {
         /// <summary>
