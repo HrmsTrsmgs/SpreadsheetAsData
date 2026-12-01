@@ -1269,12 +1269,12 @@ public class Workbookのテスト : IDisposable
         replace.Should().Throw<Exception>().WithMessage("*存在しない定義名*");
     }
 
-    [Fact(Skip = "Replace欠落許容 03: 書き込み先の欠落を許す指定が未実装。欠落したブック定義名を飛ばせるようになったら解除。")]
-    public void Replaceは欠落を許したとき存在しないブック定義名を飛ばします()
+    [Fact]
+    public void Replaceは属性で指定したブック定義名がなければ既定で飛ばします()
     {
         using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
 
-        ReplaceAllowingMissingTargets(tested, new MissingWorkbookNameData
+        tested.Replace(new MissingWorkbookNameData
         {
             CustomerName = "佐藤花子",
             MissingValue = "書き込み先なし"
