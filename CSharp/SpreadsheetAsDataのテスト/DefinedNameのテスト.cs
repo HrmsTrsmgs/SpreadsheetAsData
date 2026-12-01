@@ -99,7 +99,7 @@ public class DefinedNameのテスト
         action.Should().ThrowExactly<InvalidOperationException>();
     }
 
-    [Fact(Skip = "定義名の数式 3 定義名自体が数式の場合の扱いを確認するまで保留。値の取得時に発生する例外を扱うときに解除します。")]
+    [Fact]
     public void Valueは定義名自体が数式で保存済み計算結果がなければエラーにします()
     {
         using var book = Workbook.Open(@"TestData\定義名の数式\定義名自体が数式.xlsx");

@@ -22,7 +22,7 @@ NuGetパッケージのMSBuild連携を使うと、`.xlsx` ファイルからブ
 
 * `Workbook`: `.xlsx` ワークブックを表します。
 * `Worksheet`: ワークシートを表します。
-* `DefinedName`: Excelの定義名を表します。単一セルの値、数値・文字列・真偽値の定数は `Value` から取得できます。定義名が参照する数式セルに保存済み計算結果がない場合、または外部ブックを参照する定義名に単一セル数値キャッシュがない場合は `InvalidOperationException` をスローします。セル範囲を表さない定義名では `Range` の取得時に `NotSupportedException` をスローします。
+* `DefinedName`: Excelの定義名を表します。単一セルの値、数値・文字列・真偽値の定数は `Value` から取得できます。数式を表す定義名または参照先セルに保存済み計算結果がない場合、または外部ブックを参照する定義名に単一セル数値キャッシュがない場合は、`Value` の取得時に `InvalidOperationException` をスローします。セル範囲を表さない定義名では `Range` の取得時に `NotSupportedException` をスローします。
 * `Cell`: セルを表します。
 * `CellRange`: セル範囲を表します。
 * `Table`: Excelテーブルを表します。

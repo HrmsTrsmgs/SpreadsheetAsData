@@ -147,9 +147,14 @@ public partial class Workbook : IDisposable
         }
 
         var constantValue = DefinedNameConstant(definedName.Text);
-        return constantValue is not null
-            ? new(name, worksheet, range: null, constantValue: constantValue)
-            : new(name, worksheet, worksheet?.Range[name] ?? Range[name]);
+        if (constantValue is not null)
+        {
+            return new(name, worksheet, range: null, constantValue: constantValue);
+        }
+
+        return CellRangeReference.TryParse(definedName.Text, out _)
+            ? new(name, worksheet, worksheet?.Range[name] ?? Range[name])
+            : new(name, worksheet, range: null);
     }
 
     static object? DefinedNameConstant(string text)
