@@ -100,9 +100,65 @@ public class Cellのテスト : IDisposable
             .Should().Be(new DateTime(2026, 11, 30, hour, minute, second));
     }
 
+    /// <summary>組み込み書式はブック内に書式コードを持たないため、スタイルの書式IDから時刻書式を解決する。</summary>
+    [Fact(Skip = "Excel日時セル読取 01: 組み込み時刻書式の読み取りに着手したら解除")]
+    public void Valueプロパティは組み込み時刻書式の数値を日時として読み込みます()
+    {
+        using var book = Workbook.Open(@"TestData\CellDates1900.xlsx");
+
+        (book.Cell["BuiltInTime"].Value as object).Should().Be(new DateTime(2026, 11, 30, 10, 30, 0));
+    }
+
+    /// <summary>シリアル値46356.4375を、ブックの1904日付システムで暦日時に変換する。</summary>
+    [Fact(Skip = "Excel日時セル読取 02: ブックの1904設定を日時変換に使うときに解除")]
+    public void Valueプロパティは1904日付システムの起点で日時を読み込みます()
+    {
+        using var book = Workbook.Open(@"TestData\CellDates1904.xlsx");
+
+        (book.Cell["EpochSample"].Value as object).Should().Be(new DateTime(2030, 12, 1, 10, 30, 0));
+    }
+
+    /// <summary>1900日付システムなら範囲内にある2957004も、1904日付システムでは数値として返す。</summary>
+    [Fact(Skip = "Excel日時セル読取 03: ブックの1904設定を範囲判定に渡すときに解除")]
+    public void Valueプロパティは1904日付システムの上限を超えたセルを数値として読み込みます()
+    {
+        using var book = Workbook.Open(@"TestData\CellDates1904.xlsx");
+
+        (book.Cell["DayAfterLast1904"].Value as object).Should().Be(2957004d);
+    }
+
+
+    /// <summary>Strict形式で <c>t="d"</c> が示すISO形式の日時・日付は、1904日付システムのブックでも記載どおりに読む。</summary>
+    [Theory]
+    [InlineData(
+        "EpochSample", 2030, 12, 1, 10, 30,
+        Skip = "Excel日時セル読取 04: Strict形式のISO日時の読み取りに着手したら解除")]
+    [InlineData(
+        "SerialZero", 1904, 1, 1, 0, 0,
+        Skip = "Excel日時セル読取 05: Strict形式の時刻のないISO日付の読み取りに着手したら解除")]
+    public void ValueプロパティはStrict形式の日付型のセルを保存された暦日時として読み込みます(
+        string definedName, int year, int month, int day, int hour, int minute)
+    {
+        using var book = Workbook.Open(@"TestData\CellDatesStrict1904.xlsx");
+        object? value = book.Cell[definedName].Value;
+
+        value.Should().BeOfType<DateTime>().Which.Should().Be(new DateTime(year, month, day, hour, minute, 0));
+    }
+
+    /// <summary>Strict形式で <c>t="str"</c> として保存された文字列は、ISO日時と同じ表記でも文字列として返す。</summary>
+    [Fact(Skip = "Excel日時セル読取 06: Strict形式のISO日時に見える文字列の確認に着手したら解除")]
+    public void ValueプロパティはStrict形式のISO日時に見える文字列を文字列として読み込みます()
+    {
+        using var book = Workbook.Open(@"TestData\CellDatesStrict1904.xlsx");
+        object? value = book.Cell["IsoText"].Value;
+
+        value.Should().BeOfType<string>().Which.Should().Be("2030-12-01T10:30:00.000");
+    }
+
     [Theory]
     [InlineData("yyyy-mm-dd hh:mm:ss")]
     [InlineData("dd/mm/yyyy")]
+    [InlineData("hh:mm:ss.000", Skip = "Excel日時セル読取 07: セル型に数値を明示した時刻書式の読み取りに着手したら解除")]
     public void Valueプロパティは異なるユーザー定義日時書式も日時として読み込みます(string formatCode)
     {
         using var book = Workbook.Open(CopyWithNumberFormat(formatCode));
