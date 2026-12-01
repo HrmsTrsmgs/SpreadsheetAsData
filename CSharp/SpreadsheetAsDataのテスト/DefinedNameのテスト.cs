@@ -61,7 +61,7 @@ public class DefinedNameのテスト
         book.DefinedNames.Single(it => it.Name == "Enabled").Value.Should().BeOfType<bool>().Which.Should().BeTrue();
     }
 
-    [Fact(Skip = "定義名の定数 4 真偽値の定数への対応前のため保留。FALSEの読み取りを扱うときに解除します。")]
+    [Fact]
     public void Valueは定義名のFALSEを真偽値のfalseとして返します()
     {
         using var book = Workbook.Open(@"TestData\定義名の定数\偽の定数.xlsx");
