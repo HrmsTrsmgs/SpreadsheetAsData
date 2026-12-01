@@ -64,7 +64,7 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Equal(false, true, false);
     }
 
-    [Fact(Skip = "Excel日時 04: テーブル行をDateTimeプロパティへ読み込めるようになったら解除")]
+    [Fact]
     public void 型付きTableは日時列の値をDateTimeプロパティへ読み込みます()
     {
         using var dateTimeBook = Workbook.Open(@"TestData\DateTimeTable.xlsx");

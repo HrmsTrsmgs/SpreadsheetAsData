@@ -115,7 +115,7 @@ public sealed class Order
 
 ### テーブル行の値変換
 
-現在対応しているプロパティ型は、`int`、`double`、`bool`、`string` と、`int?`、`double?`、`bool?`、`object`／`dynamic` です。
+読み取りに対応するプロパティ型は、`int`、`double`、`bool`、`string` と、`int?`、`double?`、`bool?`、`object`／`dynamic` です。`DateTime` プロパティには日時セルを読み込めます。
 
 | プロパティ型 | 読み込めるセル値 | 空白セルを読み込んだ値 |
 | --- | --- | --- |
