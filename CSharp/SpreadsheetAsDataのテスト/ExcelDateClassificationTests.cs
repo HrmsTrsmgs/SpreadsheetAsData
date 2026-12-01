@@ -233,7 +233,7 @@ public sealed class ExcelDateClassificationTests
     }
 
     [Theory]
-    [InlineData("-1e-8", Skip = "Excel日時セル判定 29: 1904日付システムの下限を下回る数値を判定するときに解除")]
+    [InlineData("-1e-8")]
     [InlineData("2957003.9999999995", Skip = "Excel日時セル判定 30: 1904日付システムの上限に最も近い下側の値をExcelが日付型にしないことを判定するときに解除")]
     [InlineData("2957004", Skip = "Excel日時セル判定 31: 1904日付システムの最終日の翌日の開始を判定するときに解除")]
     [InlineData("2957004.00000001", Skip = "Excel日時セル判定 32: 1904日付システムの上限直後を判定するときに解除")]
