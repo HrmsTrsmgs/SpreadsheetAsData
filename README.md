@@ -387,10 +387,10 @@ using var book = Workbook.Open("orders.xlsx");
 
 book.Sheets["Input"].Cells["B2"].Value = "Confirmed";
 book.Range["InputRange"].Values =
-[
-    ["A", 1],
-    ["B", 2]
-];
+    [
+        ["A", 1],
+        ["B", 2]
+    ];
 
 book.SaveAs("updated-orders.xlsx");
 ```

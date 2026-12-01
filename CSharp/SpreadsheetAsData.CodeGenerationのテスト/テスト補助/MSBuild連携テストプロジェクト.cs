@@ -21,10 +21,11 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
 
     MSBuild連携テストプロジェクト()
     {
-        DirectoryPath = Path.Combine(
-            Path.GetTempPath(),
-            "SpreadsheetAsData.Tests",
-            Guid.NewGuid().ToString("N"));
+        DirectoryPath =
+            Path.Combine(
+                Path.GetTempPath(),
+                "SpreadsheetAsData.Tests",
+                Guid.NewGuid().ToString("N"));
     }
 
     /// <summary>
@@ -105,21 +106,22 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
         IEnumerable<(string FilePath, string Namespace)> excelFiles)
     {
         var buildEngine = new RecordingBuildEngine();
-        var task = new GenerateSpreadsheetAsData
-        {
-            BuildEngine = buildEngine,
-            ExcelFiles =
-            [
-                .. from file in excelFiles
-                   select new TaskItem(file.FilePath, new Dictionary<string, string>
-                   {
-                       ["Namespace"] = file.Namespace
-                   })
-            ],
-            ProjectDirectory = DirectoryPath,
-            RootNamespace = "Generated",
-            IntermediateOutputPath = Path.Combine("obj", Configuration, TargetFramework)
-        };
+        var task =
+            new GenerateSpreadsheetAsData
+            {
+                BuildEngine = buildEngine,
+                ExcelFiles =
+                    [
+                        .. from file in excelFiles
+                           select new TaskItem(file.FilePath, new Dictionary<string, string>
+                           {
+                               ["Namespace"] = file.Namespace
+                           })
+                    ],
+                ProjectDirectory = DirectoryPath,
+                RootNamespace = "Generated",
+                IntermediateOutputPath = Path.Combine("obj", Configuration, TargetFramework)
+            };
 
         return new(
             task.Execute(),
@@ -348,8 +350,9 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
         string? packageReferences = null)
     {
         Directory.CreateDirectory(DirectoryPath);
-        using var assets = JsonDocument.Parse(File.ReadAllText(
-            RepositoryFilePath(@"SpreadsheetAsData.Build\obj\project.assets.json")));
+        using var assets =
+            JsonDocument.Parse(File.ReadAllText(
+                RepositoryFilePath(@"SpreadsheetAsData.Build\obj\project.assets.json")));
         File.WriteAllText(
             Path.Combine(DirectoryPath, "NuGet.Config"),
             new XElement("configuration",
@@ -365,8 +368,9 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
                         new XElement("packageSource", new XAttribute("key", $"cache{index}"),
                             new XElement("package", new XAttribute("pattern", "*"))))))
                 .ToString());
-        var version = XDocument.Load(RepositoryFilePath("SpreadsheetAsData.PackageMetadata.props"))
-            .Descendants("Version").Single().Value;
+        var version =
+            XDocument.Load(RepositoryFilePath("SpreadsheetAsData.PackageMetadata.props"))
+                .Descendants("Version").Single().Value;
         File.WriteAllText(
             Path.Combine(DirectoryPath, "Consumer.csproj"),
             $$"""
@@ -410,8 +414,9 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
             string value = saved.SalesData.Cells["A1"].Value;
             System.Console.WriteLine($"saved:{value}");
             """);
-        var configuration = typeof(GenerateSpreadsheetAsData).Assembly
-            .GetCustomAttributes<AssemblyConfigurationAttribute>().Single().Configuration;
+        var configuration =
+            typeof(GenerateSpreadsheetAsData).Assembly
+                .GetCustomAttributes<AssemblyConfigurationAttribute>().Single().Configuration;
         var scriptFilePath = Path.Combine(DirectoryPath, "PackageReference.ps1");
         File.WriteAllText(
             scriptFilePath,
@@ -561,17 +566,18 @@ sealed record PowerShell実行結果(
         string scriptFilePath,
         string workingDirectory)
     {
-        var result = await Process.RunAndCaptureTextAsync(new ProcessStartInfo
-        {
-            FileName = "pwsh",
-            Arguments = $"-NoProfile -ExecutionPolicy Bypass -File \"{scriptFilePath}\"",
-            WorkingDirectory = workingDirectory,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            // 一時プロジェクトの DLL がロックされたままにならないよう、子ビルドのノードを再利用しません。
-            Environment = { ["MSBUILDDISABLENODEREUSE"] = "1" }
-        });
+        var result =
+            await Process.RunAndCaptureTextAsync(new ProcessStartInfo
+            {
+                FileName = "pwsh",
+                Arguments = $"-NoProfile -ExecutionPolicy Bypass -File \"{scriptFilePath}\"",
+                WorkingDirectory = workingDirectory,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                // 一時プロジェクトの DLL がロックされたままにならないよう、子ビルドのノードを再利用しません。
+                Environment = { ["MSBUILDDISABLENODEREUSE"] = "1" }
+            });
 
         return new(
             result.ExitStatus.ExitCode,

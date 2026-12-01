@@ -70,10 +70,11 @@ readonly partial struct CellRangeReference
             return false;
         }
 
-        result = new(
-            referenceText.SheetName,
-            topLeft,
-            bottomRight);
+        result =
+            new(
+                referenceText.SheetName,
+                topLeft,
+                bottomRight);
         return true;
     }
 

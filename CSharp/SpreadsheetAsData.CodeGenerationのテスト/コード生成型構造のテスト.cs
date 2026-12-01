@@ -45,11 +45,12 @@ public sealed class コード生成型構造のテスト
             .AssemblyFrom(
                 GeneratedCodeInspection.GenerateSources(
                     DefinedNamesExcelFilePath,
-                    options => options.NameMappings = new()
-                    {
-                        ["sales_detail"] = "SpreadsheetNameAttribute",
-                        ["book.main_cell"] = "Title"
-                    }))
+                    options => options.NameMappings =
+                        new()
+                        {
+                            ["sales_detail"] = "SpreadsheetNameAttribute",
+                            ["book.main_cell"] = "Title"
+                        }))
             .DefinedTypes.Select(it => it.Name)
             .Should().Contain("SpreadsheetNameAttribute");
     }
@@ -146,12 +147,13 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたBook型は指定ファイルを開く静的Openメソッドを公開します()
     {
-        var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    BasicStructureExcelFilePath))
-            .GeneratedType("BasicStructureBook")
-            .GetMethod("Open", [typeof(string)]);
+        var tested =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        BasicStructureExcelFilePath))
+                .GeneratedType("BasicStructureBook")
+                .GetMethod("Open", [typeof(string)]);
 
         tested.Should().NotBeNull();
         tested.IsStatic.Should().BeTrue();
@@ -211,8 +213,9 @@ public sealed class コード生成型構造のテスト
         string generatedTypeName,
         string rowTypeName)
     {
-        var generatedAssembly = GeneratedCodeInspection.AssemblyFrom(
-            GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath));
+        var generatedAssembly =
+            GeneratedCodeInspection.AssemblyFrom(
+                GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath));
 
         var tested = generatedAssembly.GeneratedType(generatedTypeName).BaseType;
 
@@ -225,11 +228,12 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成された行データ型はTableRowを継承しないPOCOです()
     {
-        var dataType = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    BasicStructureExcelFilePath))
-            .GeneratedType("SalesDetail");
+        var dataType =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        BasicStructureExcelFilePath))
+                .GeneratedType("SalesDetail");
 
         dataType.BaseType.Should().Be<object>();
         dataType.Should().NotBeAssignableTo<TableRow>();
@@ -238,12 +242,13 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成された行データ型の列プロパティはpublicなgetterとsetterを持ちます()
     {
-        var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    BasicStructureExcelFilePath))
-            .GeneratedType("SalesDetail")
-            .GetProperty("CustomerId");
+        var tested =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        BasicStructureExcelFilePath))
+                .GeneratedType("SalesDetail")
+                .GetProperty("CustomerId");
 
         tested.Should().NotBeNull();
 

@@ -360,8 +360,9 @@ public class Cellのテスト : IDisposable
         document.WorkbookPart.Should().NotBeNull();
         var worksheet = document.WorkbookPart.WorksheetParts.Single().Worksheet;
         worksheet.Should().NotBeNull();
-        var tested = worksheet.Descendants<Spreadsheet.Cell>()
-            .Single(it => it.CellReference?.Value == "B1");
+        var tested =
+            worksheet.Descendants<Spreadsheet.Cell>()
+                .Single(it => it.CellReference?.Value == "B1");
 
         tested.CellFormula.Should().NotBeNull();
         tested.CellFormula.Text.Should().Be("A1*2");
@@ -463,9 +464,10 @@ public class Cellのテスト : IDisposable
 
         using var document = Packaging.SpreadsheetDocument.Open(filePath, false);
         document.WorkbookPart.Should().NotBeNull();
-        var worksheet = document.WorkbookPart.WorksheetParts
-            .Single(it => it.Uri.ToString().EndsWith("/sheet1.xml"))
-            .Worksheet;
+        var worksheet =
+            document.WorkbookPart.WorksheetParts
+                .Single(it => it.Uri.ToString().EndsWith("/sheet1.xml"))
+                .Worksheet;
         worksheet.Should().NotBeNull();
         var row = worksheet.Descendants<Spreadsheet.Row>().First();
 

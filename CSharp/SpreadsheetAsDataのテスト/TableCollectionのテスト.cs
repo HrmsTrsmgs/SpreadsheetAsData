@@ -38,11 +38,12 @@ public class TableCollectionのテスト : IDisposable
     [Fact]
     public void Tablesは列挙したExcelテーブルと名前から取得したExcelテーブルに同じオブジェクトを返します()
     {
-        var enumerated = (
-            from table in book.Tables
-            where table.Name == "型付き行マッピング"
-            select table
-        ).Single();
+        var enumerated =
+            (
+                from table in book.Tables
+                where table.Name == "型付き行マッピング"
+                select table
+            ).Single();
 
         var tested = book.Tables["型付き行マッピング"];
 
@@ -52,11 +53,12 @@ public class TableCollectionのテスト : IDisposable
     [Fact]
     public void Tablesは異なるワークシートにあるExcelテーブルも列挙します()
     {
-        var tested = (
-            from table in book.Tables
-            where table.Name == "別シート行列挙"
-            select table
-        ).Single();
+        var tested =
+            (
+                from table in book.Tables
+                where table.Name == "別シート行列挙"
+                select table
+            ).Single();
 
         tested.Worksheet.Should().BeSameAs(book.Sheets["Sheet3"]);
     }

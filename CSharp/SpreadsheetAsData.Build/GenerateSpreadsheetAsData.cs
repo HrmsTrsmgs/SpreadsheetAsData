@@ -108,9 +108,10 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
                 return;
             }
 
-            var sources = WorkbookWrapperGenerator.GenerateSources(
-                excelFilePath,
-                ConfigureOptions);
+            var sources =
+                WorkbookWrapperGenerator.GenerateSources(
+                    excelFilePath,
+                    ConfigureOptions);
 
             // どちらも生成ファイル名を持つ絶対パスなので、親ディレクトリがあります。
             Directory.CreateDirectory(Path.GetDirectoryName(outputFilePath)!);
@@ -215,9 +216,10 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
             return sameDirectoryDictionaryPath;
         }
 
-        var projectDirectoryDictionaryPath = Path.Combine(
-            ProjectDirectory,
-            Path.GetFileName(sameDirectoryDictionaryPath));
+        var projectDirectoryDictionaryPath =
+            Path.Combine(
+                ProjectDirectory,
+                Path.GetFileName(sameDirectoryDictionaryPath));
 
         return File.Exists(projectDirectoryDictionaryPath)
             ? projectDirectoryDictionaryPath

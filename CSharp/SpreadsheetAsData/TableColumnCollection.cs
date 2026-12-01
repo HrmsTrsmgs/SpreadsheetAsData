@@ -18,13 +18,14 @@ public class TableColumnCollection : IReadOnlyList<TableColumn>
     /// <param name="table">列定義を取得する Excel テーブル。</param>
     internal TableColumnCollection(Table table)
     {
-        items = [
-            .. from column in
-                (table.TableXml.TableColumns ?? throw new InvalidDataException())
-                    .Elements<Spreadsheet.TableColumn>()
-                    .WithIndex()
-               select new TableColumn(table, column.Value, column.Index)
-        ];
+        items =
+            [
+                .. from column in
+                    (table.TableXml.TableColumns ?? throw new InvalidDataException())
+                        .Elements<Spreadsheet.TableColumn>()
+                        .WithIndex()
+                   select new TableColumn(table, column.Value, column.Index)
+            ];
     }
 
     /// <summary>

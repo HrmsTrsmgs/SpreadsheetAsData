@@ -187,9 +187,10 @@ public partial class Workbook : IDisposable
         var parsedReference = CellRangeReference.Parse(reference);
         var sheetName = parsedReference.SheetName!;
         var closingBracket = sheetName.IndexOf(']');
-        var externalWorkbookIndex = int.Parse(
-            sheetName.AsSpan(1, closingBracket - 1),
-            CultureInfo.InvariantCulture) - 1;
+        var externalWorkbookIndex =
+            int.Parse(
+                sheetName.AsSpan(1, closingBracket - 1),
+                CultureInfo.InvariantCulture) - 1;
         var externalSheetName = sheetName[(closingBracket + 1)..];
         var cellReference = reference[(reference.IndexOf('!') + 1)..].Replace("$", "");
         // 外部参照の番号はブック内の列挙順で、パーツの列挙順とは限りません。
@@ -203,17 +204,19 @@ public partial class Workbook : IDisposable
             ((Packaging.ExternalWorkbookPart)WorkbookPart.GetPartById(externalReferenceId))
                 .ExternalLink!
                 .GetFirstChild<Spreadsheet.ExternalBook>();
-        var sheetId = externalBook!.SheetNames!
-            .Elements<Spreadsheet.SheetName>()
-            .Select((it, index) => (Name: it.Val!.Value, Index: index))
-            .Single(it => it.Name == externalSheetName)
-            .Index;
-        var cell = (externalBook!.SheetDataSet ?? throw new InvalidOperationException())
-            .Elements<Spreadsheet.ExternalSheetData>()
-            .Single(it => it.SheetId?.Value == sheetId)
-            .Elements<Spreadsheet.ExternalRow>()
-            .SelectMany(it => it.Elements<Spreadsheet.ExternalCell>())
-            .Single(it => it.CellReference?.Value == cellReference);
+        var sheetId =
+            externalBook!.SheetNames!
+                .Elements<Spreadsheet.SheetName>()
+                .Select((it, index) => (Name: it.Val!.Value, Index: index))
+                .Single(it => it.Name == externalSheetName)
+                .Index;
+        var cell =
+            (externalBook!.SheetDataSet ?? throw new InvalidOperationException())
+                .Elements<Spreadsheet.ExternalSheetData>()
+                .Single(it => it.SheetId?.Value == sheetId)
+                .Elements<Spreadsheet.ExternalRow>()
+                .SelectMany(it => it.Elements<Spreadsheet.ExternalCell>())
+                .Single(it => it.CellReference?.Value == cellReference);
 
         var value = cell.GetFirstChild<Spreadsheet.Xstring>()?.Text ?? throw new InvalidOperationException();
         var dataType = cell.DataType?.Value;

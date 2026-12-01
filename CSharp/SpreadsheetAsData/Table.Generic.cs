@@ -26,12 +26,13 @@ public class Table<T> : Table, IEnumerable<T>
         : base(source.TableDefinitionPart, source.Worksheet)
     {
         ValidateMappingTypeCanBeCreated();
-        mappings = [
-            .. from property in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
-               let name = property.GetCustomAttribute<SpreadsheetNameAttribute>()?.Name
-               where name is not null || HasPublicGetter(property) && HasPublicSetter(property)
-               select new ColumnMapping(property, name)
-        ];
+        mappings =
+            [
+                .. from property in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                   let name = property.GetCustomAttribute<SpreadsheetNameAttribute>()?.Name
+                   where name is not null || HasPublicGetter(property) && HasPublicSetter(property)
+                   select new ColumnMapping(property, name)
+            ];
         ValidateColumns();
     }
 

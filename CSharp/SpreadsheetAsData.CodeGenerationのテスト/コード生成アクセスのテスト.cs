@@ -18,12 +18,14 @@ public sealed class コード生成アクセスのテスト
     [Fact]
     public void Bookは各ワークシートを型付きプロパティとして公開します()
     {
-        var generatedAssembly = GeneratedCodeInspection.AssemblyFrom(
-            GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath));
+        var generatedAssembly =
+            GeneratedCodeInspection.AssemblyFrom(
+                GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath));
 
-        var tested = generatedAssembly
-            .GeneratedType("BasicStructureBook")
-            .GetProperty("SalesData");
+        var tested =
+            generatedAssembly
+                .GeneratedType("BasicStructureBook")
+                .GetProperty("SalesData");
 
         tested.Should().NotBeNull();
         tested.PropertyType.Should().Be(
@@ -33,10 +35,11 @@ public sealed class コード生成アクセスのテスト
     [Fact]
     public void Bookはワークシートプロパティから型付きSheetを取得します()
     {
-        using var book = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath))
-            .GeneratedInstance<Workbook>("BasicStructureBook");
+        using var book =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath))
+                .GeneratedInstance<Workbook>("BasicStructureBook");
 
         dynamic bookAccessor = book;
         var tested = bookAccessor.SalesData as object;
@@ -50,9 +53,10 @@ public sealed class コード生成アクセスのテスト
         using var temporaryFiles = new TemporaryExcelFiles();
         var filePath = temporaryFiles.Copy(BasicStructureExcelFilePath);
 
-        using (var tested = GeneratedCodeInspection
-                   .AssemblyFrom(GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath))
-                   .GeneratedInstance<Workbook>("BasicStructureBook", filePath))
+        using (var tested =
+            GeneratedCodeInspection
+                       .AssemblyFrom(GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath))
+                       .GeneratedInstance<Workbook>("BasicStructureBook", filePath))
         {
             dynamic bookAccessor = tested;
             Cell firstCell = bookAccessor.SalesData.Cells["XFD1048576"];
@@ -70,12 +74,14 @@ public sealed class コード生成アクセスのテスト
     [Fact]
     public void Bookは各Excelテーブルを型付きプロパティとして公開します()
     {
-        var generatedAssembly = GeneratedCodeInspection.AssemblyFrom(
-            GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath));
+        var generatedAssembly =
+            GeneratedCodeInspection.AssemblyFrom(
+                GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath));
 
-        var tested = generatedAssembly
-            .GeneratedType("BasicStructureBook")
-            .GetProperty("SalesDetail");
+        var tested =
+            generatedAssembly
+                .GeneratedType("BasicStructureBook")
+                .GetProperty("SalesDetail");
 
         tested.Should().NotBeNull();
         tested.PropertyType.Should().Be(
@@ -85,10 +91,11 @@ public sealed class コード生成アクセスのテスト
     [Fact]
     public void BookはExcelテーブルプロパティから型付きTableを取得します()
     {
-        using var book = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath))
-            .GeneratedInstance<Workbook>("BasicStructureBook");
+        using var book =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath))
+                .GeneratedInstance<Workbook>("BasicStructureBook");
 
         dynamic bookAccessor = book;
         var tested = bookAccessor.SalesDetail as object;
@@ -99,11 +106,12 @@ public sealed class コード生成アクセスのテスト
     [Fact]
     public void 生成されたBook型からWorkbookの非型付きAPIも使用できます()
     {
-        using var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    BasicStructureExcelFilePath))
-            .GeneratedInstance<Workbook>("BasicStructureBook");
+        using var tested =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        BasicStructureExcelFilePath))
+                .GeneratedInstance<Workbook>("BasicStructureBook");
 
         tested.Sheets.Should().NotBeNull();
         tested.Tables.Should().NotBeNull();
@@ -118,11 +126,13 @@ public sealed class コード生成アクセスのテスト
         var generatedType = CompileBookType(BasicStructureExcelFilePath, "BasicStructureBook");
 
         // 生成元のSalesDataとProductMasterは、開くファイルには存在しません。
-        var tested = () =>
-        {
-            using var book = generatedType.InvokeStaticMethod<Workbook>(
-                "Open", DefinedNamesExcelFilePath);
-        };
+        var tested =
+            () =>
+            {
+                using var book =
+                    generatedType.InvokeStaticMethod<Workbook>(
+                        "Open", DefinedNamesExcelFilePath);
+            };
 
         // リフレクション経由の呼び出しでは、Openの例外がInnerExceptionに入ります。
         tested.Should().Throw<TargetInvocationException>()
@@ -135,11 +145,13 @@ public sealed class コード生成アクセスのテスト
         var generatedType = CompileBookType(BasicStructureExcelFilePath, "BasicStructureBook");
 
         // SalesDataとProductMasterはありますが、sales_detailとProductListはありません。
-        var tested = () =>
-        {
-            using var book = generatedType.InvokeStaticMethod<Workbook>(
-                "Open", WithoutTablesExcelFilePath);
-        };
+        var tested =
+            () =>
+            {
+                using var book =
+                    generatedType.InvokeStaticMethod<Workbook>(
+                        "Open", WithoutTablesExcelFilePath);
+            };
 
         tested.Should().Throw<TargetInvocationException>()
             .WithInnerException<InvalidDataException>();
@@ -151,11 +163,13 @@ public sealed class コード生成アクセスのテスト
         var generatedType = CompileBookType(BasicStructureExcelFilePath, "BasicStructureBook");
 
         // シートとテーブルは同じですが、sales_detailのDescription列がありません。
-        var tested = () =>
-        {
-            using var book = generatedType.InvokeStaticMethod<Workbook>(
-                "Open", @"TestData\コード生成\列不足.xlsx");
-        };
+        var tested =
+            () =>
+            {
+                using var book =
+                    generatedType.InvokeStaticMethod<Workbook>(
+                        "Open", @"TestData\コード生成\列不足.xlsx");
+            };
 
         tested.Should().Throw<TargetInvocationException>()
             .WithInnerException<InvalidDataException>();
@@ -167,11 +181,13 @@ public sealed class コード生成アクセスのテスト
         var generatedType = CompileBookType(DefinedNamesExcelFilePath, "定義名Book");
 
         // シートとテーブル、main_cellはありますが、main_rangeとtotalはありません。
-        var tested = () =>
-        {
-            using var book = generatedType.InvokeStaticMethod<Workbook>(
-                "Open", IntegratedExcelFilePath);
-        };
+        var tested =
+            () =>
+            {
+                using var book =
+                    generatedType.InvokeStaticMethod<Workbook>(
+                        "Open", IntegratedExcelFilePath);
+            };
 
         tested.Should().Throw<TargetInvocationException>()
             .WithInnerException<InvalidDataException>();
@@ -183,11 +199,13 @@ public sealed class コード生成アクセスのテスト
         var generatedType = CompileBookType(DefinedNamesExcelFilePath, "定義名Book");
 
         // main_cellの参照先だけがE1からE1:F1へ広がり、他の構造と値は同じです。
-        var tested = () =>
-        {
-            using var book = generatedType.InvokeStaticMethod<Workbook>(
-                "Open", @"TestData\コード生成\単一セル定義名の範囲化\定義名.xlsx");
-        };
+        var tested =
+            () =>
+            {
+                using var book =
+                    generatedType.InvokeStaticMethod<Workbook>(
+                        "Open", @"TestData\コード生成\単一セル定義名の範囲化\定義名.xlsx");
+            };
 
         tested.Should().Throw<TargetInvocationException>()
             .WithInnerException<InvalidDataException>();
@@ -199,11 +217,13 @@ public sealed class コード生成アクセスのテスト
         var generatedType = CompileBookType(DefinedNamesWithSheetScopeExcelFilePath, "定義名Book");
 
         // シート、テーブル、ブックスコープの定義名は同じですが、sales_dataのlocal_cellはありません。
-        var tested = () =>
-        {
-            using var book = generatedType.InvokeStaticMethod<Workbook>(
-                "Open", DefinedNamesExcelFilePath);
-        };
+        var tested =
+            () =>
+            {
+                using var book =
+                    generatedType.InvokeStaticMethod<Workbook>(
+                        "Open", DefinedNamesExcelFilePath);
+            };
 
         tested.Should().Throw<TargetInvocationException>()
             .WithInnerException<InvalidDataException>();
@@ -215,11 +235,13 @@ public sealed class コード生成アクセスのテスト
         var generatedType = CompileBookType(DefinedNamesWithSheetScopeExcelFilePath, "定義名Book");
 
         // sales_dataのlocal_cellだけがA2からA2:B2へ広がり、他の構造と値は同じです。
-        var tested = () =>
-        {
-            using var book = generatedType.InvokeStaticMethod<Workbook>(
-                "Open", @"TestData\コード生成\シートローカル単一セル定義名の範囲化\定義名.xlsx");
-        };
+        var tested =
+            () =>
+            {
+                using var book =
+                    generatedType.InvokeStaticMethod<Workbook>(
+                        "Open", @"TestData\コード生成\シートローカル単一セル定義名の範囲化\定義名.xlsx");
+            };
 
         tested.Should().Throw<TargetInvocationException>()
             .WithInnerException<InvalidDataException>();
@@ -228,18 +250,21 @@ public sealed class コード生成アクセスのテスト
     [Fact]
     public void 生成されたBook型は同名のブック定義名があっても必要なシートローカル定義名がなければOpenに失敗します()
     {
-        var generatedType = CompileBookType(
-            @"TestData\コード生成\定義名.xlsx",
-            "定義名Book",
-            options => options.NameMappings = new() { ["sales_data.total"] = "SheetTotal" });
+        var generatedType =
+            CompileBookType(
+                @"TestData\コード生成\定義名.xlsx",
+                "定義名Book",
+                options => options.NameMappings = new() { ["sales_data.total"] = "SheetTotal" });
 
         // totalはブックスコープにだけ存在し、sales_dataではsheet_totalという別名です。
         // その他のシート、テーブル、定義名は生成元と一致します。
-        var tested = () =>
-        {
-            using var book = generatedType.InvokeStaticMethod<Workbook>(
-                "Open", DefinedNamesWithoutCollisionsExcelFilePath);
-        };
+        var tested =
+            () =>
+            {
+                using var book =
+                    generatedType.InvokeStaticMethod<Workbook>(
+                        "Open", DefinedNamesWithoutCollisionsExcelFilePath);
+            };
 
         tested.Should().Throw<TargetInvocationException>()
             .WithInnerException<InvalidDataException>();
@@ -251,11 +276,13 @@ public sealed class コード生成アクセスのテスト
         var generatedType = CompileBookType(DefinedNamesWithSheetScopeExcelFilePath, "定義名Book");
 
         // local_cellの参照先は同じsales_data!A2ですが、所属はproduct_masterです。
-        var tested = () =>
-        {
-            using var book = generatedType.InvokeStaticMethod<Workbook>(
-                "Open", @"TestData\コード生成\別シートローカル定義名\定義名.xlsx");
-        };
+        var tested =
+            () =>
+            {
+                using var book =
+                    generatedType.InvokeStaticMethod<Workbook>(
+                        "Open", @"TestData\コード生成\別シートローカル定義名\定義名.xlsx");
+            };
 
         tested.Should().Throw<TargetInvocationException>()
             .WithInnerException<InvalidDataException>();
@@ -270,14 +297,16 @@ public sealed class コード生成アクセスのテスト
         string bookTypeName,
         string openedExcelFilePath)
     {
-        var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(sourceExcelFilePath))
-            .GeneratedType(bookTypeName);
+        var generatedType =
+            GeneratedCodeInspection
+                .AssemblyFrom(GeneratedCodeInspection.GenerateSources(sourceExcelFilePath))
+                .GeneratedType(bookTypeName);
 
-        var tested = () =>
-        {
-            using var book = generatedType.InvokeStaticMethod<Workbook>("Open", openedExcelFilePath);
-        };
+        var tested =
+            () =>
+            {
+                using var book = generatedType.InvokeStaticMethod<Workbook>("Open", openedExcelFilePath);
+            };
 
         tested.Should().NotThrow();
     }
@@ -289,14 +318,16 @@ public sealed class コード生成アクセスのテスト
         string sourceExcelFilePath,
         string openedExcelFilePath)
     {
-        var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(sourceExcelFilePath))
-            .GeneratedType("定義名Book");
+        var generatedType =
+            GeneratedCodeInspection
+                .AssemblyFrom(GeneratedCodeInspection.GenerateSources(sourceExcelFilePath))
+                .GeneratedType("定義名Book");
 
-        var tested = () =>
-        {
-            using var book = generatedType.InvokeStaticMethod<Workbook>("Open", openedExcelFilePath);
-        };
+        var tested =
+            () =>
+            {
+                using var book = generatedType.InvokeStaticMethod<Workbook>("Open", openedExcelFilePath);
+            };
 
         tested.Should().NotThrow();
     }
@@ -304,11 +335,12 @@ public sealed class コード生成アクセスのテスト
     [Fact]
     public void 生成されたBookは単一セルへ縮小した定義名もDataの範囲として読み込みます()
     {
-        using var book = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(
-                @"TestData\コード生成\単一セル定義名の範囲化\定義名.xlsx"))
-            .GeneratedType("定義名Book")
-            .InvokeStaticMethod<Workbook>("Open", DefinedNamesExcelFilePath);
+        using var book =
+            GeneratedCodeInspection
+                .AssemblyFrom(GeneratedCodeInspection.GenerateSources(
+                    @"TestData\コード生成\単一セル定義名の範囲化\定義名.xlsx"))
+                .GeneratedType("定義名Book")
+                .InvokeStaticMethod<Workbook>("Open", DefinedNamesExcelFilePath);
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         IEnumerable<IEnumerable<object?>> tested = dataAccessor.MainCell;
@@ -320,11 +352,12 @@ public sealed class コード生成アクセスのテスト
     public void 生成されたBookはDataの範囲から単一セルへ縮小した定義名を置換します()
     {
         using var temporaryFiles = new TemporaryExcelFiles();
-        using var book = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(
-                @"TestData\コード生成\単一セル定義名の範囲化\定義名.xlsx"))
-            .GeneratedType("定義名Book")
-            .InvokeStaticMethod<Workbook>("Open", temporaryFiles.Copy(DefinedNamesExcelFilePath));
+        using var book =
+            GeneratedCodeInspection
+                .AssemblyFrom(GeneratedCodeInspection.GenerateSources(
+                    @"TestData\コード生成\単一セル定義名の範囲化\定義名.xlsx"))
+                .GeneratedType("定義名Book")
+                .InvokeStaticMethod<Workbook>("Open", temporaryFiles.Copy(DefinedNamesExcelFilePath));
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         IEnumerable<IEnumerable<object?>> replacement = [["changed"]];
@@ -338,16 +371,19 @@ public sealed class コード生成アクセスのテスト
     [Fact]
     public void 生成されたBook型は定義名の参照位置だけが変わってもOpenできます()
     {
-        var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(DefinedNamesWithoutCollisionsExcelFilePath))
-            .GeneratedType("定義名Book");
+        var generatedType =
+            GeneratedCodeInspection
+                .AssemblyFrom(GeneratedCodeInspection.GenerateSources(DefinedNamesWithoutCollisionsExcelFilePath))
+                .GeneratedType("定義名Book");
 
         // main_cellはE1からF1へ、local_cellはA2からB2へ移動しています。
-        var tested = () =>
-        {
-            using var book = generatedType.InvokeStaticMethod<Workbook>(
-                "Open", @"TestData\コード生成\定義名参照位置変更\定義名.xlsx");
-        };
+        var tested =
+            () =>
+            {
+                using var book =
+                    generatedType.InvokeStaticMethod<Workbook>(
+                        "Open", @"TestData\コード生成\定義名参照位置変更\定義名.xlsx");
+            };
 
         tested.Should().NotThrow();
     }
@@ -357,14 +393,16 @@ public sealed class コード生成アクセスのテスト
     [InlineData(@"TestData\コード生成\データ行なし.xlsx")]
     public void 生成されたBook型はテーブルのデータ行が減っても空になってもOpenできます(string excelFilePath)
     {
-        var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath))
-            .GeneratedType("BasicStructureBook");
+        var generatedType =
+            GeneratedCodeInspection
+                .AssemblyFrom(GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath))
+                .GeneratedType("BasicStructureBook");
 
-        var tested = () =>
-        {
-            using var book = generatedType.InvokeStaticMethod<Workbook>("Open", excelFilePath);
-        };
+        var tested =
+            () =>
+            {
+                using var book = generatedType.InvokeStaticMethod<Workbook>("Open", excelFilePath);
+            };
 
         tested.Should().NotThrow();
     }
@@ -375,11 +413,13 @@ public sealed class コード生成アクセスのテスト
         var generatedType = CompileBookType(BasicStructureExcelFilePath, "BasicStructureBook");
 
         // シート名とテーブル名は揃っていますが、二つのテーブルの所属シートが逆です。
-        var tested = () =>
-        {
-            using var book = generatedType.InvokeStaticMethod<Workbook>(
-                "Open", @"TestData\コード生成\テーブル所属シート変更.xlsx");
-        };
+        var tested =
+            () =>
+            {
+                using var book =
+                    generatedType.InvokeStaticMethod<Workbook>(
+                        "Open", @"TestData\コード生成\テーブル所属シート変更.xlsx");
+            };
 
         tested.Should().Throw<TargetInvocationException>()
             .WithInnerException<InvalidDataException>();
@@ -391,11 +431,13 @@ public sealed class コード生成アクセスのテスト
         var generatedType = CompileBookType(BasicStructureExcelFilePath, "BasicStructureBook");
 
         // DescriptionはProductListにだけあり、sales_detailにはありません。
-        var tested = () =>
-        {
-            using var book = generatedType.InvokeStaticMethod<Workbook>(
-                "Open", @"TestData\コード生成\別テーブルに同名列.xlsx");
-        };
+        var tested =
+            () =>
+            {
+                using var book =
+                    generatedType.InvokeStaticMethod<Workbook>(
+                        "Open", @"TestData\コード生成\別テーブルに同名列.xlsx");
+            };
 
         tested.Should().Throw<TargetInvocationException>()
             .WithInnerException<InvalidDataException>();
@@ -404,15 +446,18 @@ public sealed class コード生成アクセスのテスト
     [Fact]
     public void 生成されたBook型はテーブルの列順だけが変わってもOpenできます()
     {
-        var generatedType = GeneratedCodeInspection
-            .AssemblyFrom(GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath))
-            .GeneratedType("BasicStructureBook");
+        var generatedType =
+            GeneratedCodeInspection
+                .AssemblyFrom(GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath))
+                .GeneratedType("BasicStructureBook");
 
-        var tested = () =>
-        {
-            using var book = generatedType.InvokeStaticMethod<Workbook>(
-                "Open", @"TestData\コード生成\列順変更.xlsx");
-        };
+        var tested =
+            () =>
+            {
+                using var book =
+                    generatedType.InvokeStaticMethod<Workbook>(
+                        "Open", @"TestData\コード生成\列順変更.xlsx");
+            };
 
         tested.Should().NotThrow();
     }
@@ -424,18 +469,20 @@ public sealed class コード生成アクセスのテスト
         var excelFilePath = temporaryFiles.Copy(DefinedNamesExcelFilePath);
         var generatedType = CompileBookType(DefinedNamesWithSheetScopeExcelFilePath, "定義名Book");
 
-        var openBook = () =>
-        {
-            using var book = generatedType.InvokeStaticMethod<Workbook>("Open", excelFilePath);
-        };
+        var openBook =
+            () =>
+            {
+                using var book = generatedType.InvokeStaticMethod<Workbook>("Open", excelFilePath);
+            };
 
         openBook.Should().Throw<TargetInvocationException>()
             .WithInnerException<InvalidDataException>();
 
-        var tested = () =>
-        {
-            using var stream = File.Open(excelFilePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-        };
+        var tested =
+            () =>
+            {
+                using var stream = File.Open(excelFilePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            };
 
         tested.Should().NotThrow();
     }
@@ -447,18 +494,20 @@ public sealed class コード生成アクセスのテスト
         var excelFilePath = temporaryFiles.Copy(@"TestData\テーブル範囲属性省略.xlsx");
         var generatedType = CompileBookType(@"TestData\テーブル.xlsx", "テーブルBook");
 
-        var openBook = () =>
-        {
-            using var book = generatedType.InvokeStaticMethod<Workbook>("Open", excelFilePath);
-        };
+        var openBook =
+            () =>
+            {
+                using var book = generatedType.InvokeStaticMethod<Workbook>("Open", excelFilePath);
+            };
 
         openBook.Should().Throw<TargetInvocationException>()
             .WithInnerException<InvalidDataException>();
 
-        var openFileExclusively = () =>
-        {
-            using var stream = File.Open(excelFilePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-        };
+        var openFileExclusively =
+            () =>
+            {
+                using var stream = File.Open(excelFilePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            };
 
         try
         {
@@ -478,10 +527,11 @@ public sealed class コード生成アクセスのテスト
 
         // 生成元のSalesDataとProductMasterは、開くStreamには存在しません。
         using var stream = new MemoryStream(File.ReadAllBytes(DefinedNamesExcelFilePath));
-        var tested = () =>
-        {
-            using var book = generatedType.InvokeStaticMethod<Workbook>("Open", stream);
-        };
+        var tested =
+            () =>
+            {
+                using var book = generatedType.InvokeStaticMethod<Workbook>("Open", stream);
+            };
 
         // リフレクション経由の呼び出しでは、Openの例外がInnerExceptionに入ります。
         tested.Should().Throw<TargetInvocationException>()
@@ -494,10 +544,11 @@ public sealed class コード生成アクセスのテスト
         using var stream = new MemoryStream(File.ReadAllBytes(DefinedNamesExcelFilePath));
         var generatedType = CompileBookType(DefinedNamesWithSheetScopeExcelFilePath, "定義名Book");
 
-        var openBook = () =>
-        {
-            using var book = generatedType.InvokeStaticMethod<Workbook>("Open", stream);
-        };
+        var openBook =
+            () =>
+            {
+                using var book = generatedType.InvokeStaticMethod<Workbook>("Open", stream);
+            };
 
         openBook.Should().Throw<TargetInvocationException>()
             .WithInnerException<InvalidDataException>();
@@ -508,15 +559,17 @@ public sealed class コード生成アクセスのテスト
     [Fact]
     public void 生成されたBook型はStreamから開けます()
     {
-        using var stream = new MemoryStream(
-            File.ReadAllBytes(BasicStructureExcelFilePath));
+        using var stream =
+            new MemoryStream(
+                File.ReadAllBytes(BasicStructureExcelFilePath));
 
-        using var tested = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    BasicStructureExcelFilePath))
-            .GeneratedType("BasicStructureBook")
-            .InvokeStaticMethod<Workbook>("Open", stream);
+        using var tested =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        BasicStructureExcelFilePath))
+                .GeneratedType("BasicStructureBook")
+                .InvokeStaticMethod<Workbook>("Open", stream);
 
         tested.Sheets.Keys
             .Should().Equal("SalesData", "ProductMaster");
@@ -525,9 +578,10 @@ public sealed class コード生成アクセスのテスト
     [Fact]
     public void 生成されたBookのReadとReplaceはCS0109をエラーとしてもコンパイルできます()
     {
-        var action = () => GeneratedSourceCompiler.Compile(
-            GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath),
-            warningsAsErrors: ["CS0109"]);
+        var action =
+            () => GeneratedSourceCompiler.Compile(
+                GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath),
+                warningsAsErrors: ["CS0109"]);
 
         action.Should().NotThrow();
     }
@@ -535,13 +589,14 @@ public sealed class コード生成アクセスのテスト
     [Fact]
     public void 生成されたBookはDataを型引数なしで読み込みます()
     {
-        using var book = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    DefinedNamesExcelFilePath))
-            .GeneratedInstance<Workbook>(
-                "定義名Book",
-                DefinedNamesExcelFilePath);
+        using var book =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        DefinedNamesExcelFilePath))
+                .GeneratedInstance<Workbook>(
+                    "定義名Book",
+                    DefinedNamesExcelFilePath);
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         object? tested = dataAccessor.MainCell;
@@ -552,13 +607,14 @@ public sealed class コード生成アクセスのテスト
     [Fact]
     public void 生成されたBookはシートローカルの単一セル定義名をDataへ読み込みます()
     {
-        using var book = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    DefinedNamesWithSheetScopeExcelFilePath))
-            .GeneratedInstance<Workbook>(
-                "定義名Book",
-                DefinedNamesWithSheetScopeExcelFilePath);
+        using var book =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        DefinedNamesWithSheetScopeExcelFilePath))
+                .GeneratedInstance<Workbook>(
+                    "定義名Book",
+                    DefinedNamesWithSheetScopeExcelFilePath);
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         object? tested = dataAccessor.LocalCell;
@@ -569,19 +625,21 @@ public sealed class コード生成アクセスのテスト
     [Fact]
     public void 生成されたBookはシートローカルの複数セル定義名をDataへ読み込みます()
     {
-        using var book = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    DefinedNamesWithoutCollisionsExcelFilePath))
-            .GeneratedInstance<Workbook>(
-                "定義名Book",
-                DefinedNamesWithoutCollisionsExcelFilePath);
+        using var book =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        DefinedNamesWithoutCollisionsExcelFilePath))
+                .GeneratedInstance<Workbook>(
+                    "定義名Book",
+                    DefinedNamesWithoutCollisionsExcelFilePath);
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         IEnumerable<IEnumerable<object?>> tested = dataAccessor.LocalRange;
-        var rows = tested
-            .Select(it => it.ToArray())
-            .ToArray();
+        var rows =
+            tested
+                .Select(it => it.ToArray())
+                .ToArray();
 
         rows[0].Should().Equal(1d, 10.5d);
         rows[1].Should().Equal(2d, 20.5d);
@@ -613,16 +671,18 @@ public sealed class コード生成アクセスのテスト
     public void 生成されたBookはDataからシートローカルの単一セル定義名を置換します()
     {
         using var temporaryFiles = new TemporaryExcelFiles();
-        var filePath = temporaryFiles.Copy(
-            DefinedNamesWithSheetScopeExcelFilePath);
+        var filePath =
+            temporaryFiles.Copy(
+                DefinedNamesWithSheetScopeExcelFilePath);
 
-        using (var tested = GeneratedCodeInspection
-                   .AssemblyFrom(
-                       GeneratedCodeInspection.GenerateSources(
-                           DefinedNamesWithSheetScopeExcelFilePath))
-                   .GeneratedInstance<Workbook>(
-                       "定義名Book",
-                       filePath))
+        using (var tested =
+            GeneratedCodeInspection
+                       .AssemblyFrom(
+                           GeneratedCodeInspection.GenerateSources(
+                               DefinedNamesWithSheetScopeExcelFilePath))
+                       .GeneratedInstance<Workbook>(
+                           "定義名Book",
+                           filePath))
         {
             dynamic bookAccessor = tested;
             dynamic dataAccessor = bookAccessor.Read();
@@ -642,22 +702,24 @@ public sealed class コード生成アクセスのテスト
     public void 生成されたBookはDataからシートローカルの複数セル定義名を置換します()
     {
         using var temporaryFiles = new TemporaryExcelFiles();
-        var filePath = temporaryFiles.Copy(
-            DefinedNamesWithoutCollisionsExcelFilePath);
-        using var book = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    DefinedNamesWithoutCollisionsExcelFilePath))
-            .GeneratedInstance<Workbook>(
-                "定義名Book",
-                filePath);
+        var filePath =
+            temporaryFiles.Copy(
+                DefinedNamesWithoutCollisionsExcelFilePath);
+        using var book =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        DefinedNamesWithoutCollisionsExcelFilePath))
+                .GeneratedInstance<Workbook>(
+                    "定義名Book",
+                    filePath);
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         IEnumerable<IEnumerable<object?>> replacement =
-        [
-            [3d, 30.5d],
-            [4d, 40.5d]
-        ];
+            [
+                [3d, 30.5d],
+                [4d, 40.5d]
+            ];
         dataAccessor.LocalRange = replacement;
 
         bookAccessor.Replace(dataAccessor);
@@ -671,8 +733,9 @@ public sealed class コード生成アクセスのテスト
     [Fact]
     public void Sheetはそのシートに属するExcelテーブルを型付きプロパティとして公開します()
     {
-        var generatedAssembly = GeneratedCodeInspection.AssemblyFrom(
-            GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath));
+        var generatedAssembly =
+            GeneratedCodeInspection.AssemblyFrom(
+                GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath));
 
         var sheetType = generatedAssembly.GeneratedType("SalesDataSheet");
         var tested = sheetType.GetProperty("SalesDetail");
@@ -686,10 +749,11 @@ public sealed class コード生成アクセスのテスト
     [Fact]
     public void SheetはExcelテーブルプロパティから型付きTableを取得します()
     {
-        using var book = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath))
-            .GeneratedInstance<Workbook>("BasicStructureBook");
+        using var book =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath))
+                .GeneratedInstance<Workbook>("BasicStructureBook");
 
         dynamic bookAccessor = book;
         var tested = bookAccessor.SalesData.SalesDetail as object;
@@ -700,11 +764,12 @@ public sealed class コード生成アクセスのテスト
     [Fact]
     public void 生成されたSheet型からWorksheetの非型付きAPIも使用できます()
     {
-        using var book = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    BasicStructureExcelFilePath))
-            .GeneratedInstance<Workbook>("BasicStructureBook");
+        using var book =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        BasicStructureExcelFilePath))
+                .GeneratedInstance<Workbook>("BasicStructureBook");
 
         dynamic bookAccessor = book;
         Worksheet tested = bookAccessor.SalesData;

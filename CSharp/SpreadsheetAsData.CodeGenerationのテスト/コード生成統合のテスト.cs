@@ -11,13 +11,14 @@ public sealed class コード生成統合のテスト
     [Fact]
     public void 指定した名前空間へすべての型を生成します()
     {
-        var generatedTypes = GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    IntegratedExcelFilePath,
-                    options => options.Namespace = "Generated.Custom"))
-            .DefinedTypes
-            .ToArray();
+        var generatedTypes =
+            GeneratedCodeInspection
+                .AssemblyFrom(
+                    GeneratedCodeInspection.GenerateSources(
+                        IntegratedExcelFilePath,
+                        options => options.Namespace = "Generated.Custom"))
+                .DefinedTypes
+                .ToArray();
 
         generatedTypes
             .Should().NotBeEmpty();

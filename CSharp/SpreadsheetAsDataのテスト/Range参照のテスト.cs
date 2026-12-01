@@ -252,9 +252,10 @@ public class Range参照のテスト : IDisposable
     {
         using var book = Workbook.Open(@"TestData\Book1.xlsx");
 
-        var rows = book.Sheets["いろいろなデータ"].Range["A1:B2"].Values
-            .Select(it => it.ToArray())
-            .ToArray();
+        var rows =
+            book.Sheets["いろいろなデータ"].Range["A1:B2"].Values
+                .Select(it => it.ToArray())
+                .ToArray();
 
         rows.Should().HaveCount(2);
         rows[0].Should().Equal(1.1, 2.2);
@@ -278,10 +279,10 @@ public class Range参照のテスト : IDisposable
         var sheet = book.Sheets["いろいろなデータ"];
 
         sheet.Range["A1:B2"].Values =
-        [
-            [1, "a"],
-            [true, null]
-        ];
+            [
+                [1, "a"],
+                [true, null]
+            ];
 
         (sheet.Cells["A1"].Value as object).Should().Be(1d);
         (sheet.Cells["B1"].Value as object).Should().Be("a");
@@ -295,13 +296,14 @@ public class Range参照のテスト : IDisposable
     {
         using var tested = Workbook.Open(temporaryFiles.Copy("Book1.xlsx"));
 
-        var action = () =>
-        {
-            tested.Sheets["いろいろなデータ"].Range["A1:B2"].Values =
-            [
-                ["a"]
-            ];
-        };
+        var action =
+            () =>
+            {
+                tested.Sheets["いろいろなデータ"].Range["A1:B2"].Values =
+                    [
+                        ["a"]
+                    ];
+            };
 
         action.Should().Throw<ArgumentException>();
     }

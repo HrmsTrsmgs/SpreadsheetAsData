@@ -58,8 +58,9 @@ sealed class WorkbookDataMapper(Workbook book)
                 cell.TypedValue = Cell.NormalizeValue(property.GetValue(data));
                 break;
             case CellRange range:
-                range.Values = (IEnumerable<IEnumerable<object?>>)(
-                    property.GetValue(data) ?? Array.Empty<IEnumerable<object?>>());
+                range.Values =
+                    (IEnumerable<IEnumerable<object?>>)(
+                        property.GetValue(data) ?? Array.Empty<IEnumerable<object?>>());
                 break;
         }
     }

@@ -19,9 +19,10 @@ public sealed class GitHubPages生成スクリプトのテスト
         var markerPath = Path.Combine(repository.DirectoryPath, "keep.txt");
         File.WriteAllText(markerPath, "keep");
 
-        var outputPath = withTrailingSeparator
-            ? repository.DirectoryPath + Path.DirectorySeparatorChar
-            : repository.DirectoryPath;
+        var outputPath =
+            withTrailingSeparator
+                ? repository.DirectoryPath + Path.DirectorySeparatorChar
+                : repository.DirectoryPath;
         var tested = await repository.RunPages(outputPath);
 
         using var scope = new AssertionScope();
@@ -113,8 +114,9 @@ public sealed class 変更ファイル正規化スクリプトのテスト
 
 sealed class 一時スクリプトリポジトリ : IDisposable
 {
-    internal string DirectoryPath { get; } = Path.Combine(
-        Path.GetTempPath(), "SpreadsheetAsData.Tests", Guid.NewGuid().ToString("N"));
+    internal string DirectoryPath { get; } =
+        Path.Combine(
+            Path.GetTempPath(), "SpreadsheetAsData.Tests", Guid.NewGuid().ToString("N"));
 
     internal 一時スクリプトリポジトリ() =>
         Directory.CreateDirectory(Path.Combine(DirectoryPath, "scripts"));
@@ -139,12 +141,13 @@ sealed class 一時スクリプトリポジトリ : IDisposable
 
     internal async Task<PowerShell実行結果> RunNormalizer()
     {
-        using var git = Process.Start(new ProcessStartInfo
-        {
-            FileName = "git",
-            ArgumentList = { "init", "--quiet", DirectoryPath },
-            UseShellExecute = false
-        }) ?? throw new InvalidOperationException("Gitを起動できませんでした。");
+        using var git =
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "git",
+                ArgumentList = { "init", "--quiet", DirectoryPath },
+                UseShellExecute = false
+            }) ?? throw new InvalidOperationException("Gitを起動できませんでした。");
         await git.WaitForExitAsync();
         if (git.ExitCode != 0)
         {
