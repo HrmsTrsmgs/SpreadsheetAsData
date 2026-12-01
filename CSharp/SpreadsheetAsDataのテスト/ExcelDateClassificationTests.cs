@@ -217,7 +217,7 @@ public sealed class ExcelDateClassificationTests
     [InlineData("-1e-8")]
     [InlineData("2958465.9999999995")]
     [InlineData("2958466")]
-    [InlineData("2958466.00000001", Skip = "Excel日時セル判定 25: 1900日付システムの上限直後を判定するときに解除")]
+    [InlineData("2958466.00000001")]
     public void IsDateSerialValueは1900日付システムで日付範囲外の数値ならfalseを返します(string serial)
     {
         ExcelDateClassification.IsDateSerialValue(serial, CellValues.Number, DateFormat, date1904: false).Should().BeFalse();
