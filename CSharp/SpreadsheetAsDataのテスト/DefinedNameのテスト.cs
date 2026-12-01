@@ -175,7 +175,7 @@ public class DefinedNameのテスト
         action.Should().ThrowExactly<InvalidOperationException>();
     }
 
-    [Fact(Skip = "定義名の外部キャッシュ 8 引用されたシート名からの読み取り確認を保留。空白を含む外部シート名の解決を扱うときに解除します。")]
+    [Fact]
     public void Valueは空白を含む外部シート名が引用されていても保存値を返します()
     {
         using var book = Workbook.Open(@"TestData\定義名の外部キャッシュ\引用された外部シート名.xlsx");

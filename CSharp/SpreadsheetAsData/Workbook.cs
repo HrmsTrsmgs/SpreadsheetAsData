@@ -141,7 +141,7 @@ public partial class Workbook : IDisposable
         var name = definedName.Name?.Value ?? throw new InvalidOperationException();
         var worksheet = DefinedNameWorksheet(definedName.LocalSheetId?.Value);
 
-        if (definedName.Text.StartsWith('['))
+        if (definedName.Text.StartsWith('[') || definedName.Text.StartsWith("'[", StringComparison.Ordinal))
         {
             return new(name, worksheet, range: null, externalValue: () => ExternalValue(definedName.Text));
         }
@@ -184,13 +184,14 @@ public partial class Workbook : IDisposable
 
     object ExternalValue(string reference)
     {
-        var closingBracket = reference.IndexOf(']');
+        var parsedReference = CellRangeReference.Parse(reference);
+        var sheetName = parsedReference.SheetName!;
+        var closingBracket = sheetName.IndexOf(']');
         var externalWorkbookIndex = int.Parse(
-            reference.AsSpan(1, closingBracket - 1),
+            sheetName.AsSpan(1, closingBracket - 1),
             CultureInfo.InvariantCulture) - 1;
-        var sheetSeparator = reference.IndexOf('!', closingBracket + 1);
-        var sheetName = reference[(closingBracket + 1)..sheetSeparator];
-        var cellReference = reference[(sheetSeparator + 1)..].Replace("$", "");
+        var externalSheetName = sheetName[(closingBracket + 1)..];
+        var cellReference = reference[(reference.IndexOf('!') + 1)..].Replace("$", "");
         // ExternalWorkbookPartはExternalLinkをルートとして保持します。
         var externalBook = WorkbookPart.ExternalWorkbookParts
             .ElementAt(externalWorkbookIndex)
@@ -199,7 +200,7 @@ public partial class Workbook : IDisposable
         var sheetId = externalBook!.SheetNames!
             .Elements<Spreadsheet.SheetName>()
             .Select((it, index) => (Name: it.Val!.Value, Index: index))
-            .Single(it => it.Name == sheetName)
+            .Single(it => it.Name == externalSheetName)
             .Index;
         var cell = (externalBook!.SheetDataSet ?? throw new InvalidOperationException())
             .Elements<Spreadsheet.ExternalSheetData>()
