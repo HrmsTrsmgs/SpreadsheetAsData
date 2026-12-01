@@ -137,7 +137,7 @@ public class DefinedNameのテスト
         book.DefinedNames.Single(it => it.Name == "RemoteLabel").Value.Should().BeOfType<string>().Which.Should().Be("Ready");
     }
 
-    [Fact(Skip = "定義名の外部キャッシュ 4 保存済みの真偽値の対応前のため保留。外部セルのtrueの読み取りを扱うときに解除します。")]
+    [Fact]
     public void Valueは外部セルに保存された真偽値のtrueを返します()
     {
         using var book = Workbook.Open(@"TestData\定義名の外部キャッシュ\文字列と真偽値のキャッシュ.xlsx");

@@ -209,9 +209,18 @@ public partial class Workbook : IDisposable
             .Single(it => it.CellReference?.Value == cellReference);
 
         var value = cell.GetFirstChild<Spreadsheet.Xstring>()!.Text;
-        return cell.DataType?.Value == Spreadsheet.CellValues.String
-            ? value
-            : double.Parse(value, CultureInfo.InvariantCulture);
+        var dataType = cell.DataType?.Value;
+        if (dataType == Spreadsheet.CellValues.String)
+        {
+            return value;
+        }
+
+        if (dataType == Spreadsheet.CellValues.Boolean)
+        {
+            return value != "0";
+        }
+
+        return double.Parse(value, CultureInfo.InvariantCulture);
     }
 
     /// <summary>
