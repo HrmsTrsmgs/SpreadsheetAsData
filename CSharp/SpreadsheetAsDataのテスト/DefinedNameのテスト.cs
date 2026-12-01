@@ -27,7 +27,7 @@ public class DefinedNameのテスト
         book.DefinedNames.Single(it => it.Name == "RemoteAmount").Value.Should().Be(142d);
     }
 
-    [Fact(Skip = "定義名の外部キャッシュ 2: キャッシュの欠落処理が未実装。対象セルの保存値がない場合のRedで解除。")]
+    [Fact]
     public void Valueは外部の参照先セルに保存値がなければエラーにします()
     {
         using var book = Workbook.Open(@"TestData\定義名の外部キャッシュ\参照先のキャッシュなし.xlsx");
@@ -36,14 +36,5 @@ public class DefinedNameのテスト
         var action = () => tested.Value;
 
         action.Should().ThrowExactly<InvalidOperationException>();
-    }
-}
-
-// Skipを解除するときは、製品のValueを使うようにこの仮APIを削除します。
-file static class DefinedNameValueの仮API
-{
-    extension(DefinedName self)
-    {
-        internal object Value => throw new NotImplementedException();
     }
 }

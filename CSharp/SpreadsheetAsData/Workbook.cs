@@ -140,7 +140,7 @@ public class Workbook : IDisposable
             name,
             worksheet,
             isExternalReference ? null : worksheet?.Range[name] ?? Range[name],
-            isExternalReference ? ExternalValue(definedName.Text) : null);
+            isExternalReference ? () => ExternalValue(definedName.Text) : null);
 
     Worksheet? DefinedNameWorksheet(uint? localSheetId) =>
         localSheetId.HasValue

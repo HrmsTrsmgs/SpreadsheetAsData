@@ -7,7 +7,7 @@
 public sealed class DefinedName
 {
     readonly CellRange? range;
-    readonly object? externalValue;
+    readonly Func<double>? externalValue;
 
     /// <summary>
     /// 定義名を作成します。
@@ -16,7 +16,7 @@ public sealed class DefinedName
     /// <param name="worksheet">定義名が属するワークシート。ブックスコープの場合は null。</param>
     /// <param name="range">定義名が表すセル範囲。外部ブック参照では null。</param>
     /// <param name="externalValue">外部ブック参照の場合に保存された値。</param>
-    internal DefinedName(string name, Worksheet? worksheet, CellRange? range, object? externalValue = null)
+    internal DefinedName(string name, Worksheet? worksheet, CellRange? range, Func<double>? externalValue = null)
     {
         Name = name;
         Worksheet = worksheet;
@@ -45,9 +45,10 @@ public sealed class DefinedName
     /// 定義名が表す単一セルの値を取得します。
     /// 外部ブックを参照する定義名では、ブックに保存された単一セルの数値キャッシュを返します。
     /// </summary>
+    /// <exception cref="InvalidOperationException">外部ブックを参照する定義名に単一セルの数値キャッシュがない場合。</exception>
     public object Value => range is not null
         ? range.SingleCell.Value
-        : externalValue ?? throw new NotSupportedException();
+        : externalValue?.Invoke() ?? throw new NotSupportedException();
 
     /// <summary>
     /// Excel 上の定義名を返します。
