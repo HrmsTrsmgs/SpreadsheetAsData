@@ -10,6 +10,17 @@ namespace Marimo.SpreadsheetAsData;
 static partial class ExcelDateClassification
 {
     /// <summary>
+    /// 日付型に変換できるシリアル値の下限です。
+    /// </summary>
+    const double MinimumDateSerialValue = 0;
+
+    /// <summary>
+    /// 1900日付システムで表せる最終日の翌日の開始を表すシリアル値です。
+    /// Excelは、この値の直前に表せる <see cref="double"/> も日付型に変換しません。
+    /// </summary>
+    const double DayAfterLastDateSerialValue1900 = 2958466d;
+
+    /// <summary>
     /// 解決済みの表示書式コードが、日付・時刻・経過時間を表すかを判定します。
     /// </summary>
     internal static bool IsDateOrTimeFormat(string? formatCode)
@@ -89,8 +100,7 @@ static partial class ExcelDateClassification
         (cellType is null || cellType == CellValues.Number)
         && double.TryParse(valueString, CultureInfo.InvariantCulture, out var value)
         && double.IsFinite(value)
-        && value >= 0
-        // Excelは最終日の翌日（2958466）の直前に表せる double も日付型にしません。
-        && value < Math.BitDecrement(2958466d)
+        && value >= MinimumDateSerialValue
+        && value < Math.BitDecrement(DayAfterLastDateSerialValue1900)
         && IsDateOrTimeFormat(formatCode);
 }
