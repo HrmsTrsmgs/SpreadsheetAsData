@@ -136,11 +136,19 @@ public class Workbook : IDisposable
         let name = definedName.Name?.Value ?? throw new InvalidOperationException()
         let worksheet = DefinedNameWorksheet(definedName.LocalSheetId?.Value)
         let isExternalReference = definedName.Text.StartsWith('[')
+        let constantValue = isExternalReference ? null : DefinedNameConstant(definedName.Text)
         select new DefinedName(
             name,
             worksheet,
-            isExternalReference ? null : worksheet?.Range[name] ?? Range[name],
-            isExternalReference ? () => ExternalValue(definedName.Text) : null);
+            isExternalReference || constantValue.HasValue ? null : worksheet?.Range[name] ?? Range[name],
+            isExternalReference ? () => ExternalValue(definedName.Text) : null,
+            constantValue);
+
+    static double? DefinedNameConstant(string text) =>
+        double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
+            && double.IsFinite(value)
+                ? value
+                : null;
 
     Worksheet? DefinedNameWorksheet(uint? localSheetId) =>
         localSheetId.HasValue

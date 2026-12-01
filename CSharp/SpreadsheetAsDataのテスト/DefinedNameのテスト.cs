@@ -20,6 +20,15 @@ public class DefinedNameのテスト
     }
 
     [Fact]
+    public void Valueは定義名の数値定数を返します()
+    {
+        using var book = Workbook.Open(@"TestData\定義名の定数\数値定数.xlsx");
+        var tested = book.DefinedNames.Single(it => it.Name == "TaxRate");
+
+        tested.Value.Should().BeOfType<double>().Which.Should().Be(0.1);
+    }
+
+    [Fact]
     public void Valueは外部セルの保存値を返します()
     {
         using var book = Workbook.Open(@"TestData\定義名の外部キャッシュ\参照先のキャッシュあり.xlsx");
