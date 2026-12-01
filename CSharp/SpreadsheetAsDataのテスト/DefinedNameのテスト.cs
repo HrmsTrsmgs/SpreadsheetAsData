@@ -153,7 +153,7 @@ public class DefinedNameのテスト
         book.DefinedNames.Single(it => it.Name == "RemotePending").Value.Should().BeOfType<bool>().Which.Should().BeFalse();
     }
 
-    [Fact(Skip = "定義名の外部キャッシュ 6 シートキャッシュがない場合の確認を保留。値の取得時に発生する例外を扱うときに解除します。")]
+    [Fact]
     public void Valueは外部リンクにシートキャッシュがなければエラーにします()
     {
         using var book = Workbook.Open(@"TestData\定義名の外部キャッシュ\シートキャッシュなし.xlsx");

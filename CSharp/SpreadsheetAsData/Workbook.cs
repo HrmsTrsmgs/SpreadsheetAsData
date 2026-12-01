@@ -201,7 +201,7 @@ public partial class Workbook : IDisposable
             .Select((it, index) => (Name: it.Val!.Value, Index: index))
             .Single(it => it.Name == sheetName)
             .Index;
-        var cell = externalBook!.SheetDataSet!
+        var cell = (externalBook!.SheetDataSet ?? throw new InvalidOperationException())
             .Elements<Spreadsheet.ExternalSheetData>()
             .Single(it => it.SheetId?.Value == sheetId)
             .Elements<Spreadsheet.ExternalRow>()
