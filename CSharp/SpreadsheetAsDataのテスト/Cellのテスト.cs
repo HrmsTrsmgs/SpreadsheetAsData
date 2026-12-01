@@ -104,6 +104,156 @@ public class Cellのテスト : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData("A2", 9, 15, 20)]
+    [InlineData("C2", 10, 30, 0)]
+    public void Valueプロパティは日時書式のシリアル値を日時として読み込みます(
+        string address, int hour, int minute, int second)
+    {
+        using var book = Workbook.Open(@"TestData\DateTimeTable.xlsx");
+
+        (book.Sheets["SalesData"].Cells[address].Value as object)
+            .Should().Be(new DateTime(2026, 11, 30, hour, minute, second));
+    }
+
+    /// <summary>組み込み書式はブック内に書式コードを持たないため、スタイルの書式IDから時刻書式を解決する。</summary>
+    [Fact]
+    public void Valueプロパティは組み込み時刻書式の数値を日時として読み込みます()
+    {
+        using var book = Workbook.Open(@"TestData\CellDates1900.xlsx");
+
+        (book.Cell["BuiltInTime"].Value as object).Should().Be(new DateTime(2026, 11, 30, 10, 30, 0));
+    }
+
+    /// <summary>シリアル値46356.4375を、ブックの1904日付システムで暦日時に変換する。</summary>
+    [Fact]
+    public void Valueプロパティは1904日付システムの起点で日時を読み込みます()
+    {
+        using var book = Workbook.Open(@"TestData\CellDates1904.xlsx");
+
+        (book.Cell["EpochSample"].Value as object).Should().Be(new DateTime(2030, 12, 1, 10, 30, 0));
+    }
+
+    /// <summary>1900日付システムなら範囲内にある2957004も、1904日付システムでは数値として返す。</summary>
+    [Fact]
+    public void Valueプロパティは1904日付システムの上限を超えたセルを数値として読み込みます()
+    {
+        using var book = Workbook.Open(@"TestData\CellDates1904.xlsx");
+
+        (book.Cell["DayAfterLast1904"].Value as object).Should().Be(2957004d);
+    }
+
+
+    /// <summary>Strict形式で <c>t="d"</c> が示すISO形式の日時・日付は、1904日付システムのブックでも記載どおりに読む。</summary>
+    [Theory]
+    [InlineData(
+        "EpochSample", 2030, 12, 1, 10, 30)]
+    [InlineData("SerialZero", 1904, 1, 1, 0, 0)]
+    public void ValueプロパティはStrict形式の日付型のセルを保存された暦日時として読み込みます(
+        string definedName, int year, int month, int day, int hour, int minute)
+    {
+        using var book = Workbook.Open(@"TestData\CellDatesStrict1904.xlsx");
+        object? value = book.Cell[definedName].Value;
+
+        value.Should().BeOfType<DateTime>().Which.Should().Be(new DateTime(year, month, day, hour, minute, 0));
+    }
+
+    /// <summary>Strict形式で <c>t="str"</c> として保存された文字列は、ISO日時と同じ表記でも文字列として返す。</summary>
+    [Fact]
+    public void ValueプロパティはStrict形式のISO日時に見える文字列を文字列として読み込みます()
+    {
+        using var book = Workbook.Open(@"TestData\CellDatesStrict1904.xlsx");
+        object? value = book.Cell["IsoText"].Value;
+
+        value.Should().BeOfType<string>().Which.Should().Be("2030-12-01T10:30:00.000");
+    }
+
+    [Theory]
+    [InlineData("yyyy-mm-dd hh:mm:ss")]
+    [InlineData("dd/mm/yyyy")]
+    [InlineData("hh:mm:ss.000")]
+    public void Valueプロパティは異なるユーザー定義日時書式も日時として読み込みます(string formatCode)
+    {
+        using var book = Workbook.Open(CopyWithNumberFormat(formatCode));
+
+        (book.Sheets["SalesData"].Cells["A2"].Value as object)
+            .Should().Be(new DateTime(2026, 11, 30, 9, 15, 20));
+    }
+
+    [Theory]
+    [InlineData("""0.00 "days" """)]
+    [InlineData("""0.00\y""")]
+    [InlineData("[Red]0.00")]
+    [InlineData("0.00;-0.00;0.00;@")]
+    public void Valueプロパティは装飾付きのユーザー定義数値書式を数値として読み込みます(string formatCode)
+    {
+        using var book = Workbook.Open(CopyWithNumberFormat(formatCode));
+
+        (book.Sheets["SalesData"].Cells["A2"].Value as object)
+            .Should().Be(46356.38564814815);
+    }
+
+    [Theory]
+    [InlineData(14u)]
+    [InlineData(15u)]
+    [InlineData(16u)]
+    [InlineData(17u)]
+    public void Valueプロパティは組み込み日付書式のシリアル値を日時として読み込みます(uint formatId)
+    {
+        using var book = Workbook.Open(CopyWithBuiltInNumberFormat(formatId));
+
+        (book.Sheets["SalesData"].Cells["C2"].Value as object)
+            .Should().Be(new DateTime(2026, 11, 30, 10, 30, 0));
+    }
+
+    [Fact]
+    public void Valueプロパティは組み込み数値書式の値を数値として読み込みます()
+    {
+        using var book = Workbook.Open(CopyWithBuiltInNumberFormat(2));
+
+        (book.Sheets["SalesData"].Cells["C2"].Value as object).Should().Be(46356.4375);
+    }
+
+    string CopyWithBuiltInNumberFormat(uint formatId)
+    {
+        var filePath = temporaryFiles.Copy("DateTimeTable.xlsx");
+        using var document = Packaging.SpreadsheetDocument.Open(filePath, true);
+        var stylesheet = document.WorkbookPart?.WorkbookStylesPart?.Stylesheet
+            ?? throw new InvalidOperationException();
+        var format = stylesheet.Descendants<Spreadsheet.CellFormat>()
+            .Single(it => it.NumberFormatId?.Value == 22u);
+        format.NumberFormatId = formatId;
+        return filePath;
+    }
+
+    string CopyWithNumberFormat(string formatCode)
+    {
+        var filePath = temporaryFiles.Copy("DateTimeTable.xlsx");
+        using var document = Packaging.SpreadsheetDocument.Open(filePath, true);
+        document.WorkbookPart.Should().NotBeNull();
+        document.WorkbookPart.WorkbookStylesPart.Should().NotBeNull();
+        document.WorkbookPart.WorkbookStylesPart.Stylesheet.Should().NotBeNull();
+        var format = document.WorkbookPart.WorkbookStylesPart.Stylesheet
+            .Descendants<Spreadsheet.NumberingFormat>().Single();
+        format.FormatCode = formatCode;
+        return filePath;
+    }
+
+    [Fact]
+    public void Valueプロパティで日時を書き込んで保存できます()
+    {
+        var filePath = temporaryFiles.Copy("DateTimeTable.xlsx");
+        var dateTime = new DateTime(2026, 12, 1, 14, 30, 45);
+        using (var book = Workbook.Open(filePath))
+        {
+            book.Sheets["SalesData"].Cells["A2"].Value = dateTime;
+            book.Save();
+        }
+
+        using var savedBook = Workbook.Open(filePath);
+        (savedBook.Sheets["SalesData"].Cells["A2"].Value as object).Should().Be(dateTime);
+    }
+
     /// <summary>Valueプロパティはboolの値を取得できます。</summary>
     [Fact]
     public void Valueプロパティはboolの値を取得できます()
@@ -206,7 +356,7 @@ public class Cellのテスト : IDisposable
     /// <param name="sheetName">対象のワークシート名。</param>
     /// <param name="cellReference">テストで読み書きするセルのA1参照。</param>
     [Theory]
-    [InlineData("Book1.xlsx", "いろいろなデータ", "A3")]
+    [InlineData("インラインとリッチテキスト.xlsx", "Sheet1", "B2")]
     [InlineData("文字列セル.xlsx", "Sheet1", "A1")]
     [InlineData("Book1.xlsx", "いろいろなデータ", "A2")]
     public void Valueプロパティは文字列や真偽値のセルを数値で上書きできます(

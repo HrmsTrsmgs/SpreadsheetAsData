@@ -36,6 +36,7 @@ static class TableValueConversion
                 ({ } type, double number) when type == typeof(int)
                     && CanConvertToInt32(number) => (int)number,
                 ({ } type, double number) when type == typeof(double) => number,
+                (_, DateTime dateTime) when propertyType == typeof(DateTime) => dateTime,
                 ({ } type, string text) when type == typeof(string) => text,
                 ({ } type, BlankValue blank) when type == typeof(string) => (string)blank,
                 ({ } type, BlankValue) when type == typeof(int) => 0,
@@ -75,6 +76,7 @@ static class TableValueConversion
             {
                 int number => (double)number,
                 double number => number,
+                DateTime dateTime => dateTime,
                 string text => text,
                 bool boolean => boolean,
                 _ => default

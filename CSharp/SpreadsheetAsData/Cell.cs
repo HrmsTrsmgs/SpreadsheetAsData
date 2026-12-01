@@ -9,6 +9,9 @@ namespace Marimo.SpreadsheetAsData;
 /// </summary>
 public class Cell
 {
+    /// <summary>Excel 1904日付システムの起点をOADateの起点へ合わせる期間です。</summary>
+    static readonly TimeSpan Date1904EpochOffset = new DateTime(1904, 1, 1) - DateTime.FromOADate(0);
+
     /// <summary>
     /// Open XML から見つけた既存セルをラップします。
     /// </summary>
@@ -50,7 +53,11 @@ public class Cell
     /// </summary>
     /// <remarks>
     /// 空白セルは <see cref="BlankValue"/>、真偽値セルは <see cref="bool"/>、共有文字列・インライン文字列・文字列セルは
-    /// <see cref="string"/>、その他の数値セルは <see cref="double"/> として返します。
+    /// <see cref="string"/>、ISO形式の日時セル、組み込み日付・日時書式（14～18、22）、または日・時刻の書式記号を含むユーザー定義書式のセルは <see cref="DateTime"/>、
+    /// その他の数値セルは <see cref="double"/> として返します。
+    /// <see cref="DateTime"/> を設定すると、Excelの日付シリアル値として保存します。
+    /// ここでの番号はExcelが定義する表示書式IDです。規格上、14は <c>mm-dd-yy</c>、15は <c>d-mmm-yy</c>、
+    /// 16は <c>d-mmm</c>、17は <c>mmm-yy</c>、18は <c>h:mm AM/PM</c>、22は <c>m/d/yy h:mm</c> に対応し、実際の表示は地域設定に依存します。
     /// 文字列は部分書式やふりがなを含まない本文として返します。
     /// 文字列を書き換える場合、セル内の部分書式は保持を保証しません。
     /// 値を設定すると、対象セルの既存の数式を削除します。
@@ -78,6 +85,7 @@ public class Cell
             null => new BlankValue(),
             string text => text,
             bool boolean => boolean,
+            DateTime dateTime => dateTime,
             _ => ToNumber(value)
         };
 
@@ -90,7 +98,7 @@ public class Cell
     }
 
     /// <summary>
-    /// セルの値を文字列、数値、真偽値、空白のいずれかとして取得または設定します。
+    /// セルの値を文字列、数値、真偽値、空白、日時のいずれかとして取得します。文字列、数値、真偽値、空白、日時を設定できます。
     /// </summary>
     /// <remarks><see cref="Value"/> と同じセル値を扱い、読み書きの副作用も同じです。</remarks>
     public TypedValue TypedValue
@@ -103,7 +111,8 @@ public class Cell
             (var type, _) when type == CellValues.SharedString => SharedStringValue,
             (var type, _) when type == CellValues.InlineString => StringValue(Xml.InlineString ?? throw new InvalidOperationException()),
             (var type, string text) when type == CellValues.String => text,
-            (_, string text) => double.Parse(text, CultureInfo.InvariantCulture),
+            (var type, string text) when type == CellValues.Date => DateTime.Parse(text, CultureInfo.InvariantCulture),
+            (_, string text) => ReadNumericValue(text),
             _ => throw new InvalidOperationException()
         };
 
@@ -116,7 +125,8 @@ public class Cell
                     BlankValue => (null, null),
                     string text => (CellValues.String, text),
                     bool boolean => (CellValues.Boolean, boolean ? "1" : "0"),
-                    double number => (CellValues.Number, number.ToString(CultureInfo.InvariantCulture))
+                    double number => (CellValues.Number, number.ToString(CultureInfo.InvariantCulture)),
+                    DateTime dateTime => (CellValues.Number, dateTime.ToOADate().ToString(CultureInfo.InvariantCulture))
                 };
 
             AttachToWorksheet();
@@ -125,6 +135,46 @@ public class Cell
             Xml.DataType = encoded.DataType is CellValues type ? new(type) : null;
             Xml.CellValue = encoded.Text is null ? null : new(encoded.Text);
         }
+    }
+
+    /// <summary>
+    /// 数値を読み取り、日時書式のシリアル値を日時へ変換します。
+    /// </summary>
+    TypedValue ReadNumericValue(string text)
+    {
+        var number = double.Parse(text, CultureInfo.InvariantCulture);
+        if (Xml.StyleIndex?.Value is not uint styleIndex)
+        {
+            return number;
+        }
+
+        var stylesheet = Book.WorkbookPart.WorkbookStylesPart?.Stylesheet;
+        var formatId = stylesheet?.CellFormats?.Elements<CellFormat>()
+            .ElementAtOrDefault((int)styleIndex)?.NumberFormatId?.Value;
+        var formatCode = stylesheet?.NumberingFormats?.Elements<NumberingFormat>()
+            .FirstOrDefault(it => it.NumberFormatId?.Value == formatId)?.FormatCode?.Value;
+
+        // 組み込み書式はファイル内で書式文字列を省略できるため、表示書式IDで判定する。
+        // 各IDの意味はValueのremarksに記載している。
+        formatCode ??= formatId switch
+        {
+            14 => "mm-dd-yy",
+            15 => "d-mmm-yy",
+            16 => "d-mmm",
+            17 => "mmm-yy",
+            18 => "h:mm AM/PM",
+            22 => "m/d/yy h:mm",
+            _ => null
+        };
+
+        var date1904 = Book.WorkbookXml.WorkbookProperties?.Date1904?.Value ?? false;
+        return ExcelDateClassification.IsDateSerialValue(
+            text,
+            Xml.DataType?.Value,
+            formatCode,
+            date1904: date1904)
+            ? DateTime.FromOADate(number).Add(date1904 ? Date1904EpochOffset : TimeSpan.Zero)
+            : number;
     }
 
     /// <summary>
