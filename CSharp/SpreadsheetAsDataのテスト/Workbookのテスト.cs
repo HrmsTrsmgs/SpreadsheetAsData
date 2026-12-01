@@ -1283,12 +1283,12 @@ public class Workbookのテスト : IDisposable
         (tested.Cell["CustomerName"].Value as object).Should().Be("佐藤花子");
     }
 
-    [Fact(Skip = "Replace欠落許容 04: 書き込み先の欠落を許す指定が未実装。スコープ内の欠落を同名の別スコープで補わずに飛ばせるようになったら解除。")]
-    public void Replaceは欠落を許してもシートローカル定義名を別スコープの同名で代用しません()
+    [Fact]
+    public void Replaceは欠落したシートローカル定義名を別スコープの同名で代用しません()
     {
         using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
 
-        ReplaceAllowingMissingTargets(tested, new MissingLocalNameData
+        tested.Replace(new MissingLocalNameData
         {
             CellName = "シートローカルの更新",
             MissingValue = "別スコープには書き込まない値"
