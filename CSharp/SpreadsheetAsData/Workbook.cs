@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Text.RegularExpressions;
 using Packaging = DocumentFormat.OpenXml.Packaging;
 using Spreadsheet = DocumentFormat.OpenXml.Spreadsheet;
 using Validation = DocumentFormat.OpenXml.Validation;
@@ -6,7 +7,7 @@ namespace Marimo.SpreadsheetAsData;
 /// <summary>
 /// Spreadsheet ファイルとして開いたブックを表します。
 /// </summary>
-public class Workbook : IDisposable
+public partial class Workbook : IDisposable
 {
     /// <summary>
     /// Open XML ドキュメントと、元ファイルへの明示保存に必要な状態を保持します。
@@ -133,16 +134,23 @@ public class Workbook : IDisposable
     /// </summary>
     public IEnumerable<DefinedName> DefinedNames =>
         from definedName in WorkbookXml.DefinedNames?.Elements<Spreadsheet.DefinedName>() ?? []
-        let name = definedName.Name?.Value ?? throw new InvalidOperationException()
-        let worksheet = DefinedNameWorksheet(definedName.LocalSheetId?.Value)
-        let isExternalReference = definedName.Text.StartsWith('[')
-        let constantValue = isExternalReference ? null : DefinedNameConstant(definedName.Text)
-        select new DefinedName(
-            name,
-            worksheet,
-            isExternalReference || constantValue is not null ? null : worksheet?.Range[name] ?? Range[name],
-            isExternalReference ? () => ExternalValue(definedName.Text) : null,
-            constantValue);
+        select CreateDefinedName(definedName);
+
+    DefinedName CreateDefinedName(Spreadsheet.DefinedName definedName)
+    {
+        var name = definedName.Name?.Value ?? throw new InvalidOperationException();
+        var worksheet = DefinedNameWorksheet(definedName.LocalSheetId?.Value);
+
+        if (definedName.Text.StartsWith('['))
+        {
+            return new(name, worksheet, range: null, externalValue: () => ExternalValue(definedName.Text));
+        }
+
+        var constantValue = DefinedNameConstant(definedName.Text);
+        return constantValue is not null
+            ? new(name, worksheet, range: null, constantValue: constantValue)
+            : new(name, worksheet, worksheet?.Range[name] ?? Range[name]);
+    }
 
     static object? DefinedNameConstant(string text)
     {
@@ -152,10 +160,12 @@ public class Workbook : IDisposable
             return value;
         }
 
-        return text.StartsWith('"') && text.IndexOf('"', 1) == text.Length - 1
-            ? text[1..^1]
-            : null;
+        var match = PlainStringConstantPattern().Match(text);
+        return match.Success ? match.Groups["value"].Value : null;
     }
+
+    [GeneratedRegex("""\A"(?<value>[^"]*)"\z""")]
+    private static partial Regex PlainStringConstantPattern();
 
     Worksheet? DefinedNameWorksheet(uint? localSheetId) =>
         localSheetId.HasValue
