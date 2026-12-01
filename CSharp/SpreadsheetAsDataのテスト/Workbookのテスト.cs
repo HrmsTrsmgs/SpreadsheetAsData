@@ -1298,13 +1298,13 @@ public class Workbookのテスト : IDisposable
         (tested.Cell["CustomerName"].Value as object).Should().Be("山田太郎");
     }
 
-    [Fact(Skip = "Replace欠落許容 05: 書き込み先の欠落を許す指定が未実装。対応プロパティのない既存列を保持できるようになったら解除。")]
-    public void Replaceは欠落を許してもデータにない既存列を保持します()
+    [Fact]
+    public void Replaceは入力データに対応するプロパティがない既存列を保持します()
     {
         using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
         IEnumerable<PartiallyMappedRow> rows = [new() { 数値2 = 4, 存在しない列 = 5 }];
 
-        ReplaceAllowingMissingTargets(tested, new { 型付き行マッピング = rows });
+        tested.Replace(new { 型付き行マッピング = rows });
 
         (tested.Tables["型付き行マッピング"].Rows.First()["文字列"].Value as object)
             .Should().Be("さしすせそ");
