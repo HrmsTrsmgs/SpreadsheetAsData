@@ -208,7 +208,7 @@ public partial class Workbook : IDisposable
             .SelectMany(it => it.Elements<Spreadsheet.ExternalCell>())
             .Single(it => it.CellReference?.Value == cellReference);
 
-        var value = cell.GetFirstChild<Spreadsheet.Xstring>()!.Text;
+        var value = cell.GetFirstChild<Spreadsheet.Xstring>()?.Text ?? throw new InvalidOperationException();
         var dataType = cell.DataType?.Value;
         if (dataType == Spreadsheet.CellValues.String)
         {

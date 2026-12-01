@@ -164,7 +164,7 @@ public class DefinedNameのテスト
         action.Should().ThrowExactly<InvalidOperationException>();
     }
 
-    [Fact(Skip = "定義名の外部キャッシュ 7 キャッシュセルに値がない場合の確認を保留。値の取得時に発生する例外を扱うときに解除します。")]
+    [Fact]
     public void Valueは外部のキャッシュセルに保存値がなければエラーにします()
     {
         using var book = Workbook.Open(@"TestData\定義名の外部キャッシュ\キャッシュセルに値なし.xlsx");
