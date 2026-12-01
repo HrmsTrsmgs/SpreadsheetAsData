@@ -1322,15 +1322,16 @@ public class Workbookのテスト : IDisposable
             .Should().Equal(1d, 2d, 3d);
     }
 
-    [Fact(Skip = "Replace欠落許容 07: 書き込み先の欠落を許す指定が未実装。テーブルに対応するデータを同名の定義名へ誤って書き込まないことを検証できるようになったら解除。")]
+    [Fact]
     public void Replaceは欠落を許しても定義名を書き込み対象のテーブルとして扱いません()
     {
         using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
         IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
 
-        var replace = () => ReplaceAllowingMissingTargets(tested, new { CustomerName = rows });
+        var replace = () => tested.Replace(new { CustomerName = rows });
 
         replace.Should().Throw<Exception>().Which.Should().NotBeOfType<RuntimeBinderException>();
+        (tested.Cell["CustomerName"].Value as object).Should().Be("山田太郎");
     }
 
     [Fact(Skip = "Replace欠落許容 08: 書き込み先の欠落を許す指定が未実装。定義名に対応するデータと同名のテーブルを誤って選ばないことを検証できるようになったら解除。")]
