@@ -1334,14 +1334,16 @@ public class Workbookのテスト : IDisposable
         (tested.Cell["CustomerName"].Value as object).Should().Be("山田太郎");
     }
 
-    [Fact(Skip = "Replace欠落許容 08: 書き込み先の欠落を許す指定が未実装。定義名に対応するデータと同名のテーブルを誤って選ばないことを検証できるようになったら解除。")]
+    [Fact]
     public void Replaceは欠落を許してもテーブルを定義名として扱いません()
     {
         using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
 
-        var replace = () => ReplaceAllowingMissingTargets(tested, new { 型付き行マッピング = "定義名に書き込む値" });
+        var replace = () => tested.Replace(new { 型付き行マッピング = "定義名に書き込む値" });
 
         replace.Should().Throw<Exception>().Which.Should().NotBeOfType<RuntimeBinderException>();
+        tested.Tables["型付き行マッピング"].Rows.Select(it => it["数値2"].Value)
+            .Should().Equal(1d, 2d, 3d);
     }
 
     [Fact(Skip = "Replace欠落許容 11: 書き込み先の欠落を許す指定が未実装。定義名の所属シートがない場合にその書き込み先を飛ばせるようになったら解除。")]
