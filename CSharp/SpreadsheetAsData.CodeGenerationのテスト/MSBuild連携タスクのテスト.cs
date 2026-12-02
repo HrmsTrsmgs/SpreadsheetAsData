@@ -152,6 +152,43 @@ public sealed class MSBuild連携タスクのテスト
         File.ReadAllBytes(sourcePath).Should().Equal(original);
     }
 
+    /// <summary>引数なしの生成BookはリンクしたExcelの出力先を開きます。</summary>
+    /// <param name="targetPath">Linkより優先するTargetPath。指定しない場合は空文字列。</param>
+    /// <param name="copiedPath">出力ディレクトリ内で開けるべきExcelの相対パス。</param>
+    [Theory]
+    [InlineData("", @"Linked\BasicStructure.xlsx")]
+    [InlineData(@"Runtime\Workbook.xlsx", @"Runtime\Workbook.xlsx")]
+    public async Task 引数なしの生成BookはリンクしたExcelのコピーを開きます(
+        string targetPath,
+        string copiedPath)
+    {
+        using var project = MSBuild連携テストプロジェクト.Create();
+        using var external = MSBuild連携テストプロジェクト.Create();
+        var sourcePath = external.AddBasicStructureExcel("BasicStructure.xlsx");
+        var relativePath = Path.GetRelativePath(project.DirectoryPath, sourcePath);
+        var scriptFilePath =
+            project.AddPowerShellPackageReferenceSample(
+                "Marimo.SpreadsheetAsData",
+                "Build-AndRunConsumer",
+                workbookItems: $"""
+                <SpreadsheetAsData Include="{relativePath}" Link="Linked\BasicStructure.xlsx" TargetPath="{targetPath}" />
+                """,
+                programSource: $$"""
+                using System;
+                using System.IO;
+                using ConsumerModel;
+
+                var copied = Path.Combine(AppContext.BaseDirectory, @"{{copiedPath}}");
+                using var book = new BasicStructureBook();
+                Console.WriteLine($"copied:{File.Exists(copied)};sheet:{book.SalesData.Name}");
+                """);
+
+        var tested = await PowerShell実行結果.RunAsync(scriptFilePath, project.DirectoryPath);
+
+        tested.ExitCode.Should().Be(0, tested.Output);
+        tested.Output.Should().Contain("copied:True;sheet:SalesData");
+    }
+
     /// <summary>パッケージ参照で生成した型をコンパイルしてExcelを読み書きできます。</summary>
     /// <param name="packageId">一時プロジェクトから参照するNuGetパッケージのID。</param>
     [Theory]

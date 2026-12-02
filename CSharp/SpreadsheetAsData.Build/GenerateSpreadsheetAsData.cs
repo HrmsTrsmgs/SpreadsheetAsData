@@ -65,7 +65,10 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
         List<ITaskItem> generatedFiles)
     {
         var excelFilePath = FullPath(excelFile);
-        var runtimeWorkbookPath = Path.GetRelativePath(ProjectDirectory, excelFilePath);
+        var targetPath = excelFile.GetMetadata("TargetPath");
+        var runtimeWorkbookPath = string.IsNullOrEmpty(targetPath)
+            ? Path.GetRelativePath(ProjectDirectory, excelFilePath)
+            : targetPath;
         var outputFilePath = OutputFilePath(excelFilePath);
 
         generatedFiles.Add(GeneratedFileItem(excelFilePath, outputFilePath));
@@ -74,7 +77,7 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
         {
             var dictionaryFilePath = DictionaryFilePath(excelFilePath);
             var generatedNamespace = GeneratedNamespace(excelFile);
-            var fingerprint = Fingerprint(excelFilePath, dictionaryFilePath, generatedNamespace);
+            var fingerprint = Fingerprint(excelFilePath, dictionaryFilePath, generatedNamespace, runtimeWorkbookPath);
 
             var stampFilePath = StampFilePath(runtimeWorkbookPath, outputFilePath);
 
@@ -236,12 +239,14 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
     static string Fingerprint(
         string excelFilePath,
         string? dictionaryFilePath,
-        string generatedNamespace) =>
+        string generatedNamespace,
+        string runtimeWorkbookPath) =>
         string.Join(
             Environment.NewLine,
             [
                 typeof(WorkbookWrapperGenerator).Assembly.GetName().Version?.ToString() ?? "",
                 generatedNamespace,
+                runtimeWorkbookPath,
                 excelFilePath,
                 FileFingerprint(excelFilePath),
                 dictionaryFilePath ?? "",

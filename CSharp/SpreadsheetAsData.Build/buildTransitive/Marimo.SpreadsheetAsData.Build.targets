@@ -12,7 +12,9 @@
     Condition="'$(_SpreadsheetAsDataSupportsNetTaskHost)' == 'true'" />
 
   <ItemGroup Condition="'@(SpreadsheetAsData)' != ''">
-    <Content Include="@(SpreadsheetAsData)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <Content Include="@(SpreadsheetAsData)" CopyToOutputDirectory="PreserveNewest" Visible="false">
+      <_SpreadsheetAsDataWorkbook>true</_SpreadsheetAsDataWorkbook>
+    </Content>
     <SpreadsheetAsData Update="@(SpreadsheetAsData)">
       <SpreadsheetAsDataDependentUpon>%(Filename)%(Extension)</SpreadsheetAsDataDependentUpon>
       <LastGenOutput>%(Filename)$(_SpreadsheetAsDataGeneratedSourceSuffix)</LastGenOutput>
@@ -42,8 +44,14 @@
     Name="GenerateSpreadsheetAsDataSources"
     BeforeTargets="CoreCompile"
     Condition="'@(SpreadsheetAsData)' != '' and '$(DesignTimeBuild)' != 'true' and '$(_SpreadsheetAsDataSupportsNetTaskHost)' == 'true'">
+    <!-- 出力コピーと同じMSBuildタスクで、ExcelのTargetPathを確定します。 -->
+    <AssignTargetPath
+      Files="@(Content->WithMetadataValue('_SpreadsheetAsDataWorkbook', 'true'))"
+      RootFolder="$(MSBuildProjectDirectory)">
+      <Output TaskParameter="AssignedFiles" ItemName="_SpreadsheetAsDataWorkbookWithTargetPath" />
+    </AssignTargetPath>
     <Marimo.SpreadsheetAsData.Build.GenerateSpreadsheetAsData
-      ExcelFiles="@(SpreadsheetAsData)"
+      ExcelFiles="@(_SpreadsheetAsDataWorkbookWithTargetPath)"
       ProjectDirectory="$(MSBuildProjectDirectory)"
       RootNamespace="$(RootNamespace)"
       IntermediateOutputPath="$(IntermediateOutputPath)">
