@@ -176,6 +176,26 @@ public partial class Workbook : IDisposable
                     from sheet in (WorkbookXml.Sheets ?? throw new InvalidOperationException()).Elements<Spreadsheet.Sheet>()
                     select new Worksheet(this, sheet.Name?.Value ?? throw new InvalidOperationException()));
 
+    /// <summary>指定した名前のシート要素の関係IDからワークシートパートを取得します。</summary>
+    /// <param name="name">対象のワークシート名。</param>
+    /// <returns>シート要素が参照するワークシートパート。</returns>
+    internal Packaging.WorksheetPart GetWorksheetPart(string name) =>
+        WorkbookPart.GetPartById(GetSheetTag(name).Id?.Value ?? throw new InvalidOperationException()) as Packaging.WorksheetPart
+            ?? throw new InvalidOperationException();
+
+    /// <summary>
+    /// 名前だけで作られたワークシートも、ブック内のシート要素を名前で一意に特定します。
+    /// 公開一覧のスナップショットと異なり、現在のXMLの子孫を検索します。
+    /// </summary>
+    /// <param name="name">特定するワークシート名。</param>
+    /// <returns>一致するシート要素。</returns>
+    Spreadsheet.Sheet GetSheetTag(string name) =>
+        (
+            from sheet in WorkbookXml.Descendants<Spreadsheet.Sheet>()
+            where sheet.Name == name
+            select sheet
+        ).Single();
+
     /// <summary>
     /// ブック内の定義名を列挙します。
     /// セルや範囲の参照のほか、定数や外部参照を含みます。Excelテーブル名とは別に扱います。

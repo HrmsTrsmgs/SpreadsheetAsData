@@ -56,21 +56,9 @@ public class Worksheet
     internal NamedRangeCache NamedRanges { get; }
 
     /// <summary>
-    /// このワークシートに対応する Open XML のシート要素を取得します。
-    /// </summary>
-    internal Spreadsheet.Sheet SheetTag =>
-        (
-            from sheet in Book.WorkbookXml.Descendants<Spreadsheet.Sheet>()
-            where sheet.Name == Name
-            select sheet
-        ).Single();
-
-    /// <summary>
     /// このワークシートに対応する Open XML のワークシートパートを取得します。
     /// </summary>
-    internal Packaging.WorksheetPart WorksheetPart =>
-        Book.WorkbookPart.GetPartById(SheetTag.Id?.Value ?? throw new InvalidOperationException()) as Packaging.WorksheetPart
-            ?? throw new InvalidOperationException();
+    internal Packaging.WorksheetPart WorksheetPart => Book.GetWorksheetPart(Name);
 
     /// <summary>
     /// Open XML のワークシート要素を取得します。
@@ -118,12 +106,7 @@ public class Worksheet
     /// <summary>
     /// ローカル定義名のスコープに使う、ブック内のシートの位置を取得します。
     /// </summary>
-    internal uint LocalSheetId =>
-        (uint)(
-            from index in Enumerable.Range(0, Book.Sheets.Count)
-            where Book.Sheets[index].Name == Name
-            select index
-        ).Single();
+    internal uint LocalSheetId => (uint)Book.Sheets.GetIndex(Name);
 
     /// <summary>
     /// ワークシート名を返します。

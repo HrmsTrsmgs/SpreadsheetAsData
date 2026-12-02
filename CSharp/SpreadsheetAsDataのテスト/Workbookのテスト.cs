@@ -6,6 +6,7 @@ using Marimo.SpreadsheetAsData.Test.テスト補助;
 using Marimo.SpreadsheetAsData.Testing;
 using Microsoft.CSharp.RuntimeBinder;
 using Xunit;
+using Spreadsheet = DocumentFormat.OpenXml.Spreadsheet;
 
 namespace Marimo.SpreadsheetAsData.Test;
 
@@ -1849,5 +1850,72 @@ public sealed class Workbookのシート参照のテスト : IDisposable
     public void インデクサにシート名を指定してシートが取得できます()
     {
         tested["Sheet1"].Name.Should().Be("Sheet1");
+    }
+
+    /// <summary>名前での存在確認は大文字と小文字を区別します。</summary>
+    [Theory]
+    [InlineData("Sheet1", true)]
+    [InlineData("sheet1", false)]
+    public void ContainsKeyは大文字と小文字を区別します(string name, bool expected)
+    {
+        tested.Sheets.ContainsKey(name).Should().Be(expected);
+    }
+
+    /// <summary>名前が見つからない場合は取得に失敗し、結果はnullです。</summary>
+    [Fact]
+    public void TryGetValueは名前が見つからない場合に失敗します()
+    {
+        tested.Sheets.TryGetValue("sheet1", out var sheet).Should().BeFalse();
+        sheet.Should().BeNull();
+    }
+
+    /// <summary>名前による検索は公開されたValuesの配列で置換されたシートを取得します。</summary>
+    [Fact]
+    public void 名前による検索はValuesの配列の置換を反映します()
+    {
+        var replacement = new Worksheet(tested, "Replacement");
+        ((Worksheet[])tested.Sheets.Values)[0] = replacement;
+
+        tested.Sheets["Replacement"].Should().BeSameAs(replacement);
+    }
+
+    /// <summary>重複した名前は一覧を取得した後、名前で一意のシートを求めるときに拒否されます。</summary>
+    [Fact]
+    public void 名前による取得は重複したシート名を拒否します()
+    {
+        tested.WorkbookXml.Descendants<Spreadsheet.Sheet>().ElementAt(1).Name = "Sheet1";
+        var sheets = tested.Sheets;
+
+        FluentActions.Invoking(() => sheets["Sheet1"]).Should().Throw<InvalidOperationException>();
+    }
+
+    /// <summary>シート名の欠落は公開一覧を取得するときに拒否されます。</summary>
+    [Fact]
+    public void Sheetsは名前のないシートを拒否します()
+    {
+        using var book = Workbook.Open(@"TestData\不正なOOXML.xlsx");
+
+        FluentActions.Invoking(() => book.Sheets).Should().Throw<InvalidOperationException>();
+    }
+
+    /// <summary>辞書として列挙した場合も、一覧の順序とシートの同一性を保ちます。</summary>
+    [Fact]
+    public void 辞書列挙は一覧の順序とシートの同一性を保ちます()
+    {
+        IReadOnlyDictionary<string, Worksheet> sheets = tested.Sheets;
+        var entries = sheets.ToArray();
+
+        entries.Select(it => it.Key).Should().Equal("Sheet1", "Sheet2", "いろいろなデータ");
+        entries.Select(it => it.Value).Should().Equal(tested.Sheets.Values);
+    }
+
+    /// <summary>辞書列挙は、列挙子を取得する時点で重複を拒否します。</summary>
+    [Fact]
+    public void 辞書列挙は列挙子を取得する時点で重複を拒否します()
+    {
+        IReadOnlyDictionary<string, Worksheet> sheets = tested.Sheets;
+        ((Worksheet[])sheets.Values)[1] = tested.Sheets[0];
+
+        FluentActions.Invoking(() => sheets.GetEnumerator()).Should().Throw<ArgumentException>();
     }
 }

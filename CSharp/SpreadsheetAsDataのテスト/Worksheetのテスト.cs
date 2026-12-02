@@ -1,4 +1,5 @@
 ﻿using AwesomeAssertions;
+using DocumentFormat.OpenXml;
 using Marimo.SpreadsheetAsData;
 using Xunit;
 using Spreadsheet = DocumentFormat.OpenXml.Spreadsheet;
@@ -58,6 +59,78 @@ public class Worksheetのテスト : IDisposable
     public void Bookは所属しているWorkbookを取得します()
     {
         tested.Book.Should().BeSameAs(book);
+    }
+
+    /// <summary>名前だけで作ったシートも、シート要素が実際に参照する関係IDからパートを取得します。</summary>
+    [Fact]
+    public void 名前だけで作ったシートは定形でない関係IDも解決します()
+    {
+        var part = tested.WorksheetPart;
+        book.WorkbookPart.ChangeIdOfPart(part, "firstSheetRelationship");
+        book.WorkbookXml.Descendants<Spreadsheet.Sheet>().First().Id = "firstSheetRelationship";
+
+        new Worksheet(book, "Sheet1").WorksheetPart.Should().BeSameAs(part);
+    }
+
+    /// <summary>ワークシートへの関係IDがない場合、パートへのアクセス時に失敗します。</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WorksheetPartは関係IDの値がない場合に失敗します(bool hasAttribute)
+    {
+        book.WorkbookXml.Descendants<Spreadsheet.Sheet>().First().Id = hasAttribute ? new StringValue() : null;
+
+        FluentActions.Invoking(() => tested.WorksheetPart).Should().Throw<InvalidOperationException>();
+    }
+
+    /// <summary>シート要素がワークシート以外のパートを参照している場合は取得に失敗します。</summary>
+    [Fact]
+    public void WorksheetPartは参照先がワークシートでない場合に失敗します()
+    {
+        var workbookPart = book.WorkbookPart;
+        var sharedStrings = workbookPart.SharedStringTablePart;
+        sharedStrings.Should().NotBeNull();
+        book.WorkbookXml.Descendants<Spreadsheet.Sheet>().First().Id = workbookPart.GetIdOfPart(sharedStrings);
+
+        FluentActions.Invoking(() => tested.WorksheetPart).Should().Throw<InvalidOperationException>();
+    }
+
+    /// <summary>ローカルシート番号は、XML上のSheetIdと関係なく一覧内の0始まりの位置になります。</summary>
+    [Fact]
+    public void LocalSheetIdはXML上のSheetIdと関係なく一覧内の位置を返します()
+    {
+        book.WorkbookXml.Descendants<Spreadsheet.Sheet>().ElementAt(1).SheetId = 42u;
+
+        new Worksheet(book, "Sheet2").LocalSheetId.Should().Be(1u);
+    }
+
+    /// <summary>ローカルシート番号の決定には、現在の一覧で名前が一意に対応する必要があります。</summary>
+    [Theory]
+    [InlineData("Unknown")]
+    [InlineData("Sheet1")]
+    public void LocalSheetIdは名前に対応する位置が一意でない場合に失敗します(string name)
+    {
+        ((Worksheet[])book.Sheets.Values)[1] = new Worksheet(book, "Sheet1");
+
+        FluentActions.Invoking(() => new Worksheet(book, name).LocalSheetId)
+            .Should().Throw<InvalidOperationException>();
+    }
+
+    /// <summary>名前だけで作ったシートのタグ解決は、シートの重複をパートへのアクセス時に拒否します。</summary>
+    [Fact]
+    public void 名前だけで作ったシートはパートへのアクセス時に重複したタグを拒否します()
+    {
+        book.WorkbookXml.AppendChild(new Spreadsheet.Sheets(new Spreadsheet.Sheet { Name = "Sheet1" }));
+        var sheet = new Worksheet(book, "Sheet1");
+
+        FluentActions.Invoking(() => sheet.WorksheetPart).Should().Throw<InvalidOperationException>();
+    }
+
+    /// <summary>別のシートで同じ座標を指定しても、セルキャッシュのインスタンスは共有しません。</summary>
+    [Fact]
+    public void 異なるシートの同じ座標は別々のセルを返します()
+    {
+        tested.Cells["A1"].Should().NotBeSameAs(data.Cells["A1"]);
     }
 
     /// <summary>CellsはA1形式の参照からセルを取得します。</summary>
