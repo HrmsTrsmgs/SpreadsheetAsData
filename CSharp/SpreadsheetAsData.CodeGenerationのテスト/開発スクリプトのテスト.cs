@@ -16,10 +16,8 @@ public sealed class GitHubPages生成スクリプトのテスト
     [InlineData(true)]
     public async Task 末尾の区切り文字の有無によらずリポジトリルートへの出力を内容変更前に拒否します(bool withTrailingSeparator)
     {
-        using var repository = new 一時スクリプトリポジトリ();
-        repository.AddPagesContent();
-        var markerPath = Path.Combine(repository.DirectoryPath, "keep.txt");
-        File.WriteAllText(markerPath, "keep");
+        using var repository = CreatePagesRepository();
+        var markerPath = WriteExistingFile(repository.DirectoryPath, "keep.txt", "keep");
 
         var outputPath =
             withTrailingSeparator
@@ -41,12 +39,9 @@ public sealed class GitHubPages生成スクリプトのテスト
     [Fact]
     public async Task ドキュメント生成でdotnetが失敗した場合は既存の出力を残して原因を報告します()
     {
-        using var repository = new 一時スクリプトリポジトリ();
-        repository.AddPagesContent();
-        var outputPath = Path.Combine(repository.DirectoryPath, "artifacts", "github-pages");
-        Directory.CreateDirectory(outputPath);
-        var markerPath = Path.Combine(outputPath, "keep.txt");
-        File.WriteAllText(markerPath, "keep");
+        using var repository = CreatePagesRepository();
+        var outputPath = PagesOutputPath(repository);
+        var markerPath = WriteExistingFile(outputPath, "keep.txt", "keep");
 
         var tested = await repository.RunPages(outputPath, dotnetExitCode: 17);
 
@@ -59,18 +54,52 @@ public sealed class GitHubPages生成スクリプトのテスト
     [Fact]
     public async Task 生成物用の出力先は既存内容を置き換えて再生成できます()
     {
-        using var repository = new 一時スクリプトリポジトリ();
-        repository.AddPagesContent();
-        var outputPath = Path.Combine(repository.DirectoryPath, "artifacts", "github-pages");
-        Directory.CreateDirectory(outputPath);
-        File.WriteAllText(Path.Combine(outputPath, "stale.txt"), "old");
+        using var repository = CreatePagesRepository();
+        var outputPath = PagesOutputPath(repository);
+        var stalePath = WriteExistingFile(outputPath, "stale.txt", "old");
 
         var tested = await repository.RunPages(outputPath);
 
         tested.ExitCode.Should().Be(0, tested.Output);
         File.ReadAllText(Path.Combine(outputPath, "api", "csharp", "index.html"))
             .Should().Be("api");
-        File.Exists(Path.Combine(outputPath, "stale.txt")).Should().BeFalse();
+        File.Exists(stalePath).Should().BeFalse();
+    }
+
+    /// <summary>Pagesが参照する文書を用意した、テスト専用の一時リポジトリを作ります。</summary>
+    /// <returns>呼び出し側で破棄するリポジトリ。</returns>
+    static 一時スクリプトリポジトリ CreatePagesRepository()
+    {
+        var repository = new 一時スクリプトリポジトリ();
+        try
+        {
+            repository.AddPagesContent();
+            return repository;
+        }
+        catch
+        {
+            repository.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>生成物を置き換えるケースで使う標準の出力先を返します。</summary>
+    /// <param name="repository">対象の一時リポジトリ。</param>
+    /// <returns>一時リポジトリ内のPages出力先。</returns>
+    static string PagesOutputPath(一時スクリプトリポジトリ repository) =>
+        Path.Combine(repository.DirectoryPath, "artifacts", "github-pages");
+
+    /// <summary>スクリプト実行前から出力先にあるファイルを用意します。</summary>
+    /// <param name="directory">ファイルを置くディレクトリ。</param>
+    /// <param name="fileName">既存ファイルの名前。</param>
+    /// <param name="content">既存ファイルの内容。</param>
+    /// <returns>実行後の状態を確認するためのファイルパス。</returns>
+    static string WriteExistingFile(string directory, string fileName, string content)
+    {
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, fileName);
+        File.WriteAllText(path, content);
+        return path;
     }
 }
 
