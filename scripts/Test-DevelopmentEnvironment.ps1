@@ -89,6 +89,4 @@ Write-CheckResult `
         "git: $gitPath"
     }))
 
-if ($failed) {
-    exit 1
-}
+exit ([int]$failed)
