@@ -1,17 +1,13 @@
 # coding: UTF-8
 
-require 'spec_helper'
-class Table 
+require_relative 'spec_helper'
+class Table
 end
 describe Table do
-  let(:book) { TestFile.テーブル }
+  let(:book) { test_files.open_book(TestFile::TABLE_WITHOUT_BLANK_NUMBERS) }
   let(:sheet) { book.Sheet2 }
   subject { sheet.sheet_tables[0] }
   let(:table2) { sheet.sheet_tables[1] }
-  after do
-    TestFile.close
-  end
-
   describe '#ref' do
     it 'でセルの名称が取得されています。' do
       #subject.

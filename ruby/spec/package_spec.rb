@@ -5,13 +5,9 @@ require 'package'
 require 'tmpdir'
 
 describe Package do
-  let(:package_path) { TestFile.book1_path }
-  subject { Package.open(package_path) }
-
-  after do
-    subject.close
-    TestFile.close
-  end
+  let(:package_path) { test_files.path('Book1.xlsx') }
+  let(:copy_path) { test_files.copy('Book1.xlsx') }
+  subject { test_files.open_package(package_path) }
 
   describe '::open' do
     it 'は展開先の外を指すZIPエントリを拒否し、外部へ書き込みません。' do
@@ -28,42 +24,41 @@ describe Package do
     end
 
     it 'はブロック引数をとります。' do
-      Package.open(TestFile.book1_path) do |package|
+      Package.open(package_path) do |package|
         package.part('xl/workbook.xml').xml_document.should_not be_nil
       end
     end
 
     it 'はファイルを束縛します。' do
-      package = Package.open(TestFile.book1_copy_path)
-      expect { File.delete(TestFile.book1_copy_path) }.to raise_error Errno::EACCES
-      package.close
+      test_files.open_package(copy_path)
+      expect { File.delete(copy_path) }.to raise_error Errno::EACCES
     end
 
     it 'はブロック内でファイルを束縛します。' do
-      Package.open(TestFile.book1_copy_path) do |package|
-        expect { File.delete(TestFile.book1_copy_path) }.to raise_error Errno::EACCES
+      Package.open(copy_path) do |package|
+        expect { File.delete(copy_path) }.to raise_error Errno::EACCES
       end
     end
 
     it 'はブロック終了時にファイルを開放します。' do
-      Package.open(TestFile.book1_copy_path) do |package|
+      Package.open(copy_path) do |package|
       end
-      expect { File.delete(TestFile.book1_copy_path) }.to_not raise_error
+      expect { File.delete(copy_path) }.to_not raise_error
     end
 
     it 'は例外発生時もブロック終了時にファイルを開放します。' do
       begin
-        Package.open(TestFile.book1_copy_path) do |package|
+        Package.open(copy_path) do |package|
           raise Exception
         end
       rescue Exception
       end
-      expect { File.delete(TestFile.book1_copy_path) }.to_not raise_error
+      expect { File.delete(copy_path) }.to_not raise_error
     end
   end
 
   describe '#close' do
-    let(:package_path) { TestFile.book1_copy_path }
+    let(:package_path) { copy_path }
 
     it 'はファイルを開放します。' do
       subject.close

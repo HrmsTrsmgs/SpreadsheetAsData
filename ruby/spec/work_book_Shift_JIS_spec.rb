@@ -1,13 +1,9 @@
 # coding:Shift_JIS
 
-require 'spec_helper'
+require_relative 'spec_helper'
 
 describe WorkBook, 'がShift_JISのコードから開かれた場合' do
-  subject{WorkBook.open(File.expand_path('../../TestData/Book1.xlsx', __dir__))}
-
-  after do
-    subject.close
-  end
+  subject { test_files.open_book('Book1.xlsx') }
 
   describe '#open' do
     context 'がShift_JISで書かれたコードから呼び出されてファイルを開く時ににエンコードを明示的に指定しなくても、' do

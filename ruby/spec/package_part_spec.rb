@@ -1,20 +1,13 @@
 # coding: UTF-8
 
-require 'spec_helper'
-require 'package'
+require_relative 'spec_helper'
 
 describe PackagePart do
-  let(:package){ Package.open(TestFile.book1_path) }
+  let(:package) { test_files.open_package('Book1.xlsx') }
   subject { package.part('xl/workbook.xml') }
   let(:printer_settings1){ package.part('xl/printerSettings/printerSettings1.bin')}
-  let(:written){ Package.open(TestFile.book1_copy_path) }
+  let(:written) { test_files.open_package(test_files.copy('Book1.xlsx')) }
   let(:written_part){ written.part('xl/workbook.xml') }
-
-  after do
-    package.close
-    written.close
-    TestFile.close
-  end
 
   describe '#part_uri' do
     it 'で指定したパートURIが取得できます。' do

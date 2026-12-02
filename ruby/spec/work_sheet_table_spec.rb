@@ -1,16 +1,12 @@
 # coding:UTF-8
 
-require 'spec_helper'
+require_relative 'spec_helper'
 
 describe WorkSheet do
-  let(:book) { TestFile.テーブル }
+  let(:book) { test_files.open_book(TestFile::TABLE_WITHOUT_BLANK_NUMBERS) }
   subject { book.Sheet1 }
   let(:sheet2) { book.Sheet2 }
 
-  after do
-    TestFile.close
-  end
- 
   describe '#sheet_tables' do
     it 'は参照しているすべてのテーブルを取得できます。' do
       subject.sheet_tables.size.should == 3

@@ -1,17 +1,13 @@
 # coding: UTF-8
 
-require 'spec_helper'
+require_relative 'spec_helper'
 
 describe CellRange do
-  let(:book) { TestFile.テーブル }
+  let(:book) { test_files.open_book(TestFile::TABLE_WITHOUT_BLANK_NUMBERS) }
   let(:sheet1) { book.Sheet1 }
   let(:sheet3) { book.Sheet3 }
   subject { sheet3.A1_C12 }
   let(:table2) { sheet1.A1_C3 }
-
-  after do
-    TestFile.close
-  end
 
   describe '#all' do
     it 'でデータの行が取得されています。' do

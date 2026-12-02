@@ -1,6 +1,6 @@
 # coding: UTF-8
 
-require 'spec_helper'
+require_relative 'spec_helper'
 
 describe CellName do
   describe '::valid?' do
@@ -18,13 +18,13 @@ describe CellName do
   end
   describe 'をハッシュのキーとして利用する時に、CellName' do
     let(:hash) { { CellName.new('A1') => 1 } }
-    it 'は位置が同じ時に同値と判定されます。' do      
+    it 'は位置が同じ時に同値と判定されます。' do
       hash[CellName.new('A1')].should == 1
     end
-    it 'は列が違うときにに同値ではないと判定されます。' do      
+    it 'は列が違うときにに同値ではないと判定されます。' do
       hash[CellName.new('B1')].should be_nil
     end
-    it 'は行が違うときにに同値ではないと判定されます。' do      
+    it 'は行が違うときにに同値ではないと判定されます。' do
       hash[CellName.new('A2')].should be_nil
     end
   end
@@ -95,7 +95,7 @@ describe CellName do
     describe 'は列の範囲を判定して' do
       it 'は存在する大きな行番号の行を有効とします。' do
         CellName.new('A1048576').should be_valid
-        
+
       end
       it 'は大きすぎる行番号を指定した場合にnilを返します。' do
         CellName.new('A1048577').should_not be_valid

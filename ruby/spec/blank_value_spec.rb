@@ -1,15 +1,9 @@
 # coding: UTF-8
 
-require 'spec_helper'
+require_relative 'spec_helper'
 
 describe BlankValue do
-  subject { sheet.B1 }
-  let(:book) { TestFile.book1 }
-  let(:sheet) { book.Sheet1 } 
-
-  after do
-    TestFile.close
-  end
+  subject { BlankValue.new }
 
   describe '#==' do
     it 'で比較すると""と同じとされます。' do

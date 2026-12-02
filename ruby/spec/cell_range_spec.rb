@@ -1,15 +1,11 @@
 # coding: UTF-8
 
-require 'spec_helper'
+require_relative 'spec_helper'
 
 describe CellRange do
-  let(:book) { TestFile.book1 }
+  let(:book) { test_files.open_book('Book1.xlsx') }
   let(:sheet) { book.Sheet1 }
   subject { sheet.range('A1', 'C3') }
-
-  after do
-    TestFile.close
-  end
 
   describe '#sheet' do
     it 'で所属するシートが取得できます。' do
@@ -29,7 +25,7 @@ describe CellRange do
       sheet.range('B2', 'B2').ref.should == 'B2:B2'
     end
   end
-  
+
   describe '#to_s' do
     it 'がセルの名称を取得できます。' do
       subject.to_s.should == 'A1:C3'
