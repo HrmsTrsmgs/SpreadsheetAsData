@@ -6,7 +6,6 @@ param(
 $ErrorActionPreference = "Stop"
 
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
-$docfxConfig = [System.IO.Path]::Combine($repositoryRoot, "docs", "api", "csharp", "docfx.json")
 $defaultOutputPath = [System.IO.Path]::Combine($repositoryRoot, "artifacts", "github-pages")
 $pagesOutputPath = if ($OutputPath) {
     $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputPath)
@@ -19,7 +18,7 @@ if ([System.IO.Path]::GetFullPath($pagesOutputPath).TrimEnd([System.IO.Path]::Di
     throw "The repository root cannot be used as the GitHub Pages output directory."
 }
 
-. (Join-Path $PSScriptRoot "Invoke-Dotnet.ps1")
+. (Join-Path $PSScriptRoot "Invoke-CSharpApiDocs.ps1")
 
 function New-Directory {
     param(
@@ -31,8 +30,7 @@ function New-Directory {
 
 Push-Location $repositoryRoot
 try {
-    Invoke-Dotnet tool restore
-    Invoke-Dotnet tool run docfx $docfxConfig
+    Invoke-CSharpApiDocs -RepositoryRoot $repositoryRoot
 
     if (Test-Path $pagesOutputPath) {
         Remove-Item -LiteralPath $pagesOutputPath -Recurse -Force

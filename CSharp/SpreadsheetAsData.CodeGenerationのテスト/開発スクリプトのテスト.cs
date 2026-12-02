@@ -210,6 +210,7 @@ sealed class 一時スクリプトリポジトリ : IDisposable
     internal Task<PowerShell実行結果> RunPages(string outputPath, int dotnetExitCode = 0)
     {
         CopyScript("Invoke-Dotnet.ps1");
+        CopyScript("Invoke-CSharpApiDocs.ps1");
         return Run(
             "build-github-pages.ps1",
             $"-OutputPath '{PowerShellLiteral(outputPath)}'",
