@@ -64,10 +64,6 @@ class CellRange
   alias ref to_s
 
 private
-  def name
-    RangeName.new(to_s)
-  end
-
   def data_row_numbers
     bounds = (upper_left_cell.row_num + 1)..lower_right_cell.row_num
     sheet.real_row_nums.select { |row_num| bounds.cover?(row_num) }.uniq.sort

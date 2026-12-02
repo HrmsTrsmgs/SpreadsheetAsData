@@ -127,8 +127,4 @@ class Package
   def part_file_path(part_uri)
     part_path(part_uri)
   end
-
-  def part_rels_file_path(part_uri)
-    File.dirname(part_file_path(part_uri)) + '/_rels/' + File.basename(part_file_path(part_uri)) + '.rels'
-  end
 end
