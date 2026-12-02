@@ -1,4 +1,5 @@
 ﻿using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Marimo.SpreadsheetAsData.CodeGeneration;
 using Microsoft.Build.Framework;
@@ -117,8 +118,9 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
             // どちらも生成ファイル名を持つ絶対パスなので、親ディレクトリがあります。
             Directory.CreateDirectory(Path.GetDirectoryName(outputFilePath)!);
             Directory.CreateDirectory(Path.GetDirectoryName(stampFilePath)!);
-            WriteIfChanged(outputFilePath, sources.Single());
-            WriteIfChanged(stampFilePath, fingerprint);
+            var source = sources.Single();
+            WriteIfChanged(outputFilePath, source);
+            WriteIfChanged(stampFilePath, StampContent(fingerprint, source));
         }
         catch (Exception exception)
         {
@@ -255,14 +257,18 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
         return Convert.ToHexString(SHA256.HashData(stream));
     }
 
-    /// <summary>生成ファイルが存在し、保存済みのスタンプが今回の入力に一致するかを判定します。</summary>
+    /// <summary>生成条件と、その条件で生成したソースの内容を対応付けるスタンプを作ります。</summary>
+    static string StampContent(string fingerprint, string source) =>
+        fingerprint + Environment.NewLine + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source)));
+
+    /// <summary>生成ファイルの実際の内容と今回の入力が、同じスタンプに対応するかを判定します。</summary>
     static bool IsUpToDate(
         string outputFilePath,
         string stampFilePath,
         string fingerprint) =>
         File.Exists(outputFilePath)
             && File.Exists(stampFilePath)
-            && File.ReadAllText(stampFilePath) == fingerprint;
+            && File.ReadAllText(stampFilePath) == StampContent(fingerprint, File.ReadAllText(outputFilePath));
 
     /// <summary>MSBuild項目の絶対パスを取得します。メタデータがなければプロジェクトの位置を基準に解決します。</summary>
     string FullPath(ITaskItem item)

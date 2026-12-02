@@ -63,6 +63,23 @@ public sealed class MSBuild連携タスクのテスト
         project.Generate(excelFilePath).SingleGeneratedSource.Should().Contain("namespace Generated;");
     }
 
+    /// <summary>別プロジェクトが同じ生成ファイルを更新したときは、元のプロジェクトの設定で生成し直します。</summary>
+    [Fact]
+    public void 別プロジェクトの生成物を元のプロジェクトのスタンプで再利用しません()
+    {
+        using var first = MSBuild連携テストプロジェクト.Create();
+        using var second = MSBuild連携テストプロジェクト.Create();
+        var workbook = first.AddBasicStructureExcel("BasicStructure.xlsx");
+        first.Generate([(workbook, "FirstProject")]).SingleGeneratedSource.Should().Contain("namespace FirstProject;");
+        second.Generate([(workbook, "SecondProject")]).SingleGeneratedSource.Should().Contain("namespace SecondProject;");
+
+        var tested = first.Generate([(workbook, "FirstProject")]);
+
+        tested.Succeeded.Should().BeTrue();
+        GeneratedCodeInspection.SyntaxFrom(tested.SingleGeneratedSource)
+            .GeneratedType("BasicStructureBook").NamespaceName.Should().Be("FirstProject");
+    }
+
     /// <summary>パッケージ参照でブックごとに名前空間を分けてコンパイルし利用できます。</summary>
     [Fact]
     public async Task パッケージ参照でブックごとに名前空間を分けてコンパイルし利用できます()
