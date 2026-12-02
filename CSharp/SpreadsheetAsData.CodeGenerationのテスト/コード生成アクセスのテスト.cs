@@ -202,9 +202,9 @@ public sealed class コード生成アクセスのテスト
     [Fact]
     public void 生成されたBook型は必要なシートがないファイルをOpenすると失敗します()
     {
-        var generatedType = CompileBookType(BasicStructureExcelFilePath, "BasicStructureBook");
+        var generatedType = CompileBookType(WithoutTablesExcelFilePath, "テーブルなしBook");
 
-        // 生成元のSalesDataとProductMasterは、開くファイルには存在しません。
+        // 生成元にテーブルや定義名はなく、開くファイルでは必要なシートだけが不足します。
         var tested =
             () =>
             {
@@ -634,9 +634,9 @@ public sealed class コード生成アクセスのテスト
     [Fact]
     public void 生成されたBook型は必要なシートがないStreamをOpenすると失敗します()
     {
-        var generatedType = CompileBookType(BasicStructureExcelFilePath, "BasicStructureBook");
+        var generatedType = CompileBookType(WithoutTablesExcelFilePath, "テーブルなしBook");
 
-        // 生成元のSalesDataとProductMasterは、開くStreamには存在しません。
+        // 生成元にテーブルや定義名はなく、開くStreamでは必要なシートだけが不足します。
         using var stream = new MemoryStream(File.ReadAllBytes(DefinedNamesExcelFilePath));
         var tested =
             () =>
