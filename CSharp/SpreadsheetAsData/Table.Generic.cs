@@ -8,11 +8,23 @@ namespace Marimo.SpreadsheetAsData;
 /// <typeparam name="T">各データ行を対応付ける型。</typeparam>
 public class Table<T> : Table, IEnumerable<T>
 {
-    /// <summary>行型のプロパティと、属性で明示された場合のExcel列名を組にして保持します。</summary>
-    readonly record struct ColumnMapping(PropertyInfo Property, string? ExplicitName)
+    /// <summary>行型のプロパティを、このテーブルの列定義へ対応付けます。</summary>
+    sealed class ColumnMapping(PropertyInfo property, string? explicitName, TableColumnCollection columns)
     {
+        /// <summary>データ行から初めて参照したときに解決した列定義です。</summary>
+        TableColumn? column;
+
+        /// <summary>列に対応する行型のプロパティです。</summary>
+        internal PropertyInfo Property { get; } = property;
+
+        /// <summary>属性で明示したExcel列名です。属性で列名を指定していなければ null です。</summary>
+        internal string? ExplicitName { get; } = explicitName;
+
         /// <summary>明示されたExcel列名を優先し、未指定ならプロパティ名を返します。</summary>
         internal string ColumnName => ExplicitName ?? Property.Name;
+
+        /// <summary>データ行から列を参照したときに一意性を検証し、取得できた列定義を再利用します。</summary>
+        internal TableColumn Column => column ??= columns[ColumnName];
     }
 
     /// <summary>
@@ -38,7 +50,7 @@ public class Table<T> : Table, IEnumerable<T>
                 .. from property in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
                    let name = property.GetCustomAttribute<SpreadsheetNameAttribute>()?.Name
                    where name is not null || HasPublicGetter(property) && HasPublicSetter(property)
-                   select new ColumnMapping(property, name)
+                   select new ColumnMapping(property, name, Columns)
             ];
         ValidateColumns(allowMissingColumns);
 
@@ -89,7 +101,7 @@ public class Table<T> : Table, IEnumerable<T>
         foreach (var (cell, value) in
             from mapping in mappings
             let sourceValue = mapping.Property.GetValue(item)
-            let cell = row[mapping.ColumnName]
+            let cell = row[mapping.Column]
             select (cell, Value: ConvertValueToCellValue(sourceValue, row, mapping)))
         {
             cell.TypedValue = value;
@@ -118,7 +130,7 @@ public class Table<T> : Table, IEnumerable<T>
 
         foreach (var (property, value) in
             from mapping in mappings
-            let cell = row[mapping.ColumnName]
+            let cell = row[mapping.Column]
             select (mapping.Property, Value: ConvertValue(cell.TypedValue, row, mapping)))
         {
             property.SetValue(mapped, value);

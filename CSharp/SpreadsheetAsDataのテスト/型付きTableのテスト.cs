@@ -3,6 +3,7 @@ using AwesomeAssertions;
 using Marimo.SpreadsheetAsData;
 using Marimo.SpreadsheetAsData.Test.テスト補助;
 using Xunit;
+using Spreadsheet = DocumentFormat.OpenXml.Spreadsheet;
 
 namespace Marimo.SpreadsheetAsData.Test;
 
@@ -154,6 +155,51 @@ public sealed class 型付きTableのテスト : IDisposable
     {
         book.ReadTable<EmptyTableRow>("空行マッピング")
             .Should().BeEmpty();
+    }
+
+    /// <summary>Excel側の列名の重複はデータ行の読み取り時に検出されます。</summary>
+    [Fact]
+    public void Excel側に同名の列があると型付きTableのデータ行を読み取るときに失敗します()
+    {
+        TableXmlWithDuplicateTextColumn();
+        var tested = book.ReadTable<TestMappedRow>(MappingTableName);
+
+        FluentActions.Invoking(() => tested.First())
+            .Should().ThrowExactly<InvalidOperationException>();
+    }
+
+    /// <summary>データ行がなければ列名が重複していても空の列挙を返します。</summary>
+    [Fact]
+    public void Excel側に同名の列があってもデータ行がなければ空の列挙を返します()
+    {
+        TableXmlWithDuplicateTextColumn().Reference = "B6:E6";
+
+        book.ReadTable<TestMappedRow>(MappingTableName).Should().BeEmpty();
+    }
+
+    /// <summary>置換は重複列に到達するまでに対応付けたセルへ書き込みます。</summary>
+    [Fact]
+    public void ReplaceはExcel側の同名列に到達するまで先行するセルを書き換えます()
+    {
+        TableXmlWithDuplicateTextColumn();
+        var tested = book.ReadTable<TestMappedRow>(MappingTableName);
+
+        FluentActions.Invoking(() => tested.Replace([new() { IntegerValue = 10 }]))
+            .Should().ThrowExactly<InvalidOperationException>();
+
+        var firstUpdatedCell = tested.Rows.First()["数値2"];
+        firstUpdatedCell.TypedValue.Value.Should().Be(10d);
+    }
+
+    /// <summary>未使用列を「文字列」に改名し、行型が参照する名前を重複させます。</summary>
+    Spreadsheet.Table TableXmlWithDuplicateTextColumn()
+    {
+        var table = book.Tables[MappingTableName].TableXml;
+        var columns = table.TableColumns ?? throw new InvalidDataException();
+        columns.Elements<Spreadsheet.TableColumn>()
+            .Single(it => it.Name?.Value == "真偽値")
+            .Name = "文字列";
+        return table;
     }
 
     /// <summary>型付きTableは属性がないプロパティ名を列名として使用します。</summary>
