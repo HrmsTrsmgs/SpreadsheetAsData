@@ -54,7 +54,7 @@ static class WorkbookWrapperComponents
         return
             $$"""
         /// <summary>
-        /// Excelブック「{{bookFileName}}」を型付きで表します。
+        /// Excelブック「{{XmlCommentText(bookFileName)}}」を型付きで表します。
         /// </summary>
         public partial class {{bookTypeName}} : {{ReferencedTypeName("Workbook", book, options)}}
         {
@@ -213,7 +213,7 @@ static class WorkbookWrapperComponents
         $$"""
 
         /// <summary>
-        /// Excelブック「{{Path.GetFileNameWithoutExtension(filePath)}}」のデータを表します。
+        /// Excelブック「{{XmlCommentText(Path.GetFileNameWithoutExtension(filePath))}}」のデータを表します。
         /// </summary>
         public partial class {{DataTypeName(filePath)}}
         {
@@ -266,7 +266,7 @@ static class WorkbookWrapperComponents
         return $$"""
 
             /// <summary>
-            /// Excelテーブル「{{table.Name}}」の行データを取得または設定します。
+            /// Excelテーブル「{{XmlCommentText(table.Name)}}」の行データを取得または設定します。
             /// </summary>
         {{attributeDeclaration}}    public IEnumerable<{{propertyName}}> {{propertyName}} { get; set; } = [];
         """;
@@ -295,7 +295,7 @@ static class WorkbookWrapperComponents
             $$"""
 
                 /// <summary>
-                /// {{scopeDescription}}定義名「{{definedName.Name}}」が表す{{rangeDescription}}の値を取得または設定します。
+                /// {{XmlCommentText(scopeDescription)}}定義名「{{XmlCommentText(definedName.Name)}}」が表す{{rangeDescription}}の値を取得または設定します。
                 /// </summary>
                 {{BookDataDefinedNameAttribute(
                     definedName,
@@ -336,7 +336,7 @@ static class WorkbookWrapperComponents
         $$"""
 
             /// <summary>
-            /// ワークシート「{{sheet.Name}}」を取得します。
+            /// ワークシート「{{XmlCommentText(sheet.Name)}}」を取得します。
             /// </summary>
             public {{SheetTypeName(sheet, options)}} {{options.GeneratedName(sheet.Name)}} => new(this);
         """;
@@ -359,7 +359,7 @@ static class WorkbookWrapperComponents
         $$"""
 
             /// <summary>
-            /// Excelテーブル「{{table.Name}}」を取得します。
+            /// Excelテーブル「{{XmlCommentText(table.Name)}}」を取得します。
             /// </summary>
             public {{TableTypeName(options.GeneratedName(table.Name))}} {{options.GeneratedName(table.Name)}} => new({{tableCollection}}[{{StringLiteral(table.Name)}}]);
         """;
@@ -373,7 +373,7 @@ static class WorkbookWrapperComponents
         => $$"""
 
         /// <summary>
-        /// ワークシート「{{sheet.Name}}」を型付きで表します。
+        /// ワークシート「{{XmlCommentText(sheet.Name)}}」を型付きで表します。
         /// </summary>
         public partial class {{SheetTypeName(sheet, options)}} : {{ReferencedTypeName("Worksheet", sheet.Book, options)}}
         {
@@ -405,7 +405,7 @@ static class WorkbookWrapperComponents
         return $$"""
 
         /// <summary>
-        /// Excelテーブル「{{table.Name}}」を型付きで表します。
+        /// Excelテーブル「{{XmlCommentText(table.Name)}}」を型付きで表します。
         /// </summary>
         public partial class {{tableTypeName}} : Table<{{rowTypeName}}>
         {
@@ -425,7 +425,7 @@ static class WorkbookWrapperComponents
         => $$"""
 
         /// <summary>
-        /// Excelテーブル「{{table.Name}}」の1行を表します。
+        /// Excelテーブル「{{XmlCommentText(table.Name)}}」の1行を表します。
         /// </summary>
         public partial class {{options.GeneratedName(table.Name)}}
         {
@@ -451,7 +451,7 @@ static class WorkbookWrapperComponents
             $$"""
 
                 /// <summary>
-                /// Excel列「{{column.Name.ReplaceLineEndings(" ")}}」の値を取得または設定します。
+                /// Excel列「{{XmlCommentText(column.Name.ReplaceLineEndings(" "))}}」の値を取得または設定します。
                 /// </summary>
             {{ColumnAttributeDeclaration(column, propertyName, options)}}    public {{propertyTypeName}} {{propertyName}} { get; set; }{{PropertyInitializer(propertyTypeName)}}
             """;
@@ -516,7 +516,7 @@ static class WorkbookWrapperComponents
         $$"""
 
             /// <summary>
-            /// {{scopeDescription}}定義名「{{definedName.Name}}」が表すセルの値を取得または設定します。
+            /// {{XmlCommentText(scopeDescription)}}定義名「{{XmlCommentText(definedName.Name)}}」が表すセルの値を取得または設定します。
             /// </summary>
             public dynamic {{propertyName}}
             {
@@ -543,7 +543,7 @@ static class WorkbookWrapperComponents
         $$"""
 
             /// <summary>
-            /// {{scopeDescription}}定義名「{{definedName.Name}}」が表すセル範囲の値を取得または設定します。
+            /// {{XmlCommentText(scopeDescription)}}定義名「{{XmlCommentText(definedName.Name)}}」が表すセル範囲の値を取得または設定します。
             /// </summary>
             public IEnumerable<IEnumerable<dynamic?>> {{propertyName}}
             {
@@ -589,6 +589,10 @@ static class WorkbookWrapperComponents
     /// </summary>
     internal static string ForEach(IEnumerable<string> generatedBlocks) =>
         string.Join(Environment.NewLine, generatedBlocks);
+
+    /// <summary>Excel上の名前を、生成するXMLコメントの本文に埋め込める表記にします。</summary>
+    static string XmlCommentText(string value) =>
+        value.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
 
     /// <summary>
     /// 生成コード内へ埋め込む文字列リテラルを作ります。

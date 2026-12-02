@@ -88,11 +88,10 @@ static class GeneratedSourceAssertions
                 ? null
                 : string.Join(
                     " ",
-                    from token in
-                        summary.Content
-                            .OfType<XmlTextSyntax>()
-                            .SelectMany(it => it.TextTokens)
-                    let text = token.ValueText.Trim()
+                    from node in summary.Content.OfType<XmlTextSyntax>()
+                    let content = string.Concat(node.TextTokens.Select(it => it.ValueText))
+                    from line in content.Split('\n')
+                    let text = line.Trim()
                     where text != ""
                     select text);
         }

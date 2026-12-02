@@ -1,5 +1,7 @@
 ﻿using AwesomeAssertions;
 using Marimo.SpreadsheetAsData.CodeGeneration.Test.テスト補助;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
@@ -11,6 +13,26 @@ public sealed class コード生成コメントのテスト
     const string BasicStructureExcelFilePath = @"TestData\コード生成\BasicStructure.xlsx";
     /// <summary>生成メンバー名が衝突しない定義名のブックです。</summary>
     const string DefinedNamesExcelFilePath = @"TestData\コード生成\衝突なし\定義名.xlsx";
+
+    /// <summary>ファイル名にアンパサンドがあるときも、XMLコメントが有効で元の名前を表示します。</summary>
+    [Fact]
+    public void Excelファイル名にアンパサンドを含む生成コメントを正しく解釈できます()
+    {
+        using var input = MSBuild連携テストプロジェクト.Create();
+        var excelFilePath = input.AddBasicStructureExcel("Workbook&Name.xlsx");
+        var sources = GeneratedCodeInspection.GenerateSources(excelFilePath);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var tested =
+            CSharpSyntaxTree.ParseText(
+                sources.Single(),
+                new CSharpParseOptions(documentationMode: DocumentationMode.Diagnose),
+                cancellationToken: cancellationToken);
+
+        tested.GetDiagnostics(cancellationToken).Should().NotContain(it => it.Id == "CS1570");
+        var summaries = sources.TypeDeclarations().Select(it => it.SummaryText()).ToArray();
+        summaries.Should().Contain("Excelブック「Workbook&Name」を型付きで表します。");
+        summaries.Should().Contain("Excelブック「Workbook&Name」のデータを表します。");
+    }
 
     /// <summary>生成型のXMLコメントが、型の対象を説明することを確認します。</summary>
     /// <param name="excelFilePath">生成元のExcelファイル。</param>
