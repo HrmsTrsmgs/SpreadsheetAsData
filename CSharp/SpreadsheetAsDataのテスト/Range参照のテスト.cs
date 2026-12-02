@@ -363,4 +363,17 @@ public class Range参照のテスト : IDisposable
         (sheet.Cells["A2"].Value as object).Should().Be(true);
         (sheet.Cells["B2"].Value as object).Should().Be(false);
     }
+
+    /// <summary>型付き範囲の端点を取得する際に既定座標を無効な参照として扱います。</summary>
+    /// <param name="topLeft">左上の端点を検証する場合はtrue。falseの場合は右下を検証します。</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void 型付き範囲の端点に既定座標を指定した場合は取得時に失敗します(bool topLeft)
+    {
+        var range = sheet2.Range[default(CellName), default(CellName)];
+        var action = () => topLeft ? range.TopLeftCell : range.BottomRightCell;
+
+        action.Should().Throw<FormatException>();
+    }
 }

@@ -48,20 +48,32 @@ public class CellRange
     /// <summary>
     /// 範囲の左上セルを取得します。
     /// </summary>
-    public Cell TopLeftCell => sheet.Cells[topLeft.ToString()];
+    public Cell TopLeftCell => ResolveEndpoint(topLeft);
 
     /// <summary>
     /// 範囲が単一セルを表す場合に、そのセルを取得します。
     /// </summary>
     internal Cell SingleCell =>
-        topLeft == bottomRight
+        IsSingleCell
             ? TopLeftCell
             : throw new InvalidOperationException();
 
     /// <summary>
     /// 範囲の右下セルを取得します。
     /// </summary>
-    public Cell BottomRightCell => sheet.Cells[bottomRight.ToString()];
+    public Cell BottomRightCell => ResolveEndpoint(bottomRight);
+
+    /// <summary>左上と右下の座標が同じで、範囲が単一セルを表すかを返します。</summary>
+    internal bool IsSingleCell => topLeft == bottomRight;
+
+    /// <summary>有効な端点を、同じワークシートのセルへ解決します。</summary>
+    /// <param name="reference">左上または右下のセル座標。</param>
+    /// <returns>指定された端点のセル。</returns>
+    /// <exception cref="FormatException">端点が既定座標の場合。</exception>
+    Cell ResolveEndpoint(CellName reference) =>
+        reference == default
+            ? throw new FormatException()
+            : sheet.Cells[reference];
 
     /// <summary>上下両端のセルを含む行数です。</summary>
     int RowCount => (int)(bottomRight.RowIndex - topLeft.RowIndex + 1);

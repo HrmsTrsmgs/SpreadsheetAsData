@@ -243,13 +243,27 @@ static class WorkbookWrapperComponents
     /// 宣言順を単一セル、範囲の順に揃え、それぞれの中では元の列挙順を維持します。
     /// </summary>
     static IEnumerable<(DefinedName Definition, bool IsSingleCell)> SingleCellsThenRanges(
-        IEnumerable<DefinedName> definedNames) =>
-        (from definition in definedNames
-         where IsSingleCellDefinedName(definition)
-         select (definition, true)).Concat(
-            from definition in definedNames
-            where !IsSingleCellDefinedName(definition)
-            select (definition, false));
+        IEnumerable<DefinedName> definedNames)
+    {
+        var ranges = new List<DefinedName>();
+
+        foreach (var definition in definedNames)
+        {
+            if (IsSingleCellDefinedName(definition))
+            {
+                yield return (definition, true);
+            }
+            else
+            {
+                ranges.Add(definition);
+            }
+        }
+
+        foreach (var range in ranges)
+        {
+            yield return (range, false);
+        }
+    }
 
     /// <summary>
     /// ブックデータ型に、Excelテーブルの行データを表すプロパティを生成します。
@@ -511,7 +525,7 @@ static class WorkbookWrapperComponents
     /// <exception cref="NotSupportedException">ブック内のセル範囲を表さない場合。</exception>
     static bool IsSingleCellDefinedName(DefinedName definedName) =>
         definedName.Kind == DefinedNameKind.LocalRange
-            ? definedName.Range.TopLeftCell == definedName.Range.BottomRightCell
+            ? definedName.Range.IsSingleCell
             : throw new NotSupportedException();
 
     /// <summary>
