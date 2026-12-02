@@ -23,6 +23,13 @@ public class CellNameのテスト
         CellName.TryParse("cell_name", out _).Should().BeFalse();
     }
 
+    /// <summary>A1形式に終端の改行が付いた入力はセル参照として受け付けません。</summary>
+    [Fact]
+    public void TryParseは末尾に改行があるセル参照を拒否します()
+    {
+        CellName.TryParse("A1\n", out _).Should().BeFalse();
+    }
+
     /// <summary>TryParseは行番号が0の場合にfalseを返します。</summary>
     [Fact]
     public void TryParseは行番号が0の場合にfalseを返します()

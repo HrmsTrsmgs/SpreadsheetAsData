@@ -39,6 +39,15 @@ public class Range参照のテスト : IDisposable
         tested.Should().BeSameAs(sheet2.Range["C32", "D36"]);
     }
 
+    /// <summary>A1形式の範囲参照の後ろに改行があるとWorksheetのRangeは失敗します。</summary>
+    [Fact]
+    public void Rangeは末尾に改行がある範囲参照を拒否します()
+    {
+        Action tested = () => _ = sheet2.Range["C32:D36\n"];
+
+        tested.Should().Throw<FormatException>();
+    }
+
     /// <summary>WorksheetのRangeはシート名付きA1形式の範囲参照から範囲を取得します。</summary>
     [Fact]
     public void WorksheetのRangeはシート名付きA1形式の範囲参照から範囲を取得します()
