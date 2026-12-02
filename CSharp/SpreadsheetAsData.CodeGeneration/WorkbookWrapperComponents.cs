@@ -149,19 +149,32 @@ static class WorkbookWrapperComponents
             /// </summary>
             static {{bookTypeName}} ValidateStructure({{bookTypeName}} book, bool allowMissingTargets)
             {
-                bool HasExpectedDefinedName(string? sheetName, string name, bool requiresSingleCell)
-                {
-                    var namedRanges = book.DefinedNames.Where(definedName => definedName.Name == name
-                        && definedName.Worksheet?.Name == sheetName);
-                    return namedRanges.Any()
-                        ? namedRanges.Any(definedName => !requiresSingleCell
-                            || definedName.Range.TopLeftCell == definedName.Range.BottomRightCell)
-                        : allowMissingTargets;
-                }
+        {{ExpectedDefinedNameFunction}}
 
                 try
                 {
-                    if (new string[] { {{string.Join(
+                    if ({{MissingRequiredStructureCondition(book)}}
+                        || {{InvalidDefinedNameCondition(book)}})
+                    {
+                        throw new {{ReferencedTypeName("System.IO.InvalidDataException", book, options)}}();
+                    }
+
+                    return book;
+                }
+                catch
+                {
+                    book.Dispose();
+                    throw;
+                }
+            }
+        """;
+
+    /// <summary>
+    /// 必須のシート・テーブル・列の欠落を判定する条件を生成します。
+    /// </summary>
+    static string MissingRequiredStructureCondition(Workbook book) =>
+        $$"""
+        new string[] { {{string.Join(
                         ", ",
                         from sheet in book.Sheets.Values
                         select StringLiteral(sheet.Name))}} }
@@ -179,7 +192,30 @@ static class WorkbookWrapperComponents
                             select $"({StringLiteral(table.Name)}, {StringLiteral(column.Name)})")}} }
                             .Any(column => !allowMissingTargets
                                 && !book.Tables[column.TableName].Columns.Contains(column.ColumnName))
-                        || new (string Name, bool RequiresSingleCell)[] { {{string.Join(
+        """;
+
+    /// <summary>
+    /// 指定スコープの定義名について、欠落の許容と単一セルの条件を判定するローカル関数を生成します。
+    /// </summary>
+    const string ExpectedDefinedNameFunction =
+        """
+                bool HasExpectedDefinedName(string? sheetName, string name, bool requiresSingleCell)
+                {
+                    var namedRanges = book.DefinedNames.Where(definedName => definedName.Name == name
+                        && definedName.Worksheet?.Name == sheetName);
+                    return namedRanges.Any()
+                        ? namedRanges.Any(definedName => !requiresSingleCell
+                            || definedName.Range.TopLeftCell == definedName.Range.BottomRightCell)
+                        : allowMissingTargets;
+                }
+        """;
+
+    /// <summary>
+    /// ブックスコープとシートスコープそれぞれの定義名を照合する条件を生成します。
+    /// </summary>
+    static string InvalidDefinedNameCondition(Workbook book) =>
+        $$"""
+        new (string Name, bool RequiresSingleCell)[] { {{string.Join(
                             ", ",
                             from definedName in BookScopedDefinedNames(book)
                             select $"({StringLiteral(definedName.Name)}, {(IsSingleCellDefinedName(definedName) ? "true" : "false")})")}} }
@@ -189,19 +225,7 @@ static class WorkbookWrapperComponents
                             from sheet in book.Sheets.Values
                             from definedName in SheetScopedDefinedNames(sheet)
                             select $"({StringLiteral(sheet.Name)}, {StringLiteral(definedName.Name)}, {(IsSingleCellDefinedName(definedName) ? "true" : "false")})")}} }
-                            .Any(name => !HasExpectedDefinedName(name.SheetName, name.Name, name.RequiresSingleCell)))
-                    {
-                        throw new {{ReferencedTypeName("System.IO.InvalidDataException", book, options)}}();
-                    }
-
-                    return book;
-                }
-                catch
-                {
-                    book.Dispose();
-                    throw;
-                }
-            }
+                            .Any(name => !HasExpectedDefinedName(name.SheetName, name.Name, name.RequiresSingleCell))
         """;
 
     /// <summary>
