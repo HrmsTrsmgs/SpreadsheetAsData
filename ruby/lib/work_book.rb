@@ -4,9 +4,11 @@ require 'rexml/document'
 require_relative 'work_sheet'
 require_relative 'package'
 require_relative 'shared_strings'
+require_relative 'close_after_block'
 
 # Excelブックを扱うクラスです。
 class WorkBook
+  extend CloseAfterBlock
 
   # 共有文字列をさすリレーションのIDです。
   SHARED_STRING_ID = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings'
@@ -28,17 +30,8 @@ class WorkBook
   # Excelファイルのパスを指定し、開きます。
   # =[PARAM]file_path
   # =開くファイルのパスを指定します。
-  def self.open(file_path, encoding = file_path.encoding)
-    book = WorkBook.new(file_path, encoding)
-    if block_given?
-      begin
-        yield book
-      ensure
-        book.close
-      end
-    else
-      book
-    end
+  def self.open(file_path, encoding = file_path.encoding, &block)
+    close_after_block(WorkBook.new(file_path, encoding), &block)
   end
 
   # ファイルの操作を終了し、ファイルを開放します。

@@ -37,6 +37,12 @@ describe WorkBook do
       end
     end
 
+    it 'はブロックの結果をそのまま返します。' do
+      result = Object.new
+
+      expect(WorkBook.open(book1_path) { result }).to equal(result)
+    end
+
     it 'はブロック終了時にファイルを開放します。' do
       WorkBook.open(copy_path) do |book|
       end

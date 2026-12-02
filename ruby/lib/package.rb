@@ -5,20 +5,13 @@ require 'zip'
 require 'rexml/document'
 
 require_relative 'package_part'
+require_relative 'close_after_block'
 
 class Package
+  extend CloseAfterBlock
 
-  def self.open(file_path)
-    package = Package.new(file_path)
-    if block_given?
-      begin
-        yield package
-      ensure
-        package.close
-      end
-    else
-      package
-    end
+  def self.open(file_path, &block)
+    close_after_block(Package.new(file_path), &block)
   end
 
   # 開いたファイルのパスです。

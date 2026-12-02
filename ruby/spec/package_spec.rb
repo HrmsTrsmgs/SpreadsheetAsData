@@ -61,19 +61,24 @@ describe Package do
     end
 
     it 'はブロック終了時にファイルを開放します。' do
-      Package.open(copy_path) do |package|
-      end
-      expect { File.delete(copy_path) }.to_not raise_error
+      Package.open(copy_path) { }
+
+      expect { File.delete(copy_path) }.not_to raise_error
+    end
+
+    it 'はブロックの結果をそのまま返します。' do
+      result = Object.new
+
+      expect(Package.open(package_path) { result }).to equal(result)
     end
 
     it 'は例外発生時もブロック終了時にファイルを開放します。' do
-      begin
-        Package.open(copy_path) do |package|
-          raise Exception
-        end
-      rescue Exception
-      end
-      expect { File.delete(copy_path) }.to_not raise_error
+      failure = StandardError.new('package block failed')
+
+      expect { Package.open(copy_path) { raise failure } }.to raise_error { |error|
+        expect(error).to equal(failure)
+      }
+      expect { File.delete(copy_path) }.not_to raise_error
     end
   end
 
