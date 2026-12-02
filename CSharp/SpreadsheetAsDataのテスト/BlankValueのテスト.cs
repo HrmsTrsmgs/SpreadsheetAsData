@@ -7,12 +7,19 @@ namespace Marimo.SpreadsheetAsData.Test;
 /// <summary>空白セルの値を文字列や数値として比較・演算した場合の結果を検証します。</summary>
 public class BlankValueのテスト
 {
+    /// <summary>各テストで比較や演算に使う空白値です。</summary>
+    readonly BlankValue tested;
+
+    /// <summary>テストごとに空白値を用意します。</summary>
+    public BlankValueのテスト()
+    {
+        tested = new();
+    }
+
     /// <summary>比較すると空白と同じとされます。</summary>
     [Fact]
     public void 比較すると空白と同じとされます()
     {
-        var tested = new BlankValue();
-
         (tested == "").Should().BeTrue();
     }
 
@@ -20,8 +27,6 @@ public class BlankValueのテスト
     [Fact]
     public void 比較するとdoubleの0と同じとされます()
     {
-        var tested = new BlankValue();
-
         (tested == .0).Should().BeTrue();
     }
 
@@ -29,8 +34,6 @@ public class BlankValueのテスト
     [Fact]
     public void 文字列として演算すると空白と同じとされます()
     {
-        var tested = new BlankValue();
-
         (tested + "A").Should().Be("A");
     }
 
@@ -38,8 +41,6 @@ public class BlankValueのテスト
     [Fact]
     public void 数値として加算すると0と同じとされます()
     {
-        var tested = new BlankValue();
-
         (tested + 3).Should().Be(3);
     }
 
@@ -47,8 +48,6 @@ public class BlankValueのテスト
     [Fact]
     public void 数値として乗算すると0と同じとされます()
     {
-        var tested = new BlankValue();
-
         (tested * 3).Should().Be(0);
     }
 
@@ -56,8 +55,6 @@ public class BlankValueのテスト
     [Fact]
     public void ToStringで中かっこに囲まれたBlankとなります()
     {
-        var tested = new BlankValue();
-
         tested.ToString().Should().Be("{Blank}");
     }
 }
