@@ -43,12 +43,14 @@ describe WorkBook do
       expect { File.delete(copy_path) }.to_not raise_error
     end
 
-    it 'は例外発生時もブロック終了時にファイルを開放します。' do
-      begin
-        WorkBook.open(copy_path) do |book|
-          raise Exception
-        end
-      rescue Exception
+    it 'はブロックの例外をそのまま伝播させ、ファイルを開放します。' do
+      block_error = Class.new(StandardError)
+      failure = block_error.new('workbook block failed')
+
+      expect do
+        WorkBook.open(copy_path) { raise failure }
+      end.to raise_error(block_error) do |error|
+        expect(error).to equal(failure)
       end
       expect { File.delete(copy_path) }.to_not raise_error
     end
