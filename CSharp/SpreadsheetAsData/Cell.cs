@@ -158,6 +158,18 @@ public class Cell
             return number;
         }
 
+        var formatCode = ResolveNumberFormatCode(styleIndex);
+        var date1904 = Uses1904DateSystem;
+        return ExcelDateClassification.IsDateSerialValue(number, Xml.DataType?.Value, formatCode, date1904)
+            ? DateTime.FromOADate(number).Add(date1904 ? Date1904EpochOffset : TimeSpan.Zero)
+            : number;
+    }
+
+    /// <summary>
+    /// スタイルが参照する書式コードを解決し、明示されていなければ組み込み書式を使います。
+    /// </summary>
+    string? ResolveNumberFormatCode(uint styleIndex)
+    {
         var stylesheet = Book.WorkbookPart.WorkbookStylesPart?.Stylesheet;
         var formatId = stylesheet?.CellFormats?.Elements<CellFormat>()
             .ElementAtOrDefault((int)styleIndex)?.NumberFormatId?.Value;
@@ -166,7 +178,7 @@ public class Cell
 
         // 組み込み書式はファイル内で書式文字列を省略できるため、表示書式IDで判定する。
         // 各IDの意味はValueのremarksに記載している。
-        formatCode ??= formatId switch
+        return formatCode ?? formatId switch
         {
             14 => "mm-dd-yy",
             15 => "d-mmm-yy",
@@ -176,15 +188,6 @@ public class Cell
             22 => "m/d/yy h:mm",
             _ => null
         };
-
-        var date1904 = Uses1904DateSystem;
-        return ExcelDateClassification.IsDateSerialValue(
-            text,
-            Xml.DataType?.Value,
-            formatCode,
-            date1904: date1904)
-            ? DateTime.FromOADate(number).Add(date1904 ? Date1904EpochOffset : TimeSpan.Zero)
-            : number;
     }
 
     /// <summary>

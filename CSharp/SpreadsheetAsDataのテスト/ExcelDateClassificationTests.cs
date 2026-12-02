@@ -176,10 +176,15 @@ public sealed class ExcelDateClassificationTests
         ExcelDateClassification.IsDateSerialValue(valueString, CellValues.Boolean, DateFormat, date1904: false).Should().BeFalse();
     }
 
-    [Fact]
-    public void IsDateSerialValueは日時書式があっても空白セルならfalseを返します()
+    /// <summary>空白や不正な数値表記は日付シリアル値として扱いません。</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData("日付ではない値")]
+    public void IsDateSerialValueはセルに数値として読み取れる文字列がなければfalseを返します(string? valueString)
     {
-        ExcelDateClassification.IsDateSerialValue(null, null, DateFormat, date1904: false).Should().BeFalse();
+        ExcelDateClassification.IsDateSerialValue(valueString, null, DateFormat, date1904: false).Should().BeFalse();
     }
 
     [Fact]
