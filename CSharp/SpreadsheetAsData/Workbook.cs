@@ -189,9 +189,13 @@ public partial class Workbook : IDisposable
         var name = definedName.Name?.Value ?? throw new InvalidOperationException();
         var worksheet = DefinedNameWorksheet(definedName.LocalSheetId?.Value);
 
-        if (definedName.Text.StartsWith('[') || definedName.Text.StartsWith("'[", StringComparison.Ordinal))
+        if (ExternalCellReference.IsExternal(definedName.Text))
         {
-            return new(name, worksheet, range: null, externalValue: () => ExternalValue(definedName.Text));
+            return new(
+                name,
+                worksheet,
+                range: null,
+                externalValue: () => ExternalWorkbookCache.ReadCellValue(this, definedName.Text));
         }
 
         var constantValue = DefinedNameConstant(definedName.Text);
@@ -232,58 +236,6 @@ public partial class Workbook : IDisposable
         localSheetId.HasValue
             ? Sheets[(int)localSheetId.Value]
             : null;
-
-    /// <summary>外部ファイルは開かず、このブックに保存された外部リンクのキャッシュから指定セルの値を取得します。</summary>
-    object ExternalValue(string reference)
-    {
-        var parsedReference = CellRangeReference.Parse(reference);
-        var sheetName = parsedReference.SheetName!;
-        var closingBracket = sheetName.IndexOf(']');
-        var externalWorkbookIndex =
-            int.Parse(
-                sheetName.AsSpan(1, closingBracket - 1),
-                CultureInfo.InvariantCulture) - 1;
-        var externalSheetName = sheetName[(closingBracket + 1)..];
-        var cellReference = reference[(reference.LastIndexOf('!') + 1)..].Replace("$", "");
-        // 外部参照の番号はブック内の列挙順で、パーツの列挙順とは限りません。
-        // ExternalReferenceのId属性は必須です。
-        var externalReferenceId =
-            WorkbookXml.ExternalReferences!
-                .Elements<Spreadsheet.ExternalReference>()
-                .ElementAt(externalWorkbookIndex)
-                .Id!.Value!;
-        var externalBook =
-            ((Packaging.ExternalWorkbookPart)WorkbookPart.GetPartById(externalReferenceId))
-                .ExternalLink!
-                .GetFirstChild<Spreadsheet.ExternalBook>();
-        var sheetId =
-            externalBook!.SheetNames!
-                .Elements<Spreadsheet.SheetName>()
-                .Select((it, index) => (Name: it.Val!.Value, Index: index))
-                .Single(it => it.Name == externalSheetName)
-                .Index;
-        var cell =
-            (externalBook!.SheetDataSet ?? throw new InvalidOperationException())
-                .Elements<Spreadsheet.ExternalSheetData>()
-                .Single(it => it.SheetId?.Value == sheetId)
-                .Elements<Spreadsheet.ExternalRow>()
-                .SelectMany(it => it.Elements<Spreadsheet.ExternalCell>())
-                .Single(it => it.CellReference?.Value == cellReference);
-
-        var value = cell.GetFirstChild<Spreadsheet.Xstring>()?.Text ?? throw new InvalidOperationException();
-        var dataType = cell.DataType?.Value;
-        if (dataType == Spreadsheet.CellValues.String)
-        {
-            return value;
-        }
-
-        if (dataType == Spreadsheet.CellValues.Boolean)
-        {
-            return value != "0";
-        }
-
-        return double.Parse(value, CultureInfo.InvariantCulture);
-    }
 
     /// <summary>
     /// 指定したスコープの定義名を解決します。セルの名前参照では未定義名を拒否します。

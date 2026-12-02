@@ -495,10 +495,13 @@ static class WorkbookWrapperComponents
         select definedName;
 
     /// <summary>
-    /// 定義名が単一セルを指すかどうかを判定します。
+    /// 生成する読み書きプロパティのために、定義名が単一セルを指すかどうかを判定します。
     /// </summary>
+    /// <exception cref="NotSupportedException">ブック内のセル範囲を表さない場合。</exception>
     static bool IsSingleCellDefinedName(DefinedName definedName) =>
-        definedName.Range.TopLeftCell == definedName.Range.BottomRightCell;
+        definedName.Kind == DefinedNameKind.LocalRange
+            ? definedName.Range.TopLeftCell == definedName.Range.BottomRightCell
+            : throw new NotSupportedException();
 
     /// <summary>
     /// ブックスコープの単一セル定義名が表す値を読み書きするプロパティ宣言を生成します。

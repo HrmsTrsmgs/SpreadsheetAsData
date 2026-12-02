@@ -160,6 +160,24 @@ public class DefinedNameのテスト
         action.Should().ThrowExactly<InvalidOperationException>();
     }
 
+    /// <summary>外部参照の保存値が欠けていても、定義名をブックから列挙できます。</summary>
+    [Fact]
+    public void DefinedNamesは保存値のない外部参照の名前も列挙します()
+    {
+        using var book = Workbook.Open(@"TestData\定義名の外部キャッシュ\参照先のキャッシュなし.xlsx");
+
+        book.DefinedNames.Select(it => it.Name).Should().Equal("RemoteAmount");
+    }
+
+    /// <summary>同じブックの定義名をExcelで記録された順に列挙します。</summary>
+    [Fact]
+    public void DefinedNamesは定義名をブック内の順に列挙します()
+    {
+        using var book = Workbook.Open(@"TestData\定義名の外部キャッシュ\文字列と真偽値のキャッシュ.xlsx");
+
+        book.DefinedNames.Select(it => it.Name).Should().Equal("RemoteLabel", "RemoteApproved", "RemotePending");
+    }
+
     /// <summary>Valueは外部セルの保存値を返します。</summary>
     [Fact]
     public void Valueは外部セルの保存値を返します()
