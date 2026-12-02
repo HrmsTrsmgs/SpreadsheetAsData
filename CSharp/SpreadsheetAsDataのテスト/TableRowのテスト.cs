@@ -159,7 +159,6 @@ public class TableRowのテスト : IDisposable
 
         using var savedBook = Workbook.Open(filePath);
 
-        (savedBook.Tables["型付き行マッピング"].Rows.First()["数値2"].Value as object)
-            .Should().Be(99d);
+        (savedBook.Sheets["Sheet1"].Cells["C7"].Value as object).Should().Be(99d);
     }
 }

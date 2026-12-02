@@ -324,31 +324,43 @@ public class Range参照のテスト : IDisposable
         sheet.Range["A1:B2"].Values =
             [
                 [1, "a"],
-                [true, null]
+                [false, null]
             ];
 
         (sheet.Cells["A1"].Value as object).Should().Be(1d);
         (sheet.Cells["B1"].Value as object).Should().Be("a");
         (sheet.Cells["A2"].Value as object)
-            .Should().BeOfType<bool>().Which.Should().BeTrue();
+            .Should().BeOfType<bool>().Which.Should().BeFalse();
         (sheet.Cells["B2"].Value as object).Should().BeOfType<BlankValue>();
     }
 
-    /// <summary>Valuesは範囲サイズと値サイズが違う場合に<see cref="ArgumentException"/> が報告されることを確認します。</summary>
-    [Fact]
-    public void Valuesは範囲サイズと値サイズが違う場合に失敗します()
+    /// <summary>行だけ足りない入力と、後続行の列だけ足りない入力を用意します。</summary>
+    public static TheoryData<string, string[][]> 寸法が足りない範囲入力 =>
+        new()
+        {
+            { "行数が不足", [["a", "b"]] },
+            { "第2行の列数が不足", [["a", "b"], ["c"]] }
+        };
+
+    /// <summary>書き込み全体の寸法が正しい場合に限り、既存のセル値を更新します。</summary>
+    /// <param name="condition">入力のどの寸法が不足しているか。</param>
+    /// <param name="values">A1:B2に書こうとする各行の値。</param>
+    [Theory]
+    [MemberData(nameof(寸法が足りない範囲入力))]
+    public void Valuesは範囲と寸法が違う場合に既存のセルを変更しません(
+        string condition,
+        string[][] values)
     {
-        using var tested = Workbook.Open(temporaryFiles.Copy("Book1.xlsx"));
+        using var book = Workbook.Open(temporaryFiles.Copy("Book1.xlsx"));
+        var sheet = book.Sheets["いろいろなデータ"];
+        var tested = sheet.Range["A1:B2"];
 
-        var action =
-            () =>
-            {
-                tested.Sheets["いろいろなデータ"].Range["A1:B2"].Values =
-                    [
-                        ["a"]
-                    ];
-            };
+        Action write = () => tested.Values = values;
 
-        action.Should().Throw<ArgumentException>();
+        write.Should().Throw<ArgumentException>("入力は{0}しているため", condition);
+        (sheet.Cells["A1"].Value as object).Should().Be(1.1);
+        (sheet.Cells["B1"].Value as object).Should().Be(2.2);
+        (sheet.Cells["A2"].Value as object).Should().Be(true);
+        (sheet.Cells["B2"].Value as object).Should().Be(false);
     }
 }

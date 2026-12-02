@@ -1163,10 +1163,15 @@ public class Workbookのテスト : IDisposable
     public void ReadはSpreadsheetName属性で指定した複数セル定義名からオブジェクトを読み込みます()
     {
         using var tested = Workbook.Open(@"TestData\定義名.xlsx");
-        var expected =
-            tested.Range["book_range"].Values
-                .Select(it => it.ToArray())
-                .ToArray();
+        SetRangeMarkers(tested.Sheets["Sheet2"]);
+        object[][] expected =
+            [
+                ["C32", "D32"],
+                ["C33", "D33"],
+                ["C34", "D34"],
+                ["C35", "D35"],
+                ["C36", "D36"]
+            ];
 
         tested.Read<AttributedWorkbookRangeData>()
             .Values
@@ -1174,6 +1179,16 @@ public class Workbookのテスト : IDisposable
             .Should().BeEquivalentTo(
                 expected,
                 options => options.WithStrictOrdering());
+    }
+
+    /// <summary>行・列の取り違えを検出できる値を直接セルに設定します。</summary>
+    static void SetRangeMarkers(Worksheet sheet)
+    {
+        foreach (var row in Enumerable.Range(32, 5))
+        {
+            sheet.Cells[$"C{row}"].Value = $"C{row}";
+            sheet.Cells[$"D{row}"].Value = $"D{row}";
+        }
     }
 
     /// <summary>二次元のプロパティは単一セルの定義名も一行一列の範囲として読み書きします。</summary>

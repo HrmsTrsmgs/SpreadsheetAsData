@@ -108,7 +108,7 @@ public class Cell参照のテスト : IDisposable
 
         tested.Value = 9.9;
 
-        (tested.Value as object).Should().Be(9.9);
+        (sheet2.Cells["A1"].Value as object).Should().Be(9.9);
     }
 
     /// <summary>WorksheetのCellは列番号と行番号からCellsと同じセルを取得します。</summary>
