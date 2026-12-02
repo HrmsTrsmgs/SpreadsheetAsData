@@ -41,6 +41,7 @@ public class Cell
     /// 空白セルは <see cref="BlankValue"/>、真偽値セルは <see cref="bool"/>、共有文字列・インライン文字列・文字列セルは
     /// <see cref="string"/>、ISO形式の日時セル、組み込み日付・日時書式（14～18、22）、または日・時刻の書式記号を含むユーザー定義書式のセルは <see cref="DateTime"/>、
     /// その他の数値セルは <see cref="double"/> として返します。
+    /// <see cref="BlankValue"/> をそのまま設定すると空白を保持します。数値へ変換して設定した値は数値として保存します。
     /// <see cref="DateTime"/> を設定すると、Excelの日付シリアル値として保存します。
     /// ここでの番号はExcelが定義する表示書式IDです。規格上、14は <c>mm-dd-yy</c>、15は <c>d-mmm-yy</c>、
     /// 16は <c>d-mmm</c>、17は <c>mmm-yy</c>、18は <c>h:mm AM/PM</c>、22は <c>m/d/yy h:mm</c> に対応し、実際の表示は地域設定に依存します。

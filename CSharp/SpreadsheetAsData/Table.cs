@@ -106,6 +106,7 @@ public class Table
     /// <summary>
     /// Excel テーブルのデータ行をワークシート上の順序で取得します。
     /// </summary>
+    /// <remarks>テーブルの既存範囲内にデータを書き込んだ行は、次に取得する一覧に含まれます。</remarks>
     public IEnumerable<TableRow> Rows
     {
         get
