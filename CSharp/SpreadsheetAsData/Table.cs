@@ -20,19 +20,9 @@ public class Table
         TableDefinitionPart.Table ?? throw new InvalidDataException();
 
     /// <summary>
-    /// この Excel テーブルが属するワークシートです。
-    /// </summary>
-    readonly Worksheet worksheet;
-
-    /// <summary>
     /// Excel テーブル全体のセル範囲参照です。
     /// </summary>
     readonly CellRangeReference rangeReference;
-
-    /// <summary>
-    /// 同じ列定義を同じ <see cref="TableColumn"/> インスタンスとして返す列コレクションです。
-    /// </summary>
-    readonly TableColumnCollection columns;
 
     /// <summary>
     /// 同じデータ行を同じ <see cref="TableRow"/> インスタンスとして返すための行一覧です。
@@ -61,11 +51,11 @@ public class Table
     internal Table(Packaging.TableDefinitionPart tableDefinitionPart, Worksheet worksheet)
     {
         TableDefinitionPart = tableDefinitionPart;
-        this.worksheet = worksheet;
+        Worksheet = worksheet;
         rangeReference =
             CellRangeReference.Parse(
                 TableXml.Reference?.Value ?? throw new InvalidDataException());
-        columns = new(this);
+        Columns = new(this);
         rows =
             [
                 .. from dataRow in DataRowIndexes.WithIndex()
@@ -76,7 +66,7 @@ public class Table
     /// <summary>データ領域のセルから、列挙するワークシート行番号を求めます。</summary>
     IEnumerable<uint> DataRowIndexes =>
         (
-            from cell in worksheet.WorksheetXml.Descendants<Spreadsheet.Cell>()
+            from cell in Worksheet.WorksheetXml.Descendants<Spreadsheet.Cell>()
             let cellName = CellName.Parse(cell.CellReference?.Value ?? throw new NotSupportedException())
             where IsDataCell(cellName)
             orderby cellName.RowIndex
@@ -99,20 +89,18 @@ public class Table
     /// <summary>
     /// この Excel テーブルが属するワークシートを取得します。
     /// </summary>
-    public Worksheet Worksheet =>
-        worksheet;
+    public Worksheet Worksheet { get; }
 
     /// <summary>
     /// ヘッダー行を含む Excel テーブル全体のセル範囲を取得します。
     /// </summary>
     public CellRange Range =>
-        worksheet.Range[rangeReference.TopLeft, rangeReference.BottomRight];
+        Worksheet.Range[rangeReference.TopLeft, rangeReference.BottomRight];
 
     /// <summary>
-    /// Excel テーブルの列定義を取得します。
+    /// Excel テーブルの列定義を取得します。同じ列定義は同じ <see cref="TableColumn"/> インスタンスとして返します。
     /// </summary>
-    public TableColumnCollection Columns =>
-        columns;
+    public TableColumnCollection Columns { get; }
 
     /// <summary>
     /// Excel テーブルのデータ行をワークシート上の順序で取得します。
@@ -140,7 +128,7 @@ public class Table
     /// <returns>行と列の交点にあるセル。</returns>
     internal Cell ResolveCell(TableRow row, TableColumn column) =>
         column.Table == this
-            ? worksheet.Cells[
+            ? Worksheet.Cells[
                 new CellName(
                     rangeReference.TopLeft.ColumnIndex + (uint)column.Ordinal,
                     row.WorksheetRowIndex)]

@@ -13,24 +13,14 @@ public class Worksheet
     readonly Dictionary<CellName, Cell> cellCache = [];
 
     /// <summary>
-    /// このワークシートが属する親ブックです。
-    /// </summary>
-    readonly Workbook book;
-
-    /// <summary>
-    /// 親ブック内でこのワークシートを特定する名前です。
-    /// </summary>
-    readonly string name;
-
-    /// <summary>
     /// 指定したブック内のワークシートを作成します。
     /// </summary>
     /// <param name="book">ワークシートが属するブック。</param>
     /// <param name="name">ワークシート名。</param>
     protected internal Worksheet(Workbook book, string name)
     {
-        this.book = book;
-        this.name = name;
+        Book = book;
+        Name = name;
         Cells = new CellCollection(this);
         Cell = new(this, resolvesWorksheetNames: true);
         Range = new(this);
@@ -39,12 +29,12 @@ public class Worksheet
     /// <summary>
     /// このワークシートが属するブックを取得します。
     /// </summary>
-    public Workbook Book => book;
+    public Workbook Book { get; }
 
     /// <summary>
     /// ワークシート名を取得します。
     /// </summary>
-    public string Name => name;
+    public string Name { get; }
 
     /// <summary>
     /// シート上のセルを座標またはA1形式の参照で取得します。定義名は解決しません。
