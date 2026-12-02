@@ -89,6 +89,27 @@ describe Package do
       subject.close
       expect { File.delete(package_path) }.to_not raise_error
     end
+
+    it 'はZIPの書き出しに失敗しても元のブックを保持します。' do
+      original_bytes = File.binread(package_path)
+      failure = IOError.new('archive write failed')
+
+      expect do
+        Package.open(package_path) do |package|
+          package.part('xl/workbook.xml').change
+          allow(package).to receive(:zip_file) do |destination|
+            File.write(destination, 'incomplete archive') if destination
+            raise failure
+          end
+        end
+      end.to raise_error { |error| expect(error).to equal(failure) }
+
+      expect(File.binread(package_path)).to eq(original_bytes)
+      expect(Dir.children(File.dirname(package_path))).to contain_exactly(File.basename(package_path))
+      Package.open(package_path) do |reopened|
+        expect(reopened.part('xl/workbook.xml').xml_document.root.name).to eq('workbook')
+      end
+    end
   end
 
   describe '#root' do

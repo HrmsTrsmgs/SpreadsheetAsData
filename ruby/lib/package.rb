@@ -34,17 +34,17 @@ class Package
   # ファイルの操作を終了し、ファイルを開放します。
   def close
     return if @closed
-    changed_parts = @initialized_parts.select(&:changed?)
-    changed_parts.each do |part|
-      File.write(unziped_dir_path + part.part_uri, part.xml_document.to_s)
-    end
-    @file.close
-    if changed_parts.any?
-      File.delete(slashed_file_path)
-      zip_file
-    end
-    remove_extraction_directory
+
     @closed = true
+    begin
+      save_changes
+    ensure
+      begin
+        @file.close unless @file.closed?
+      ensure
+        remove_extraction_directory
+      end
+    end
   end
 
   def root
@@ -67,6 +67,24 @@ class Package
   end
 
   private
+
+  def save_changes
+    changed_parts = @initialized_parts.select(&:changed?)
+    return if changed_parts.empty?
+
+    changed_parts.each do |part|
+      File.write(part_file_path(part.part_uri), part.xml_document.to_s)
+    end
+
+    original = File.expand_path(slashed_file_path)
+    Dir.mktmpdir('spreadsheet-as-data-save', File.dirname(original)) do |directory|
+      staged_archive = File.join(directory, File.basename(original))
+      zip_file(staged_archive)
+      @file.close
+      File.rename(staged_archive, original)
+    end
+  end
+
   def archive_as_document(path)
     File.open(part_file_path(path)) {|file| REXML::Document.new(file) }
   end
@@ -94,9 +112,8 @@ class Package
     end
   end
 
-  def zip_file
-
-    Zip::File.open(slashed_file_path, Zip::File::CREATE) do |zip_file|
+  def zip_file(destination)
+    Zip::File.open(destination, Zip::File::CREATE) do |zip_file|
     	Dir::glob(unziped_dir_path + "**/*", File::FNM_DOTMATCH).each do |src_path|
         next if ['.', '..'].include?(File.basename(src_path))
 
