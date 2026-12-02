@@ -341,6 +341,22 @@ public sealed class MSBuild連携タスクのテスト
             .Should().Contain("public partial class BasicStructureBook : Workbook");
     }
 
+    /// <summary>出力先ファイル名だけが変わっても、生成Bookが開くパスを更新します。</summary>
+    [Fact]
+    public void Excelの出力先ファイル名を変更すると既定パスを再生成します()
+    {
+        using var project = MSBuild連携テストプロジェクト.Create();
+        var excelFilePath = project.AddBasicStructureExcel("BasicStructure.xlsx");
+        var initial = project.Generate([(excelFilePath, "")], targetPath: "Linked/Original.xlsx");
+        initial.Succeeded.Should().BeTrue();
+        initial.SingleGeneratedSource.Should().Contain("Linked/Original.xlsx");
+
+        var tested = project.Generate([(excelFilePath, "")], targetPath: "Linked/Renamed.xlsx");
+
+        tested.Succeeded.Should().BeTrue();
+        tested.SingleGeneratedSource.Should().Contain("Linked/Renamed.xlsx").And.NotContain("Linked/Original.xlsx");
+    }
+
     /// <summary>生成コードは元Excelファイルへ紐づくメタデータを返します。</summary>
     [Fact]
     public void 生成コードは元Excelファイルへ紐づくメタデータを返します()

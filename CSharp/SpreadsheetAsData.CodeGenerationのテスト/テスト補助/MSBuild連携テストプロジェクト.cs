@@ -114,10 +114,12 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// </summary>
     /// <param name="excelFiles">Excelファイルの絶対パスと項目ごとの名前空間。</param>
     /// <param name="rootNamespace">プロジェクトの既定名前空間。</param>
+    /// <param name="targetPath">MSBuildで解決済みのExcelの出力先。指定しない場合は空文字列。</param>
     /// <returns>タスクの実行結果。</returns>
     internal MSBuild連携タスク実行結果 Generate(
         IEnumerable<(string FilePath, string Namespace)> excelFiles,
-        string rootNamespace = "Generated")
+        string rootNamespace = "Generated",
+        string targetPath = "")
     {
         var buildEngine = new RecordingBuildEngine();
         var task =
@@ -129,7 +131,8 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
                         .. from file in excelFiles
                            select new TaskItem(file.FilePath, new Dictionary<string, string>
                            {
-                               ["Namespace"] = file.Namespace
+                               ["Namespace"] = file.Namespace,
+                               ["TargetPath"] = targetPath
                            })
                     ],
                 ProjectDirectory = DirectoryPath,
