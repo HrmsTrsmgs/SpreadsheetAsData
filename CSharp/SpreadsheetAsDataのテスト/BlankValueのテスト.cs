@@ -5,33 +5,14 @@ using Xunit;
 namespace Marimo.SpreadsheetAsData.Test;
 
 /// <summary>空白セルの値を文字列や数値として比較・演算した場合の結果を検証します。</summary>
-public class BlankValueのテスト : IDisposable
+public class BlankValueのテスト
 {
-    /// <summary>各テストが対象のシートやテーブルを取得する元のブックです。</summary>
-    readonly Workbook book;
-    /// <summary>各テストが入力ブックから取得して検証する BlankValue です。</summary>
-    readonly BlankValue tested;
-
-    /// <summary>Sheet1の空白セルB1から取得した値を比較と変換に使います。</summary>
-    public BlankValueのテスト()
-    {
-        book = Workbook.Open(@"TestData\Book1.xlsx");
-        object cellValue = book.Sheets["Sheet1"].Cells["B1"].Value;
-        cellValue.Should().BeOfType<BlankValue>();
-        tested = (BlankValue)cellValue;
-    }
-
-    /// <summary>このテストが開いたブックを閉じます。</summary>
-    public void Dispose()
-    {
-        book.Close();
-        GC.SuppressFinalize(this);
-    }
-
     /// <summary>比較すると空白と同じとされます。</summary>
     [Fact]
     public void 比較すると空白と同じとされます()
     {
+        var tested = new BlankValue();
+
         (tested == "").Should().BeTrue();
     }
 
@@ -39,6 +20,8 @@ public class BlankValueのテスト : IDisposable
     [Fact]
     public void 比較するとdoubleの0と同じとされます()
     {
+        var tested = new BlankValue();
+
         (tested == .0).Should().BeTrue();
     }
 
@@ -46,6 +29,8 @@ public class BlankValueのテスト : IDisposable
     [Fact]
     public void 文字列として演算すると空白と同じとされます()
     {
+        var tested = new BlankValue();
+
         (tested + "A").Should().Be("A");
     }
 
@@ -53,6 +38,8 @@ public class BlankValueのテスト : IDisposable
     [Fact]
     public void 数値として加算すると0と同じとされます()
     {
+        var tested = new BlankValue();
+
         (tested + 3).Should().Be(3);
     }
 
@@ -60,6 +47,8 @@ public class BlankValueのテスト : IDisposable
     [Fact]
     public void 数値として乗算すると0と同じとされます()
     {
+        var tested = new BlankValue();
+
         (tested * 3).Should().Be(0);
     }
 
@@ -67,6 +56,8 @@ public class BlankValueのテスト : IDisposable
     [Fact]
     public void ToStringで中かっこに囲まれたBlankとなります()
     {
+        var tested = new BlankValue();
+
         tested.ToString().Should().Be("{Blank}");
     }
 }

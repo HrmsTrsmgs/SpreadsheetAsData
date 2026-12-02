@@ -439,6 +439,16 @@ public class Cellのテスト : IDisposable
         (tested.Value as object).Should().Be(false);
     }
 
+    /// <summary>Excelの空白セルを読み取ったときの値の型を確認します。</summary>
+    [Fact]
+    public void Valueプロパティは空白セルをBlankValueとして読み込みます()
+    {
+        using var book = Workbook.Open(@"TestData\Book1.xlsx");
+        object value = book.Sheets["Sheet1"].Cells["B1"].Value;
+
+        value.Should().BeOfType<BlankValue>();
+    }
+
     /// <summary>Valueプロパティにnullを指定すると空白セルとして保存します。</summary>
     [Fact]
     public void Valueプロパティにnullを指定すると空白セルとして保存します()
