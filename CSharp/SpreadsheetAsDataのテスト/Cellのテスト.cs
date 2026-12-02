@@ -443,13 +443,7 @@ public class Cellのテスト : IDisposable
             book.Save();
         }
 
-        using var document = Packaging.SpreadsheetDocument.Open(filePath, false);
-        document.WorkbookPart.Should().NotBeNull();
-        var worksheet = document.WorkbookPart.WorksheetParts.Single().Worksheet;
-        worksheet.Should().NotBeNull();
-        var tested = worksheet.Descendants<Spreadsheet.Cell>().Single();
-
-        tested.CellFormula.Should().BeNull();
+        ReadSavedFormulaCell(filePath, "A1").Formula.Should().BeNull();
 
         using var saved = Workbook.Open(filePath);
         (saved.Sheets["Sheet1"].Cells["A1"].Value as object)
@@ -471,14 +465,7 @@ public class Cellのテスト : IDisposable
             book.Save();
         }
 
-        using var document = Packaging.SpreadsheetDocument.Open(filePath, false);
-        document.WorkbookPart.Should().NotBeNull();
-        var worksheet = document.WorkbookPart.WorksheetParts.Single().Worksheet;
-        worksheet.Should().NotBeNull();
-        var cell = worksheet.Descendants<Spreadsheet.Cell>().Single();
-
-        cell.CellFormula.Should().NotBeNull();
-        cell.CellFormula.Text.Should().Be("1+2");
+        ReadSavedFormulaCell(filePath, "A1").Formula.Should().Be("1+2");
     }
 
     /// <summary>Referenceプロパティがセル参照の名称を取得できます。</summary>
@@ -501,14 +488,7 @@ public class Cellのテスト : IDisposable
             book.Save();
         }
 
-        using var document = Packaging.SpreadsheetDocument.Open(filePath, false);
-        document.WorkbookPart.Should().NotBeNull();
-        var workbook = document.WorkbookPart.Workbook;
-        workbook.Should().NotBeNull();
-        var tested = workbook.CalculationProperties;
-
-        tested.Should().NotBeNull();
-        (tested.FullCalculationOnLoad?.Value).Should().Be(true);
+        ReadSavedCalculationSettings(filePath).FullCalculationOnLoad.Should().Be(true);
     }
 
     /// <summary>Valueプロパティは数式セルの保存済みの計算結果を返します。</summary>
@@ -534,18 +514,9 @@ public class Cellのテスト : IDisposable
             book.Save();
         }
 
-        using var document = Packaging.SpreadsheetDocument.Open(filePath, false);
-        document.WorkbookPart.Should().NotBeNull();
-        var worksheet = document.WorkbookPart.WorksheetParts.Single().Worksheet;
-        worksheet.Should().NotBeNull();
-        var tested =
-            worksheet.Descendants<Spreadsheet.Cell>()
-                .Single(it => it.CellReference?.Value == "B1");
-
-        tested.CellFormula.Should().NotBeNull();
-        tested.CellFormula.Text.Should().Be("A1*2");
-        tested.CellValue.Should().NotBeNull();
-        tested.CellValue.Text.Should().Be("20");
+        var saved = ReadSavedFormulaCell(filePath, "B1");
+        saved.Formula.Should().Be("A1*2");
+        saved.CachedValue.Should().Be("20");
     }
 
     /// <summary>Valueを読み取るだけではExcelでの再計算を要求しません。</summary>
@@ -560,12 +531,7 @@ public class Cellのテスト : IDisposable
             book.Save();
         }
 
-        using var document = Packaging.SpreadsheetDocument.Open(filePath, false);
-        document.WorkbookPart.Should().NotBeNull();
-        var tested = document.WorkbookPart.Workbook;
-
-        tested.Should().NotBeNull();
-        (tested.CalculationProperties?.FullCalculationOnLoad?.Value).Should().NotBe(true);
+        ReadSavedCalculationSettings(filePath).FullCalculationOnLoad.Should().NotBe(true);
     }
 
     /// <summary>Valueの変更は既存の計算設定を保持して再計算を要求します。</summary>
@@ -580,15 +546,52 @@ public class Cellのテスト : IDisposable
             book.Save();
         }
 
+        var settings = ReadSavedCalculationSettings(filePath);
+        settings.CalculationId.Should().Be(125725U);
+        settings.FullCalculationOnLoad.Should().Be(true);
+    }
+
+    /// <summary>単一シートの数式用ブックから、指定セルの数式と保存済み計算結果を取得します。</summary>
+    /// <param name="filePath">保存済みブックのパス。</param>
+    /// <param name="cellReference">検証するセルのA1参照。</param>
+    /// <returns>ファイルに記録された数式と計算結果の文字列。</returns>
+    static (string? Formula, string? CachedValue) ReadSavedFormulaCell(string filePath, string cellReference) =>
+        ReadSavedXml(
+            filePath,
+            part =>
+            {
+                var worksheet = part.WorksheetParts.Single().Worksheet;
+                worksheet.Should().NotBeNull();
+                var cell = worksheet
+                    .Descendants<Spreadsheet.Cell>()
+                    .Single(it => it.CellReference?.Value == cellReference);
+                return (cell.CellFormula?.Text, cell.CellValue?.Text);
+            });
+
+    /// <summary>保存済みのブックに記録された計算設定を取得します。</summary>
+    /// <param name="filePath">保存済みブックのパス。</param>
+    /// <returns>計算IDと、ブックを開く際の再計算の指定。</returns>
+    static (uint? CalculationId, bool? FullCalculationOnLoad) ReadSavedCalculationSettings(string filePath) =>
+        ReadSavedXml(
+            filePath,
+            part =>
+            {
+                var workbook = part.Workbook;
+                workbook.Should().NotBeNull();
+                var settings = workbook.CalculationProperties;
+                return (settings?.CalculationId?.Value, settings?.FullCalculationOnLoad?.Value);
+            });
+
+    /// <summary>SDKで保存済みブックを開き、閉じる前に検証に必要な値を読み取ります。</summary>
+    /// <typeparam name="T">保存されたXMLから取得する値の型。</typeparam>
+    /// <param name="filePath">保存済みブックのパス。</param>
+    /// <param name="read">ブックパーツから必要な値を読み取る処理。</param>
+    /// <returns>XMLから読み取った値。</returns>
+    static T ReadSavedXml<T>(string filePath, Func<Packaging.WorkbookPart, T> read)
+    {
         using var document = Packaging.SpreadsheetDocument.Open(filePath, false);
         document.WorkbookPart.Should().NotBeNull();
-        var workbook = document.WorkbookPart.Workbook;
-        workbook.Should().NotBeNull();
-        var tested = workbook.CalculationProperties;
-
-        tested.Should().NotBeNull();
-        (tested.CalculationId?.Value).Should().Be(125725U);
-        (tested.FullCalculationOnLoad?.Value).Should().Be(true);
+        return read(document.WorkbookPart);
     }
 
     /// <summary>Valueプロパティは未格納のセルへの書き込みも保存します。</summary>

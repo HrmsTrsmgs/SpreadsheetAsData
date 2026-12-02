@@ -48,13 +48,7 @@ public class Workbookのテスト : IDisposable
         var filePath = temporaryFiles.Copy("Book1.xlsx");
         using var tested = Workbook.Open(filePath);
 
-        var action =
-            () =>
-            {
-                using var stream = File.Open(filePath, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
-            };
-
-        action.Should().Throw<IOException>();
+        FluentActions.Invoking(() => TryOpenForWriting(filePath)).Should().Throw<IOException>();
     }
 
     /// <summary>Save後も元ファイルへの他からの書き込みを禁止します。</summary>
@@ -66,13 +60,7 @@ public class Workbookのテスト : IDisposable
         tested.Sheets["いろいろなデータ"].Cell["A1"].Value = 9.9;
         tested.Save();
 
-        var action =
-            () =>
-            {
-                using var stream = File.Open(filePath, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
-            };
-
-        action.Should().Throw<IOException>();
+        FluentActions.Invoking(() => TryOpenForWriting(filePath)).Should().Throw<IOException>();
     }
 
     /// <summary>同じファイルを二つのWorkbookで開いている間は保存できず片方を閉じれば保存できます。</summary>
@@ -109,10 +97,7 @@ public class Workbookのテスト : IDisposable
         tested.Sheets["いろいろなデータ"].Cell["A1"].Value = 9.9;
         tested.Save();
 
-        reader.Position = 0;
-        using var savedBefore = new MemoryStream();
-        reader.CopyTo(savedBefore);
-        savedBefore.ToArray().Should().Equal(originalBytes);
+        ReadFromBeginning(reader).Should().Equal(originalBytes);
         File.ReadAllBytes(filePath).Should().NotEqual(originalBytes);
     }
 
@@ -133,16 +118,46 @@ public class Workbookのテスト : IDisposable
 
         File.ReadAllBytes(filePath).Should().Equal(originalBytes);
 
-        var write =
-            () =>
-            {
-                using var stream = File.Open(filePath, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
-            };
-        write.Should().Throw<IOException>();
+        FluentActions.Invoking(() => TryOpenForWriting(filePath)).Should().Throw<IOException>();
 
         tested.Save();
         using var savedBook = Workbook.Open(filePath);
         (savedBook.Sheets["いろいろなデータ"].Cell["A1"].Value as object).Should().Be(9.9);
+    }
+
+    /// <summary>外部からの書き込み操作に必要なファイルハンドルを開き、閉じます。</summary>
+    /// <param name="filePath">書き込みを試すファイルのパス。</param>
+    static void TryOpenForWriting(string filePath)
+    {
+        using var stream = File.Open(filePath, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+    }
+
+    /// <summary>すでに開いているハンドルを先頭に戻し、ファイルの内容を読み取ります。</summary>
+    /// <param name="reader">保存操作の前に開いた読み取りストリーム。</param>
+    /// <returns>そのハンドルから読み取れる内容。</returns>
+    static byte[] ReadFromBeginning(Stream reader)
+    {
+        reader.Position = 0;
+        using var contents = new MemoryStream();
+        reader.CopyTo(contents);
+        return contents.ToArray();
+    }
+
+    /// <summary>セルにXMLへ書き出せない文字を含むブックを用意します。</summary>
+    /// <returns>呼び出し元で破棄する、編集済みのブック。</returns>
+    Workbook OpenWorkbookThatCannotBeSerialized()
+    {
+        var book = Workbook.Open(temporaryFiles.Copy("Book1.xlsx"));
+        try
+        {
+            book.Sheets["いろいろなデータ"].Cell["A1"].Value = "invalid\u0001text";
+            return book;
+        }
+        catch
+        {
+            book.Dispose();
+            throw;
+        }
     }
 
     /// <summary>OpenはMemoryStream上のブックを開きます。</summary>
@@ -524,11 +539,9 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void SaveAsはシリアライズに失敗しても既存の保存先を変更しません()
     {
-        var sourcePath = temporaryFiles.Copy("Book1.xlsx");
         var savedPath = temporaryFiles.Copy("Book1.xlsx");
         var originalBytes = File.ReadAllBytes(savedPath);
-        using var tested = Workbook.Open(sourcePath);
-        tested.Sheets["いろいろなデータ"].Cell["A1"].Value = "invalid\u0001text";
+        using var tested = OpenWorkbookThatCannotBeSerialized();
 
         var save = () => tested.SaveAs(savedPath);
 
@@ -540,10 +553,8 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void SaveAsは書き出し中に失敗しても新しい保存先を残しません()
     {
-        var sourcePath = temporaryFiles.Copy("Book1.xlsx");
         var savedPath = temporaryFiles.NewFilePath();
-        using var tested = Workbook.Open(sourcePath);
-        tested.Sheets["いろいろなデータ"].Cell["A1"].Value = "invalid\u0001text";
+        using var tested = OpenWorkbookThatCannotBeSerialized();
 
         var save = () => tested.SaveAs(savedPath);
 
@@ -659,36 +670,59 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Saveは相対パスで開いた後に作業ディレクトリを変更しても元ファイルだけを更新します()
     {
-        var originalDirectory = Environment.CurrentDirectory;
-        var temporaryDirectory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        var openedDirectory = Directory.CreateDirectory(Path.Combine(temporaryDirectory, "opened")).FullName;
-        var changedDirectory = Directory.CreateDirectory(Path.Combine(temporaryDirectory, "changed")).FullName;
-        var openedFilePath = Path.Combine(openedDirectory, "Book1.xlsx");
-        var otherFilePath = Path.Combine(changedDirectory, "Book1.xlsx");
+        using var files = new RelativeSaveFiles();
+        files.PrepareBookCopies();
+        Environment.CurrentDirectory = files.OpenedDirectory;
 
-        try
+        using (var tested = Workbook.Open("Book1.xlsx"))
         {
-            File.Copy(@"TestData\Book1.xlsx", openedFilePath);
-            File.Copy(@"TestData\Book1.xlsx", otherFilePath);
-            Environment.CurrentDirectory = openedDirectory;
-
-            using (var tested = Workbook.Open("Book1.xlsx"))
-            {
-                tested.Sheets["いろいろなデータ"].Cells["A1"].Value = 9.9;
-                Environment.CurrentDirectory = changedDirectory;
-                tested.Save();
-            }
-
-            using var savedBook = Workbook.Open(openedFilePath);
-            using var otherBook = Workbook.Open(otherFilePath);
-
-            (savedBook.Sheets["いろいろなデータ"].Cells["A1"].Value as object).Should().Be(9.9);
-            (otherBook.Sheets["いろいろなデータ"].Cells["A1"].Value as object).Should().Be(1.1);
+            tested.Sheets["いろいろなデータ"].Cells["A1"].Value = 9.9;
+            Environment.CurrentDirectory = files.ChangedDirectory;
+            tested.Save();
         }
-        finally
+
+        using var savedBook = Workbook.Open(files.OpenedFile);
+        using var otherBook = Workbook.Open(files.OtherFile);
+
+        (savedBook.Sheets["いろいろなデータ"].Cells["A1"].Value as object).Should().Be(9.9);
+        (otherBook.Sheets["いろいろなデータ"].Cells["A1"].Value as object).Should().Be(1.1);
+    }
+
+    /// <summary>二つの作業ディレクトリと元のカレントディレクトリを所有します。</summary>
+    sealed class RelativeSaveFiles : IDisposable
+    {
+        /// <summary>テスト開始時の作業ディレクトリです。</summary>
+        readonly string originalDirectory = Environment.CurrentDirectory;
+
+        /// <summary>このテスト専用に作成した、ブックのコピーを置くルートです。</summary>
+        readonly DirectoryInfo root = Directory.CreateTempSubdirectory("SpreadsheetAsData.Tests-");
+
+        /// <summary>相対パスでブックを開く時点の作業ディレクトリです。</summary>
+        public string OpenedDirectory => Path.Combine(root.FullName, "opened");
+
+        /// <summary>保存する時点の作業ディレクトリです。</summary>
+        public string ChangedDirectory => Path.Combine(root.FullName, "changed");
+
+        /// <summary>開いた元のブックのファイルです。</summary>
+        public string OpenedFile => Path.Combine(OpenedDirectory, "Book1.xlsx");
+
+        /// <summary>切り替え後のディレクトリに置く同名のファイルです。</summary>
+        public string OtherFile => Path.Combine(ChangedDirectory, "Book1.xlsx");
+
+        /// <summary>それぞれの作業ディレクトリに同名のブックを用意します。</summary>
+        public void PrepareBookCopies()
+        {
+            Directory.CreateDirectory(OpenedDirectory);
+            Directory.CreateDirectory(ChangedDirectory);
+            File.Copy(@"TestData\Book1.xlsx", OpenedFile);
+            File.Copy(@"TestData\Book1.xlsx", OtherFile);
+        }
+
+        /// <summary>作業ディレクトリを元に戻してから、このテスト専用のルートを削除します。</summary>
+        public void Dispose()
         {
             Environment.CurrentDirectory = originalDirectory;
-            Directory.Delete(temporaryDirectory, recursive: true);
+            root.Delete(recursive: true);
         }
     }
 
@@ -754,10 +788,7 @@ public class Workbookのテスト : IDisposable
 
         tested.SaveAs(savedPath);
 
-        reader.Position = 0;
-        using var savedBefore = new MemoryStream();
-        reader.CopyTo(savedBefore);
-        savedBefore.ToArray().Should().Equal(originalBytes);
+        ReadFromBeginning(reader).Should().Equal(originalBytes);
         using var savedBook = Workbook.Open(savedPath);
         (savedBook.Sheets["いろいろなデータ"].Cell["A1"].Value as object).Should().Be(9.9);
     }
