@@ -146,7 +146,7 @@ static class GeneratedNameDiagnostics
     {
         var propertyNames =
             from column in table.Columns
-            select (column.Name, options.TableColumn(table, column));
+            select (column.Name, options.TableColumn(column));
         return
         [
             .. InvalidPropertyNameDiagnostics(propertyNames),

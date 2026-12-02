@@ -1,5 +1,7 @@
 ﻿using Marimo.SpreadsheetAsData;
 using static Marimo.SpreadsheetAsData.CodeGeneration.GeneratedTypeNames;
+using static Marimo.SpreadsheetAsData.CodeGeneration.PropertyTypeInference;
+
 namespace Marimo.SpreadsheetAsData.CodeGeneration;
 
 /// <summary>
@@ -431,23 +433,29 @@ static class WorkbookWrapperComponents
         /// </summary>
         public partial class {{options.GeneratedName(table.Name)}}
         {
-        {{JoinLines(
-            from column in table.Columns
-            where table.Rows.Any()
-            select RowPropertyDeclaration(table, column, options))}}
+        {{RowPropertyDeclarations(table, options)}}
         }
         """;
+
+    /// <summary>
+    /// データ行がある場合に、列定義の順序で行データ型のプロパティを生成します。
+    /// </summary>
+    static string RowPropertyDeclarations(Table table, CodeGenerationOptions options) =>
+        table.Columns.Count == 0 || !table.Rows.Any()
+            ? ""
+            : JoinLines(
+                from column in table.Columns
+                select RowPropertyDeclaration(column, options));
 
     /// <summary>
     /// Excelテーブル列に対応する行データプロパティ宣言を生成します。
     /// </summary>
     internal static string RowPropertyDeclaration(
-        Table table,
         TableColumn column,
         CodeGenerationOptions options)
     {
-        var propertyTypeName = ColumnPropertyTypeName(table, column);
-        var propertyName = options.TableColumn(table, column);
+        var propertyTypeName = ColumnPropertyTypeName(column);
+        var propertyName = options.TableColumn(column);
 
         return
             $$"""
