@@ -15,11 +15,9 @@ public sealed class コード生成統合のテスト
     public void 指定した名前空間へすべての型を生成します()
     {
         var generatedTypes =
-            GeneratedCodeInspection
-                .AssemblyFrom(
-                    GeneratedCodeInspection.GenerateSources(
-                        IntegratedExcelFilePath,
-                        options => options.Namespace = "Generated.Custom"))
+            GeneratedCodeInspection.CompileAssembly(
+                IntegratedExcelFilePath,
+                options => options.Namespace = "Generated.Custom")
                 .DefinedTypes
                 .ToArray();
 
@@ -34,10 +32,7 @@ public sealed class コード生成統合のテスト
     [Fact]
     public void 基本的なExcelファイルからコンパイルできるソースを生成します()
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    IntegratedExcelFilePath))
+        GeneratedCodeInspection.CompileAssembly(IntegratedExcelFilePath)
             .Should().NotBeNull();
     }
 

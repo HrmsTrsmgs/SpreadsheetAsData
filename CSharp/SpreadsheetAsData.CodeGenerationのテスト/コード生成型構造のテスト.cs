@@ -24,11 +24,9 @@ public sealed class コード生成型構造のテスト
         string generatedName,
         string identifier)
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    BasicStructureExcelFilePath,
-                    options => options.NameMappings = new() { ["sales_detail"] = generatedName }))
+        GeneratedCodeInspection.CompileAssembly(
+            BasicStructureExcelFilePath,
+            options => options.NameMappings = new() { ["sales_detail"] = generatedName })
             .DefinedTypes.Select(it => it.Name)
             .Should().Contain(identifier);
     }
@@ -37,11 +35,9 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 属性クラスと同名の行データ型もコンパイルできます()
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    BasicStructureExcelFilePath,
-                    options => options.NameMappings = new() { ["sales_detail"] = "SpreadsheetNameAttribute" }))
+        GeneratedCodeInspection.CompileAssembly(
+            BasicStructureExcelFilePath,
+            options => options.NameMappings = new() { ["sales_detail"] = "SpreadsheetNameAttribute" })
             .DefinedTypes.Select(it => it.Name)
             .Should().Contain("SpreadsheetNameAttribute");
     }
@@ -50,16 +46,14 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 定義名の属性も属性クラスと同名の行データ型があってもコンパイルできます()
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    DefinedNamesExcelFilePath,
-                    options => options.NameMappings =
-                        new()
-                        {
-                            ["sales_detail"] = "SpreadsheetNameAttribute",
-                            ["book.main_cell"] = "Title"
-                        }))
+        GeneratedCodeInspection.CompileAssembly(
+            DefinedNamesExcelFilePath,
+            options => options.NameMappings =
+                new()
+                {
+                    ["sales_detail"] = "SpreadsheetNameAttribute",
+                    ["book.main_cell"] = "Title"
+                })
             .DefinedTypes.Select(it => it.Name)
             .Should().Contain("SpreadsheetNameAttribute");
     }
@@ -77,11 +71,9 @@ public sealed class コード生成型構造のテスト
     [InlineData("InvalidDataException")]
     public void 既存の型や名前空間と同名の行データ型もコンパイルできます(string generatedName)
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    BasicStructureExcelFilePath,
-                    options => options.NameMappings = new() { ["sales_detail"] = generatedName }))
+        GeneratedCodeInspection.CompileAssembly(
+            BasicStructureExcelFilePath,
+            options => options.NameMappings = new() { ["sales_detail"] = generatedName })
             .DefinedTypes.Select(it => it.Name)
             .Should().Contain(generatedName);
     }
@@ -93,12 +85,10 @@ public sealed class コード生成型構造のテスト
     [InlineData("AppContext")]
     public void 既存の型と同名のシートプロパティもコンパイルできます(string generatedName)
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    BasicStructureExcelFilePath,
-                    options => options.NameMappings = new() { ["SalesData"] = generatedName }))
-            .GeneratedType("BasicStructureBook")
+        GeneratedCodeInspection.CompileBookType(
+            BasicStructureExcelFilePath,
+            "BasicStructureBook",
+            options => options.NameMappings = new() { ["SalesData"] = generatedName })
             .GetProperty(generatedName).Should().NotBeNull();
     }
 
@@ -109,12 +99,10 @@ public sealed class コード生成型構造のテスト
     [InlineData("AppContext")]
     public void 既存の型と同名の定義名プロパティもコンパイルできます(string generatedName)
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    DefinedNamesExcelFilePath,
-                    options => options.NameMappings = new() { ["book.main_cell"] = generatedName }))
-            .GeneratedType("定義名Book")
+        GeneratedCodeInspection.CompileBookType(
+            DefinedNamesExcelFilePath,
+            "定義名Book",
+            options => options.NameMappings = new() { ["book.main_cell"] = generatedName })
             .GetProperty(generatedName).Should().NotBeNull();
     }
 
@@ -128,9 +116,7 @@ public sealed class コード生成型構造のテスト
         string excelFilePath,
         string generatedTypeName)
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(excelFilePath))
+        GeneratedCodeInspection.CompileAssembly(excelFilePath)
             .DefinedTypes
             .Select(it => it.Name)
             .Should().Contain(generatedTypeName);
@@ -146,9 +132,7 @@ public sealed class コード生成型構造のテスト
         string excelFilePath,
         string generatedTypeName)
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(excelFilePath))
+        GeneratedCodeInspection.CompileAssembly(excelFilePath)
             .DefinedTypes
             .Select(it => it.Name)
             .Should().Contain(generatedTypeName);
@@ -158,11 +142,7 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたBook型はWorkbookを継承します()
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    BasicStructureExcelFilePath))
-            .GeneratedType("BasicStructureBook")
+        GeneratedCodeInspection.CompileBookType(BasicStructureExcelFilePath, "BasicStructureBook")
             .Should().BeAssignableTo<Workbook>();
     }
 
@@ -171,11 +151,7 @@ public sealed class コード生成型構造のテスト
     public void 生成されたBook型は指定ファイルを開く静的Openメソッドを公開します()
     {
         var tested =
-            GeneratedCodeInspection
-                .AssemblyFrom(
-                    GeneratedCodeInspection.GenerateSources(
-                        BasicStructureExcelFilePath))
-                .GeneratedType("BasicStructureBook")
+            GeneratedCodeInspection.CompileBookType(BasicStructureExcelFilePath, "BasicStructureBook")
                 .GetMethod("Open", [typeof(string)]);
 
         tested.Should().NotBeNull();
@@ -192,10 +168,7 @@ public sealed class コード生成型構造のテスト
     public void 生成されたSheet型はワークシート名に対応する型名で生成します(
         string generatedTypeName)
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    BasicStructureExcelFilePath))
+        GeneratedCodeInspection.CompileAssembly(BasicStructureExcelFilePath)
             .DefinedTypes
             .Select(it => it.Name)
             .Should().Contain(generatedTypeName);
@@ -205,10 +178,7 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたSheet型はWorksheetを継承します()
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    BasicStructureExcelFilePath))
+        GeneratedCodeInspection.CompileAssembly(BasicStructureExcelFilePath)
             .GeneratedType("SalesDataSheet")
             .Should().BeAssignableTo<Worksheet>();
     }
@@ -223,10 +193,7 @@ public sealed class コード生成型構造のテスト
         string excelTableName,
         string generatedTypeName)
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    BasicStructureExcelFilePath))
+        GeneratedCodeInspection.CompileAssembly(BasicStructureExcelFilePath)
             .DefinedTypes
             .Select(it => it.Name)
             .Should().Contain(
@@ -246,8 +213,7 @@ public sealed class コード生成型構造のテスト
         string rowTypeName)
     {
         var generatedAssembly =
-            GeneratedCodeInspection.AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath));
+            GeneratedCodeInspection.CompileAssembly(BasicStructureExcelFilePath);
 
         var tested = generatedAssembly.GeneratedType(generatedTypeName).BaseType;
 
@@ -262,10 +228,7 @@ public sealed class コード生成型構造のテスト
     public void 生成された行データ型はTableRowを継承しないPOCOです()
     {
         var dataType =
-            GeneratedCodeInspection
-                .AssemblyFrom(
-                    GeneratedCodeInspection.GenerateSources(
-                        BasicStructureExcelFilePath))
+            GeneratedCodeInspection.CompileAssembly(BasicStructureExcelFilePath)
                 .GeneratedType("SalesDetail");
 
         dataType.BaseType.Should().Be<object>();
@@ -277,10 +240,7 @@ public sealed class コード生成型構造のテスト
     public void 生成された行データ型の列プロパティはpublicなgetterとsetterを持ちます()
     {
         var tested =
-            GeneratedCodeInspection
-                .AssemblyFrom(
-                    GeneratedCodeInspection.GenerateSources(
-                        BasicStructureExcelFilePath))
+            GeneratedCodeInspection.CompileAssembly(BasicStructureExcelFilePath)
                 .GeneratedType("SalesDetail")
                 .GetProperty("CustomerId");
 

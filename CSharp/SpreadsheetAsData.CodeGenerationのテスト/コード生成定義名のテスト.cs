@@ -70,8 +70,7 @@ public sealed class コード生成定義名のテスト : IDisposable
         bool[] dynamicFlags)
     {
         var tested =
-            GeneratedCodeInspection.AssemblyFrom(
-                    GeneratedCodeInspection.GenerateSources(DefinedNamesExcelFilePath))
+            GeneratedCodeInspection.CompileAssembly(DefinedNamesExcelFilePath)
                 .GeneratedType(typeName)
                 .GetProperty(propertyName);
 
@@ -104,13 +103,10 @@ public sealed class コード生成定義名のテスト : IDisposable
         var filePath = temporaryFiles.Copy(DefinedNamesExcelFilePath);
 
         using (var tested =
-            GeneratedCodeInspection
-                       .AssemblyFrom(
-                           GeneratedCodeInspection.GenerateSources(
-                               DefinedNamesExcelFilePath))
-                       .GeneratedInstance<Workbook>(
-                           "定義名Book",
-                           filePath))
+            GeneratedCodeInspection.CompileAssembly(DefinedNamesExcelFilePath)
+                .GeneratedInstance<Workbook>(
+                    "定義名Book",
+                    filePath))
         {
             dynamic bookAccessor = tested;
 
@@ -129,10 +125,7 @@ public sealed class コード生成定義名のテスト : IDisposable
     public void 生成されたBook型の単一セル定義名プロパティから値を直接読み取れます()
     {
         using var book =
-            GeneratedCodeInspection
-                .AssemblyFrom(
-                    GeneratedCodeInspection.GenerateSources(
-                        DefinedNamesExcelFilePath))
+            GeneratedCodeInspection.CompileAssembly(DefinedNamesExcelFilePath)
                 .GeneratedInstance<Workbook>(
                     "定義名Book",
                     DefinedNamesExcelFilePath);
@@ -148,10 +141,7 @@ public sealed class コード生成定義名のテスト : IDisposable
     public void 生成されたBook型の複数セル定義名プロパティから値を直接読み取れます()
     {
         using var book =
-            GeneratedCodeInspection
-                .AssemblyFrom(
-                    GeneratedCodeInspection.GenerateSources(
-                        DefinedNamesExcelFilePath))
+            GeneratedCodeInspection.CompileAssembly(DefinedNamesExcelFilePath)
                 .GeneratedInstance<Workbook>(
                     "定義名Book",
                     DefinedNamesExcelFilePath);
@@ -180,13 +170,10 @@ public sealed class コード生成定義名のテスト : IDisposable
             ];
 
         using (var tested =
-            GeneratedCodeInspection
-                       .AssemblyFrom(
-                           GeneratedCodeInspection.GenerateSources(
-                               DefinedNamesExcelFilePath))
-                       .GeneratedInstance<Workbook>(
-                           "定義名Book",
-                           filePath))
+            GeneratedCodeInspection.CompileAssembly(DefinedNamesExcelFilePath)
+                .GeneratedInstance<Workbook>(
+                    "定義名Book",
+                    filePath))
         {
             dynamic bookAccessor = tested;
 
@@ -212,13 +199,10 @@ public sealed class コード生成定義名のテスト : IDisposable
         var filePath = temporaryFiles.Copy(DefinedNamesExcelFilePath);
 
         using (var tested =
-            GeneratedCodeInspection
-                       .AssemblyFrom(
-                           GeneratedCodeInspection.GenerateSources(
-                               DefinedNamesExcelFilePath))
-                       .GeneratedInstance<Workbook>(
-                           "定義名Book",
-                           filePath))
+            GeneratedCodeInspection.CompileAssembly(DefinedNamesExcelFilePath)
+                .GeneratedInstance<Workbook>(
+                    "定義名Book",
+                    filePath))
         {
             dynamic bookAccessor = tested;
 
@@ -237,10 +221,7 @@ public sealed class コード生成定義名のテスト : IDisposable
     public void 生成されたSheet型の単一セル定義名プロパティから値を直接読み取れます()
     {
         using var book =
-            GeneratedCodeInspection
-                .AssemblyFrom(
-                    GeneratedCodeInspection.GenerateSources(
-                        DefinedNamesExcelFilePath))
+            GeneratedCodeInspection.CompileAssembly(DefinedNamesExcelFilePath)
                 .GeneratedInstance<Workbook>(
                     "定義名Book",
                     DefinedNamesExcelFilePath);
@@ -256,10 +237,7 @@ public sealed class コード生成定義名のテスト : IDisposable
     public void 生成されたSheet型の複数セル定義名プロパティから値を直接読み取れます()
     {
         using var book =
-            GeneratedCodeInspection
-                .AssemblyFrom(
-                    GeneratedCodeInspection.GenerateSources(
-                        DefinedNamesExcelFilePath))
+            GeneratedCodeInspection.CompileAssembly(DefinedNamesExcelFilePath)
                 .GeneratedInstance<Workbook>(
                     "定義名Book",
                     DefinedNamesExcelFilePath);
@@ -288,13 +266,10 @@ public sealed class コード生成定義名のテスト : IDisposable
             ];
 
         using (var tested =
-            GeneratedCodeInspection
-                       .AssemblyFrom(
-                           GeneratedCodeInspection.GenerateSources(
-                               DefinedNamesExcelFilePath))
-                       .GeneratedInstance<Workbook>(
-                           "定義名Book",
-                           filePath))
+            GeneratedCodeInspection.CompileAssembly(DefinedNamesExcelFilePath)
+                .GeneratedInstance<Workbook>(
+                    "定義名Book",
+                    filePath))
         {
             dynamic bookAccessor = tested;
 

@@ -60,6 +60,26 @@ static class GeneratedCodeInspection
     internal static Assembly AssemblyFrom(IEnumerable<string> sources) =>
         GeneratedSourceCompiler.Compile(sources);
 
+    /// <summary>指定したExcelファイルと生成設定で生成コードをコンパイルします。</summary>
+    /// <param name="sourcePath">コード生成元のExcelファイル。</param>
+    /// <param name="configure">コード生成設定を変更する処理。</param>
+    /// <returns>生成コードをコンパイルしたアセンブリ。</returns>
+    internal static Assembly CompileAssembly(
+        string sourcePath,
+        Action<CodeGenerationOptions>? configure = null) =>
+        AssemblyFrom(GenerateSources(sourcePath, configure));
+
+    /// <summary>指定したExcelファイルと生成設定で生成したBook型を取得します。</summary>
+    /// <param name="sourcePath">コード生成元のExcelファイル。</param>
+    /// <param name="expectedTypeName">既定名前空間を除いた生成Book型名。</param>
+    /// <param name="configure">コード生成設定を変更する処理。</param>
+    /// <returns>指定した生成Book型。</returns>
+    internal static Type CompileBookType(
+        string sourcePath,
+        string expectedTypeName,
+        Action<CodeGenerationOptions>? configure = null) =>
+        CompileAssembly(sourcePath, configure).GeneratedType(expectedTypeName);
+
     /// <summary>生成アセンブリから既定の名前空間の型を探します。</summary>
     extension(Assembly self)
     {
