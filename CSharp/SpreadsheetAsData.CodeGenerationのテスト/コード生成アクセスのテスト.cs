@@ -177,11 +177,18 @@ public sealed class コード生成アクセスのテスト
         string sourceExcelFilePath, string bookTypeName, string openedExcelFilePath)
     {
         var bookType = CompileBookType(sourceExcelFilePath, bookTypeName);
+        using (var complete = bookType.InvokeStaticMethod<Workbook>("Open", sourceExcelFilePath))
+        {
+            dynamic completeAccessor = complete;
+            object completeData = completeAccessor.Read();
+            completeData.Should().NotBeNull();
+        }
+
         const bool allowMissingTargets = true;
         using var tested = bookType.InvokeStaticMethod<Workbook>("Open", openedExcelFilePath, allowMissingTargets);
 
         dynamic bookAccessor = tested;
-        var read = () => { _ = bookAccessor.Read(); };
+        Action read = () => _ = bookAccessor.Read();
 
         read.Should().Throw<Exception>().Which.Should().NotBeOfType<RuntimeBinderException>();
     }
