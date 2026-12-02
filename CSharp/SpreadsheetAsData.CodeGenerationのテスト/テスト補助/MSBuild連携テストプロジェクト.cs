@@ -64,11 +64,18 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// </summary>
     /// <param name="relativePath">一時プロジェクト内のExcelファイル相対パス。</param>
     /// <returns>追加したExcelファイルの絶対パス。</returns>
-    internal string AddBasicStructureExcel(string relativePath)
+    internal string AddBasicStructureExcel(string relativePath) =>
+        AddExcel(BasicStructureExcelFilePath, relativePath);
+
+    /// <summary>Excelを一時プロジェクト内の指定位置へコピーします。</summary>
+    /// <param name="sourcePath">コピーするExcelファイル。</param>
+    /// <param name="relativePath">一時プロジェクト内のExcelファイル相対パス。</param>
+    /// <returns>コピーしたExcelファイルの絶対パス。</returns>
+    internal string AddExcel(string sourcePath, string relativePath)
     {
         Directory.CreateDirectory(ExcelDirectoryFor(relativePath));
         var destinationPath = Path.Combine(DirectoryPath, relativePath);
-        File.Copy(BasicStructureExcelFilePath, destinationPath);
+        File.Copy(sourcePath, destinationPath);
         return destinationPath;
     }
 
@@ -197,6 +204,9 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
             $ErrorActionPreference = 'Stop'
 
             dotnet msbuild .\SpreadsheetAsData.Generate.proj /t:Build /nologo /v:minimal
+            if ($LASTEXITCODE -ne 0) {
+                exit $LASTEXITCODE
+            }
 
             $generatedFile = '.\BasicStructure.SpreadsheetAsData.g.cs'
 
@@ -355,24 +365,42 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
         string? packageReferences = null)
     {
         Directory.CreateDirectory(DirectoryPath);
+        WritePackageSources();
+        WriteConsumerProject(packageId, workbookItems, packageReferences);
+        WriteConsumerProgram(programSource);
+        return WritePackageReferenceScript(commands);
+    }
+
+    /// <summary>生成したパッケージと既に復元済みの依存だけを使用する復元設定を書きます。</summary>
+    void WritePackageSources()
+    {
         using var assets =
             JsonDocument.Parse(File.ReadAllText(
                 RepositoryFilePath(@"SpreadsheetAsData.Build\obj\project.assets.json")));
+        var sources =
+            assets.RootElement.GetProperty("packageFolders").EnumerateObject()
+                .Select((folder, index) => (Key: $"cache{index}", Path: folder.Name))
+                .ToArray();
         File.WriteAllText(
             Path.Combine(DirectoryPath, "NuGet.Config"),
             new XElement("configuration",
                 new XElement("packageSources",
                     new XElement("clear"),
                     new XElement("add", new XAttribute("key", "local"), new XAttribute("value", "packages")),
-                    assets.RootElement.GetProperty("packageFolders").EnumerateObject().Select((it, index) =>
-                        new XElement("add", new XAttribute("key", $"cache{index}"), new XAttribute("value", it.Name)))),
+                    sources.Select(it =>
+                        new XElement("add", new XAttribute("key", it.Key), new XAttribute("value", it.Path)))),
                 new XElement("packageSourceMapping",
                     new XElement("packageSource", new XAttribute("key", "local"),
                         new XElement("package", new XAttribute("pattern", "Marimo.SpreadsheetAsData*"))),
-                    assets.RootElement.GetProperty("packageFolders").EnumerateObject().Select((it, index) =>
-                        new XElement("packageSource", new XAttribute("key", $"cache{index}"),
+                    sources.Select(it =>
+                        new XElement("packageSource", new XAttribute("key", it.Key),
                             new XElement("package", new XAttribute("pattern", "*"))))))
                 .ToString());
+    }
+
+    /// <summary>Excelの登録と参照パッケージを含む利用者プロジェクトを書きます。</summary>
+    void WriteConsumerProject(string packageId, string? workbookItems, string? packageReferences)
+    {
         var version =
             XDocument.Load(RepositoryFilePath("SpreadsheetAsData.PackageMetadata.props"))
                 .Descendants("Version").Single().Value;
@@ -404,6 +432,10 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
               </Target>
             </Project>
             """);
+    }
+
+    /// <summary>生成した型を使う利用側プログラムを書きます。</summary>
+    void WriteConsumerProgram(string? programSource) =>
         File.WriteAllText(
             Path.Combine(DirectoryPath, "Program.cs"),
             programSource ?? """
@@ -419,6 +451,10 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
             string value = saved.SalesData.Cells["A1"].Value;
             System.Console.WriteLine($"saved:{value}");
             """);
+
+    /// <summary>パッケージの作成、復元、利用側の検証を順に行うスクリプトを書きます。</summary>
+    string WritePackageReferenceScript(string commands)
+    {
         var configuration =
             typeof(GenerateSpreadsheetAsData).Assembly
                 .GetCustomAttributes<AssemblyConfigurationAttribute>().Single().Configuration;
@@ -440,6 +476,10 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
                     dotnet msbuild ./Consumer.csproj /nologo /v:minimal @args
                 }
                 if ($LASTEXITCODE -ne 0) { throw "MSBuild failed: $LASTEXITCODE" }
+            }
+            function Build-AndRunConsumer {
+                Invoke-MSBuild /t:Build
+                Invoke-Dotnet run --project ./Consumer.csproj --no-build --no-restore
             }
             foreach ($projectName in @('SpreadsheetAsData', 'SpreadsheetAsData.CodeGeneration', 'SpreadsheetAsData.Build', 'SpreadsheetAsData.Package')) {
                 $projectPath = Join-Path '{{RepositoryFilePath("").Replace("'", "''")}}' "$projectName/$projectName.csproj"

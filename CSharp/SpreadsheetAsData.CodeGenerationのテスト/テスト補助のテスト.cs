@@ -34,27 +34,36 @@ public sealed class テスト補助のテスト
         }
         finally
         {
-            if (!run.IsCompleted && File.Exists(processIdPath))
+            if (!run.IsCompleted)
             {
-                try
-                {
-                    using var process =
-                        System.Diagnostics.Process.GetProcessById(
-                            int.Parse(File.ReadAllText(processIdPath)));
-                    if (!process.HasExited)
-                    {
-                        process.Kill(entireProcessTree: true);
-                    }
-                }
-                catch (ArgumentException)
-                {
-                    // The child exited between the timeout and cleanup.
-                }
-                catch (InvalidOperationException)
-                {
-                    // The child exited while it was being stopped.
-                }
+                StopScriptProcess(processIdPath);
             }
+        }
+    }
+
+    /// <summary>スクリプトが終了していない場合、そのスクリプトが記録した子プロセスを停止します。</summary>
+    static void StopScriptProcess(string processIdPath)
+    {
+        if (!File.Exists(processIdPath))
+        {
+            return;
+        }
+
+        try
+        {
+            using var process = System.Diagnostics.Process.GetProcessById(int.Parse(File.ReadAllText(processIdPath)));
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+            }
+        }
+        catch (ArgumentException)
+        {
+            // タイムアウトから後始末までの間に終了しました。
+        }
+        catch (InvalidOperationException)
+        {
+            // 停止を試みる間に終了しました。
         }
     }
 

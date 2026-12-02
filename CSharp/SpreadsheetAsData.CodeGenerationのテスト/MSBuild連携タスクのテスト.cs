@@ -16,9 +16,7 @@ public sealed class MSBuild連携タスクのテスト
     public void 生成されたファイルはnullable有効の利用側で指定の警告をエラーとしてコンパイルできます(string diagnosticId)
     {
         using var project = MSBuild連携テストプロジェクト.Create();
-        Directory.CreateDirectory(project.DirectoryPath);
-        var excelFilePath = Path.Combine(project.DirectoryPath, "定義名.xlsx");
-        File.Copy(@"TestData\コード生成\ブックスコープ\定義名.xlsx", excelFilePath);
+        var excelFilePath = project.AddExcel(@"TestData\コード生成\ブックスコープ\定義名.xlsx", "定義名.xlsx");
         var tested = project.Generate(excelFilePath);
         tested.Succeeded.Should().BeTrue();
 
@@ -76,8 +74,7 @@ public sealed class MSBuild連携タスクのテスト
             project.AddPowerShellPackageReferenceSample(
                 "Marimo.SpreadsheetAsData",
                 """
-                Invoke-MSBuild /t:Build
-                Invoke-Dotnet run --project ./Consumer.csproj --no-build --no-restore
+                Build-AndRunConsumer
                 """,
                 workbookItems: """
                 <SpreadsheetAsData Include="BasicStructure.xlsx" Namespace="ConsumerModel.Current" />
@@ -107,8 +104,7 @@ public sealed class MSBuild連携タスクのテスト
             project.AddPowerShellPackageReferenceSample(
                 "Marimo.SpreadsheetAsData",
                 """
-                Invoke-MSBuild /t:Build
-                Invoke-Dotnet run --project ./Consumer.csproj --no-build --no-restore
+                Build-AndRunConsumer
                 """,
                 workbookItems: """
                 <SpreadsheetAsData Include="Schemas\BasicStructure.xlsx" />
@@ -151,8 +147,7 @@ public sealed class MSBuild連携タスクのテスト
         var scriptFilePath =
             project.AddPowerShellPackageReferenceSample(packageId,
                 """
-                Invoke-MSBuild /t:Build
-                Invoke-Dotnet run --project ./Consumer.csproj --no-build --no-restore
+                Build-AndRunConsumer
                 Invoke-MSBuild /t:InspectProject
                 """);
 
@@ -180,8 +175,7 @@ public sealed class MSBuild連携タスクのテスト
             project.AddPowerShellPackageReferenceSample(
                 "Marimo.SpreadsheetAsData",
                 """
-                Invoke-MSBuild /t:Build
-                Invoke-Dotnet run --project ./Consumer.csproj --no-build --no-restore
+                Build-AndRunConsumer
                 """,
                 packageReferences: $$"""
                 <PackageReference Include="{{packageId}}" Version="{{version}}" />
@@ -455,6 +449,34 @@ public sealed class MSBuild連携タスクのテスト
         project.GeneratedSourceFor("BasicStructure.xlsx")
             .Should().Contain("public partial class BasicStructureBook : Workbook");
     }
+
+    /// <summary>既存の生成ソースがあっても、MSBuildの失敗はスクリプトの終了コードに反映されます。</summary>
+    [Fact]
+    public async Task PowerShellのコード生成は既存の出力があってもMSBuildの失敗を通知します()
+    {
+        using var project = MSBuild連携テストプロジェクト.Create();
+        var excelFilePath = project.AddBasicStructureExcel("BasicStructure.xlsx");
+        project.Generate(excelFilePath).Succeeded.Should().BeTrue();
+        var scriptFilePath = project.AddPowerShellGenerationSample();
+        ReplaceBuildProjectWithFailure(project.DirectoryPath);
+
+        var tested = await PowerShell実行結果.RunAsync(scriptFilePath, project.DirectoryPath);
+
+        tested.ExitCode.Should().NotBe(0);
+        tested.Output.Should().Contain("Intentional build failure.");
+    }
+
+    /// <summary>生成スクリプトが呼び出すビルドを、既存の生成ソースを保持したまま失敗させます。</summary>
+    static void ReplaceBuildProjectWithFailure(string directoryPath) =>
+        File.WriteAllText(
+            Path.Combine(directoryPath, "SpreadsheetAsData.Generate.proj"),
+            """
+            <Project>
+              <Target Name="Build">
+                <Error Text="Intentional build failure." />
+              </Target>
+            </Project>
+            """);
 
     /// <summary>PowerShellからdotnet msbuildのDesignTimeBuildで生成コードを参照できます。</summary>
     [Fact]
