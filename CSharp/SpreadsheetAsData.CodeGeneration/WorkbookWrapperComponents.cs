@@ -27,13 +27,13 @@ static class WorkbookWrapperComponents
 
         {{BookDeclaration(filePath, book, options)}}
         {{BookDataDeclaration(filePath, book, options)}}
-        {{ForEach(
+        {{JoinLines(
             from sheet in book.Sheets.Values
             select SheetDeclaration(sheet, options))}}
-        {{ForEach(
+        {{JoinLines(
             from table in book.Tables
             select TableDeclaration(table, options))}}
-        {{ForEach(
+        {{JoinLines(
             from table in book.Tables
             select RowDeclaration(table, options))}}
         """;
@@ -119,7 +119,7 @@ static class WorkbookWrapperComponents
             /// </summary>
             public void Replace({{dataTypeName}} data) =>
                 base.Replace(data);
-        {{ForEach([
+        {{JoinLines([
             .. from item in SingleCellsThenRanges(BookScopedDefinedNames(book))
                select item.IsSingleCell
                    ? BookCellDefinedNamePropertyDeclaration(item.Definition, options)
@@ -216,7 +216,7 @@ static class WorkbookWrapperComponents
         /// </summary>
         public partial class {{DataTypeName(filePath)}}
         {
-        {{ForEach([
+        {{JoinLines([
             .. from item in BookDataDefinedNames(book)
                select BookDataDefinedNamePropertyDeclaration(item.Definition, item.IsSingleCell, options),
             .. from table in book.Tables
@@ -382,7 +382,7 @@ static class WorkbookWrapperComponents
             public {{SheetTypeName(sheet, options)}}({{ReferencedTypeName("Workbook", sheet.Book, options)}} book) : base(book, {{StringLiteral(sheet.Name)}})
             {
             }
-        {{ForEach([
+        {{JoinLines([
             .. from item in SingleCellsThenRanges(SheetScopedDefinedNames(sheet))
                select item.IsSingleCell
                    ? SheetCellDefinedNamePropertyDeclaration(sheet, item.Definition, options)
@@ -431,7 +431,7 @@ static class WorkbookWrapperComponents
         /// </summary>
         public partial class {{options.GeneratedName(table.Name)}}
         {
-        {{ForEach(
+        {{JoinLines(
             from column in table.Columns
             where table.Rows.Any()
             select RowPropertyDeclaration(table, column, options))}}
@@ -589,7 +589,7 @@ static class WorkbookWrapperComponents
     /// <summary>
     /// 複数のテンプレート部品を、生成ソース上の行単位で連結します。
     /// </summary>
-    internal static string ForEach(IEnumerable<string> generatedBlocks) =>
+    internal static string JoinLines(IEnumerable<string> generatedBlocks) =>
         string.Join(Environment.NewLine, generatedBlocks);
 
     /// <summary>Excel上の名前を、生成するXMLコメントの本文に埋め込める表記にします。</summary>

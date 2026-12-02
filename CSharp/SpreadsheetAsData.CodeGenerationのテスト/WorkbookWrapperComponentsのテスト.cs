@@ -376,17 +376,31 @@ public sealed class コード生成の文字列処理のテスト
             .Should().Be(initializer);
     }
 
-    /// <summary>ForEachは生成ブロックを改行で連結します。</summary>
+    /// <summary>JoinLinesは生成ブロックを改行で連結します。</summary>
     [Fact]
-    public void ForEachは生成ブロックを改行で連結します()
+    public void JoinLinesは生成ブロックを改行で連結します()
     {
-        ForEach(["first", "second", "third"])
+        JoinLines(["first", "second", "third"])
             .Should().Be(
                 """
                 first
                 second
                 third
                 """);
+    }
+
+    /// <summary>生成する断片がない場合は空文字列を返します。</summary>
+    [Fact]
+    public void JoinLinesは断片がなければ空文字列を返します()
+    {
+        JoinLines([]).Should().BeEmpty();
+    }
+
+    /// <summary>一つの断片に含まれる改行を保ち、区切りを追加しません。</summary>
+    [Fact]
+    public void JoinLinesは断片が一つなら内部の改行をそのまま返します()
+    {
+        JoinLines(["first\ncontinued"]).Should().Be("first\ncontinued");
     }
 
     /// <summary>StringLiteralは生成コード内の文字列リテラルを生成します。</summary>
