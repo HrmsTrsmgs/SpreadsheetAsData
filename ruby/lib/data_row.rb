@@ -14,6 +14,7 @@ class DataRow
   private
 
   def method_missing(method_name)
-    cell_value(method_name) || super
+    value = cell_value(method_name)
+    value.nil? ? super : value
   end
 end

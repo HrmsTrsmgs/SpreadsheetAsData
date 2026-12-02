@@ -23,6 +23,20 @@ describe DataRow do
   end
 
   describe '#カラム名' do
+    [true, false].each do |value|
+      it "で真偽値 #{value} を取得します。" do
+        editable_book = test_files.open_book(test_files.copy(TestFile::TABLE_WITHOUT_BLANK_NUMBERS))
+        editable_book.Sheet1.A2 = value
+        row = editable_book.Sheet1.A1_C3.all.first
+
+        expect(row.float).to be(value)
+      end
+    end
+
+    it '存在しない列名では従来の型エラーを返します。' do
+      expect { subject.unknown }.to raise_error(TypeError, "nil can't be coerced into Integer")
+    end
+
     it 'でセルのデータが取得されています。' do
       subject.float.should == 1.1
       subject.string.should == 'あいうえお'
