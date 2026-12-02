@@ -2,7 +2,6 @@
 using AwesomeAssertions;
 using Marimo.SpreadsheetAsData;
 using Marimo.SpreadsheetAsData.CodeGeneration.Test.テスト補助;
-using Marimo.SpreadsheetAsData.Testing;
 using Xunit;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
@@ -234,8 +233,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
     [Fact]
     public void 生成されたBook型のReplaceはOpenで欠落を許すと存在しないテーブルを飛ばします()
     {
-        var filePath = temporaryFiles.Copy(BasicStructureExcelFilePath);
-        TestWorkbookTables.Rename(filePath, ("ProductList", "OtherProducts"));
+        const string filePath = @"TestData\コード生成\テーブル名変更.xlsx";
         var generatedAssembly = GeneratedCodeInspection.CompileAssembly(BasicStructureExcelFilePath);
         var bookType = generatedAssembly.GeneratedType("BasicStructureBook");
         const bool allowMissingTargets = true;
@@ -257,10 +255,8 @@ public sealed class コード生成型付きTableのテスト : IDisposable
     [Fact]
     public void 生成Bookは書式文字を含む表のデータを読み書きできます()
     {
-        using var input = MSBuild連携テストプロジェクト.Create();
-        var filePath = input.AddBasicStructureExcel("BasicStructure.xlsx");
+        const string filePath = @"TestData\コード生成\書式文字付きテーブル\BasicStructure.xlsx";
         const string excelTableName = "sales\u200C_detail";
-        TestWorkbookTables.Rename(filePath, ("sales_detail", excelTableName));
         var bookType = GeneratedCodeInspection.CompileBookType(filePath, "BasicStructureBook");
         using var book = bookType.InvokeStaticMethod<Workbook>("Open", filePath);
         dynamic bookAccessor = book;

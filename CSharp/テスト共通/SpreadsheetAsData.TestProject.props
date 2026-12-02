@@ -12,7 +12,6 @@
 
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)TemporaryExcelFilePaths.cs" Link="テスト補助\TemporaryExcelFilePaths.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)TestWorkbookTables.cs" Link="テスト補助\TestWorkbookTables.cs" />
     <PackageReference Include="AwesomeAssertions" Version="9.6.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.7.0" />
     <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.2" />

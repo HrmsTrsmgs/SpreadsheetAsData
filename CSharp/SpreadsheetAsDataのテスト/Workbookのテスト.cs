@@ -3,7 +3,6 @@ using System.Reflection;
 using AwesomeAssertions;
 using Marimo.SpreadsheetAsData;
 using Marimo.SpreadsheetAsData.Test.テスト補助;
-using Marimo.SpreadsheetAsData.Testing;
 using Microsoft.CSharp.RuntimeBinder;
 using Xunit;
 using Spreadsheet = DocumentFormat.OpenXml.Spreadsheet;
@@ -1490,12 +1489,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Replaceは同じプロパティに複数のテーブルが対応すると失敗します()
     {
-        var filePath = temporaryFiles.Copy("テーブル.xlsx");
-        TestWorkbookTables.Rename(
-            filePath,
-            ("型付き行マッピング", "replacement_rows"),
-            ("別テーブル列検証", "ReplacementRows"));
-        using var tested = Workbook.Open(filePath);
+        using var tested = Workbook.Open(@"TestData\変換後のテーブル名衝突.xlsx");
         IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
 
         var replace = () => tested.Replace(new { ReplacementRows = rows });
