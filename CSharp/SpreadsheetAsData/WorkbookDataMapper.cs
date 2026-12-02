@@ -47,12 +47,13 @@ sealed class WorkbookDataMapper(Workbook book)
         bool allowMissingColumns,
         bool allowMissingDefinedNames)
     {
-        var replacements = (
-            from property in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            where property.CanRead
-            where !CanSkipMissingTarget(property, allowMissingTables, allowMissingDefinedNames)
-            select (property, Target: ResolveReplacementTarget(property, allowMissingColumns))
-        ).ToArray();
+        var replacements =
+            (
+                from property in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                where property.CanRead
+                where !CanSkipMissingTarget(property, allowMissingTables, allowMissingDefinedNames)
+                select (property, Target: ResolveReplacementTarget(property, allowMissingColumns))
+            ).ToArray();
 
         foreach (var (property, target) in replacements)
         {
@@ -63,10 +64,11 @@ sealed class WorkbookDataMapper(Workbook book)
     /// <summary>項目の種類で欠落が許容され、テーブルにも定義名や範囲にも対応しない場合だけ置換を省きます。</summary>
     bool CanSkipMissingTarget(PropertyInfo property, bool allowMissingTables, bool allowMissingDefinedNames)
     {
-        var isTableRows = property.PropertyType.IsGenericType
-            && property.PropertyType.GetGenericTypeDefinition() == typeof(IEnumerable<>)
-            && property.PropertyType.GenericTypeArguments.Single() is { IsClass: true } rowType
-            && rowType != typeof(string);
+        var isTableRows =
+            property.PropertyType.IsGenericType
+                && property.PropertyType.GetGenericTypeDefinition() == typeof(IEnumerable<>)
+                && property.PropertyType.GenericTypeArguments.Single() is { IsClass: true } rowType
+                && rowType != typeof(string);
         if (!(isTableRows ? allowMissingTables : allowMissingDefinedNames))
         {
             return false;

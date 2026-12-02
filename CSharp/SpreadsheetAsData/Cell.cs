@@ -171,10 +171,12 @@ public class Cell
     string? ResolveNumberFormatCode(uint styleIndex)
     {
         var stylesheet = Book.WorkbookPart.WorkbookStylesPart?.Stylesheet;
-        var formatId = stylesheet?.CellFormats?.Elements<CellFormat>()
-            .ElementAtOrDefault((int)styleIndex)?.NumberFormatId?.Value;
-        var formatCode = stylesheet?.NumberingFormats?.Elements<NumberingFormat>()
-            .FirstOrDefault(it => it.NumberFormatId?.Value == formatId)?.FormatCode?.Value;
+        var formatId =
+            stylesheet?.CellFormats?.Elements<CellFormat>()
+                .ElementAtOrDefault((int)styleIndex)?.NumberFormatId?.Value;
+        var formatCode =
+            stylesheet?.NumberingFormats?.Elements<NumberingFormat>()
+                .FirstOrDefault(it => it.NumberFormatId?.Value == formatId)?.FormatCode?.Value;
 
         // 組み込み書式はファイル内で書式文字列を省略できるため、表示書式IDで判定する。
         // 各IDの意味はValueのremarksに記載している。

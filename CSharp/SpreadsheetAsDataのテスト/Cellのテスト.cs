@@ -220,8 +220,9 @@ public class Cellのテスト : IDisposable
     string CopyWithBuiltInNumberFormat(uint formatId) =>
         CopyWithEditedStylesheet(stylesheet =>
         {
-            var format = stylesheet.Descendants<Spreadsheet.CellFormat>()
-                .Single(it => it.NumberFormatId?.Value == 22u);
+            var format =
+                stylesheet.Descendants<Spreadsheet.CellFormat>()
+                    .Single(it => it.NumberFormatId?.Value == 22u);
             format.NumberFormatId = formatId;
         });
 
@@ -238,8 +239,9 @@ public class Cellのテスト : IDisposable
     {
         var filePath = temporaryFiles.Copy("DateTimeTable.xlsx");
         using var document = Packaging.SpreadsheetDocument.Open(filePath, true);
-        var stylesheet = document.WorkbookPart?.WorkbookStylesPart?.Stylesheet
-            ?? throw new InvalidOperationException("日時用のテストブックにスタイルがありません。");
+        var stylesheet =
+            document.WorkbookPart?.WorkbookStylesPart?.Stylesheet
+                ?? throw new InvalidOperationException("日時用のテストブックにスタイルがありません。");
         edit(stylesheet);
         return filePath;
     }
@@ -530,9 +532,9 @@ public class Cellのテスト : IDisposable
             book.Save();
         }
 
-        var saved = ReadSavedFormulaCell(filePath, "B1");
-        saved.Formula.Should().Be("A1*2");
-        saved.CachedValue.Should().Be("20");
+        var (formula, cachedValue) = ReadSavedFormulaCell(filePath, "B1");
+        formula.Should().Be("A1*2");
+        cachedValue.Should().Be("20");
     }
 
     /// <summary>Valueを読み取るだけではExcelでの再計算を要求しません。</summary>
@@ -562,9 +564,9 @@ public class Cellのテスト : IDisposable
             book.Save();
         }
 
-        var settings = ReadSavedCalculationSettings(filePath);
-        settings.CalculationId.Should().Be(125725U);
-        settings.FullCalculationOnLoad.Should().Be(true);
+        var (calculationId, fullCalculationOnLoad) = ReadSavedCalculationSettings(filePath);
+        calculationId.Should().Be(125725U);
+        fullCalculationOnLoad.Should().Be(true);
     }
 
     /// <summary>単一シートの数式用ブックから、指定セルの数式と保存済み計算結果を取得します。</summary>
