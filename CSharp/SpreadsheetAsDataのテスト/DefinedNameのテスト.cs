@@ -1,8 +1,6 @@
 ﻿using AwesomeAssertions;
 using Marimo.SpreadsheetAsData;
 using Xunit;
-using Packaging = DocumentFormat.OpenXml.Packaging;
-using Spreadsheet = DocumentFormat.OpenXml.Spreadsheet;
 
 namespace Marimo.SpreadsheetAsData.Test;
 
@@ -74,17 +72,13 @@ public class DefinedNameのテスト
     }
 
     /// <summary>同じスコープに重複した名前がある場合は、範囲を指す定義を列挙した時点で失敗します。</summary>
-    /// <param name="worksheetScope">シートのローカルスコープで重複させる場合はtrue。</param>
+    /// <param name="fileName">ブックまたはシートのスコープ内に重複名がある入力ファイル。</param>
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void DefinedNamesは重複名の範囲を解決する時点で失敗します(bool worksheetScope)
+    [InlineData("ブックスコープの重複定義名.xlsx")]
+    [InlineData("シートスコープの重複定義名.xlsx")]
+    public void DefinedNamesは重複名の範囲を解決する時点で失敗します(string fileName)
     {
-        using var book = Workbook.Open(@"TestData\定義名.xlsx");
-        book.WorkbookXml.DefinedNames =
-            new(
-                new Spreadsheet.DefinedName("SUM(1,2)") { Name = "Repeated", LocalSheetId = worksheetScope ? 1u : null },
-                new Spreadsheet.DefinedName("Sheet2!$B$23") { Name = "Repeated", LocalSheetId = worksheetScope ? 1u : null });
+        using var book = Workbook.Open(Path.Combine("TestData", fileName));
 
         using var definitions = book.DefinedNames.GetEnumerator();
         definitions.MoveNext().Should().BeTrue();
@@ -98,9 +92,7 @@ public class DefinedNameのテスト
     [Fact]
     public void DefinedNamesは参照先シートを指定しないセル参照の定義名を拒否します()
     {
-        using var book = Workbook.Open(@"TestData\定義名.xlsx");
-        book.WorkbookXml.DefinedNames =
-            new(new Spreadsheet.DefinedName("$B$23") { Name = "Unqualified" });
+        using var book = Workbook.Open(@"TestData\シート指定のない定義名.xlsx");
 
         var enumerate = () => book.DefinedNames.Single();
 
@@ -302,38 +294,10 @@ public class DefinedNameのテスト
     [Fact]
     public void Valueは引用された外部シート名に感嘆符があっても保存値を返します()
     {
-        using var stream = new MemoryStream();
-        PrepareExternalSheetName(stream, "North!Region");
+        using var stream = File.OpenRead(@"TestData\定義名の外部キャッシュ\感嘆符付きの外部シート名.xlsx");
         using var book = Workbook.Open(stream);
 
         FindDefinedName(book, "RemoteAmount").Value.Should().Be(56d);
-    }
-
-    /// <summary>外部参照の式とキャッシュのシート名を一致させたブックを作ります。</summary>
-    static void PrepareExternalSheetName(Stream destination, string sheetName)
-    {
-        using (var source = File.OpenRead(@"TestData\定義名の外部キャッシュ\引用された外部シート名.xlsx"))
-        {
-            source.CopyTo(destination);
-        }
-
-        destination.Position = 0;
-        using (var document = Packaging.SpreadsheetDocument.Open(destination, true))
-        {
-            var part = document.WorkbookPart ?? throw new InvalidDataException();
-            var definedNames = part.Workbook?.DefinedNames ?? throw new InvalidDataException();
-            var remoteAmount = definedNames.Elements<Spreadsheet.DefinedName>().Single(it => it.Name == "RemoteAmount");
-            remoteAmount.Text = $"'[1]{sheetName}'!$B$2";
-
-            var externalBook =
-                part.GetPartsOfType<Packaging.ExternalWorkbookPart>().Single()
-                    .ExternalLink?.GetFirstChild<Spreadsheet.ExternalBook>()
-                ?? throw new InvalidDataException();
-            var sheetNames = externalBook.SheetNames ?? throw new InvalidDataException();
-            sheetNames.Elements<Spreadsheet.SheetName>().Single().Val = sheetName;
-        }
-
-        destination.Position = 0;
     }
 
     /// <summary>Valueは空白を含む外部シート名が引用されていても保存値を返します。</summary>

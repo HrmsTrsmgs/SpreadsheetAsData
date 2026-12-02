@@ -1,11 +1,9 @@
 ﻿using System.Reflection;
 using System.Runtime.CompilerServices;
 using AwesomeAssertions;
-using DocumentFormat.OpenXml.Packaging;
 using Marimo.SpreadsheetAsData;
 using Marimo.SpreadsheetAsData.CodeGeneration.Test.テスト補助;
 using Xunit;
-using Spreadsheet = DocumentFormat.OpenXml.Spreadsheet;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
 
@@ -31,48 +29,25 @@ public sealed class コード生成定義名のテスト : IDisposable
     [Fact]
     public void Dataの定義名はブックスコープの後に全シートの単一セルと範囲の順で生成します()
     {
-        var filePath =
-            CopySourceWithDefinedName(new Spreadsheet.DefinedName
-            {
-                Name = "product_cell",
-                LocalSheetId = 1U,
-                Text = "product_master!$A$2"
-            });
+        const string filePath = @"TestData\コード生成\複数シートのローカル定義名\定義名.xlsx";
 
         GeneratedCodeInspection.SyntaxFrom(GeneratedCodeInspection.GenerateSources(filePath))
-            .GeneratedType($"{Path.GetFileNameWithoutExtension(filePath).ToCSharpIdentifier()}Data")
+            .GeneratedType("定義名Data")
             .PropertyNames.Should().Equal(
                 "MainCell", "Total", "MainRange",
                 "SheetTotal", "LocalCell", "ProductCell", "LocalRange",
                 "SalesDetail", "ProductList");
     }
 
-    /// <summary>定義名を追加した生成元ブックを保存して閉じ、コピーのファイルパスを返します。</summary>
-    string CopySourceWithDefinedName(Spreadsheet.DefinedName definedName)
-    {
-        var filePath = temporaryFiles.Copy(DefinedNamesExcelFilePath);
-        using var document = SpreadsheetDocument.Open(filePath, true);
-        var definedNames =
-            document.WorkbookPart?.Workbook?.DefinedNames
-                ?? throw new InvalidOperationException("テストブックに定義名がありません。");
-        definedNames.AppendChild(definedName);
-        return filePath;
-    }
-
     /// <summary>ブック内のセル範囲を表さない定義名を含む場合は、ソースを生成できません。</summary>
-    /// <param name="formula">ブック内のセル範囲を表さない定義名の式または定数。</param>
+    /// <param name="fileName">セル範囲を表さない定義名を含む入力ファイル。</param>
     [Theory]
-    [InlineData("0.1")]
-    [InlineData("SUM(1,2)")]
-    [InlineData("[1]Remote!not-an-a1-reference")]
-    public void ブック内のセル範囲を表さない定義名があればソース生成は例外を返します(string formula)
+    [InlineData("数値定数.xlsx")]
+    [InlineData("数式.xlsx")]
+    [InlineData("外部セル参照の形式不正.xlsx")]
+    public void ブック内のセル範囲を表さない定義名があればソース生成は例外を返します(string fileName)
     {
-        var filePath =
-            CopySourceWithDefinedName(new Spreadsheet.DefinedName
-            {
-                Name = "UnsupportedDefinition",
-                Text = formula
-            });
+        var filePath = Path.Combine(@"TestData\コード生成\セル範囲を表さない定義名", fileName);
 
         var action = () => GeneratedCodeInspection.GenerateSources(filePath);
 

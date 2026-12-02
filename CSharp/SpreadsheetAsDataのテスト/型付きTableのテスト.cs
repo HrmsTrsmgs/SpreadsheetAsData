@@ -3,7 +3,6 @@ using AwesomeAssertions;
 using Marimo.SpreadsheetAsData;
 using Marimo.SpreadsheetAsData.Test.テスト補助;
 using Xunit;
-using Spreadsheet = DocumentFormat.OpenXml.Spreadsheet;
 
 namespace Marimo.SpreadsheetAsData.Test;
 
@@ -12,6 +11,9 @@ public sealed class 型付きTableのテスト : IDisposable
 {
     /// <summary>列対応や行の列挙を検証するテーブルを含む入力ブックのファイル名です。</summary>
     const string TableFileName = "テーブル.xlsx";
+
+    /// <summary>名前が重複する列とデータ行を持つテーブルの入力ファイルです。</summary>
+    const string DuplicateColumnsFilePath = @"TestData\列名重複.xlsx";
     /// <summary>属性で列名を指定した行型の検証に使うテーブル名です。</summary>
     const string MappingTableName = "型付き行マッピング";
     /// <summary>属性のないプロパティと同名の列を持つテーブルの名前です。</summary>
@@ -163,8 +165,8 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void Excel側に同名の列があると型付きTableのデータ行を読み取るときに失敗します()
     {
-        TableXmlWithDuplicateTextColumn();
-        var tested = TableDataBook.ReadTable<TestMappedRow>(MappingTableName);
+        using var book = Workbook.Open(DuplicateColumnsFilePath);
+        var tested = book.ReadTable<TestMappedRow>(MappingTableName);
 
         FluentActions.Invoking(() => tested.First())
             .Should().ThrowExactly<InvalidOperationException>();
@@ -174,34 +176,23 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void Excel側に同名の列があってもデータ行がなければ空の列挙を返します()
     {
-        TableXmlWithDuplicateTextColumn().Reference = "B6:E6";
+        using var book = Workbook.Open(@"TestData\列名重複かつ行なし.xlsx");
 
-        TableDataBook.ReadTable<TestMappedRow>(MappingTableName).Should().BeEmpty();
+        book.ReadTable<TestMappedRow>(MappingTableName).Should().BeEmpty();
     }
 
     /// <summary>置換は重複列に到達するまでに対応付けたセルへ書き込みます。</summary>
     [Fact]
     public void ReplaceはExcel側の同名列に到達するまで先行するセルを書き換えます()
     {
-        TableXmlWithDuplicateTextColumn();
-        var tested = TableDataBook.ReadTable<TestMappedRow>(MappingTableName);
+        using var book = Workbook.Open(DuplicateColumnsFilePath);
+        var tested = book.ReadTable<TestMappedRow>(MappingTableName);
 
         FluentActions.Invoking(() => tested.Replace([new() { IntegerValue = 10 }]))
             .Should().ThrowExactly<InvalidOperationException>();
 
         var firstUpdatedCell = tested.Rows.First()["数値2"];
         firstUpdatedCell.TypedValue.Value.Should().Be(10d);
-    }
-
-    /// <summary>未使用列を「文字列」に改名し、行型が参照する名前を重複させます。</summary>
-    Spreadsheet.Table TableXmlWithDuplicateTextColumn()
-    {
-        var table = TableDataBook.Tables[MappingTableName].TableXml;
-        var columns = table.TableColumns ?? throw new InvalidDataException();
-        columns.Elements<Spreadsheet.TableColumn>()
-            .Single(it => it.Name?.Value == "真偽値")
-            .Name = "文字列";
-        return table;
     }
 
     /// <summary>型付きTableは属性がないプロパティ名を列名として使用します。</summary>

@@ -61,47 +61,13 @@ public class Worksheetのテスト : IDisposable
         tested.Book.Should().BeSameAs(book);
     }
 
-    /// <summary>名前だけで作ったシートも、シート要素が実際に参照する関係IDからパートを取得します。</summary>
+    /// <summary>SDK上に存在する関係IDの属性が値を持たないとき、パートへのアクセスは失敗します。</summary>
     [Fact]
-    public void 名前だけで作ったシートは定形でない関係IDも解決します()
+    public void WorksheetPartは値を持たない関係IDの属性を拒否します()
     {
-        var part = tested.WorksheetPart;
-        book.WorkbookPart.ChangeIdOfPart(part, "firstSheetRelationship");
-        book.WorkbookXml.Descendants<Spreadsheet.Sheet>().First().Id = "firstSheetRelationship";
-
-        new Worksheet(book, "Sheet1").WorksheetPart.Should().BeSameAs(part);
-    }
-
-    /// <summary>ワークシートへの関係IDがない場合、パートへのアクセス時に失敗します。</summary>
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void WorksheetPartは関係IDの値がない場合に失敗します(bool hasAttribute)
-    {
-        book.WorkbookXml.Descendants<Spreadsheet.Sheet>().First().Id = hasAttribute ? new StringValue() : null;
+        book.WorkbookXml.Descendants<Spreadsheet.Sheet>().First().Id = new StringValue();
 
         FluentActions.Invoking(() => tested.WorksheetPart).Should().Throw<InvalidOperationException>();
-    }
-
-    /// <summary>シート要素がワークシート以外のパートを参照している場合は取得に失敗します。</summary>
-    [Fact]
-    public void WorksheetPartは参照先がワークシートでない場合に失敗します()
-    {
-        var workbookPart = book.WorkbookPart;
-        var sharedStrings = workbookPart.SharedStringTablePart;
-        sharedStrings.Should().NotBeNull();
-        book.WorkbookXml.Descendants<Spreadsheet.Sheet>().First().Id = workbookPart.GetIdOfPart(sharedStrings);
-
-        FluentActions.Invoking(() => tested.WorksheetPart).Should().Throw<InvalidOperationException>();
-    }
-
-    /// <summary>ローカルシート番号は、XML上のSheetIdと関係なく一覧内の0始まりの位置になります。</summary>
-    [Fact]
-    public void LocalSheetIdはXML上のSheetIdと関係なく一覧内の位置を返します()
-    {
-        book.WorkbookXml.Descendants<Spreadsheet.Sheet>().ElementAt(1).SheetId = 42u;
-
-        new Worksheet(book, "Sheet2").LocalSheetId.Should().Be(1u);
     }
 
     /// <summary>ローカルシート番号の決定には、現在の一覧で名前が一意に対応する必要があります。</summary>
@@ -116,16 +82,6 @@ public class Worksheetのテスト : IDisposable
             .Should().Throw<InvalidOperationException>();
     }
 
-    /// <summary>名前だけで作ったシートのタグ解決は、シートの重複をパートへのアクセス時に拒否します。</summary>
-    [Fact]
-    public void 名前だけで作ったシートはパートへのアクセス時に重複したタグを拒否します()
-    {
-        book.WorkbookXml.AppendChild(new Spreadsheet.Sheets(new Spreadsheet.Sheet { Name = "Sheet1" }));
-        var sheet = new Worksheet(book, "Sheet1");
-
-        FluentActions.Invoking(() => sheet.WorksheetPart).Should().Throw<InvalidOperationException>();
-    }
-
     /// <summary>別のシートで同じ座標を指定しても、セルキャッシュのインスタンスは共有しません。</summary>
     [Fact]
     public void 異なるシートの同じ座標は別々のセルを返します()
@@ -138,37 +94,6 @@ public class Worksheetのテスト : IDisposable
     public void CellsはA1形式の参照からセルを取得します()
     {
         tested.Cells["C3"].Reference.Should().Be("C3");
-    }
-
-    /// <summary>Cellsはワークシート要素がない場合InvalidDataExceptionを投げます。</summary>
-    [Fact]
-    public void Cellsはワークシート要素がない場合InvalidDataExceptionを投げます()
-    {
-        using var book = Workbook.Open(@"TestData\ワークシート要素省略.xlsx");
-
-        FluentActions.Invoking(() => book.Sheets["Sheet1"].Cells["A1"])
-            .Should().Throw<InvalidDataException>();
-    }
-
-    /// <summary>Cellsはセル参照属性のないセルを空白と扱わず拒否します。</summary>
-    [Fact]
-    public void Cellsはセル参照属性のないセルを空白と扱わず拒否します()
-    {
-        using var book = Workbook.Open(@"TestData\セル参照属性省略.xlsx");
-
-        FluentActions.Invoking(() => book.Sheets["Sheet1"].Cells["A1"])
-            .Should().Throw<NotSupportedException>();
-    }
-
-    /// <summary>Cellsは同じ参照を持つセルが複数ある場合に拒否します。</summary>
-    [Fact]
-    public void Cellsは同じ参照を持つセルが複数ある場合に拒否します()
-    {
-        data.WorksheetXml.Descendants<Spreadsheet.Cell>()
-            .Single(it => it.CellReference?.Value == "B1").CellReference = "A1";
-
-        FluentActions.Invoking(() => data.Cells["A1"])
-            .Should().Throw<InvalidOperationException>();
     }
 
     /// <summary>Cellsはセルの参照文字列に存在しないセル名を指定した時にFormatExceptionを投げます。</summary>
@@ -258,5 +183,88 @@ public class Worksheetのテスト : IDisposable
     {
         tested.Range[CellName.Parse("A1"), CellName.Parse("C3")]
             .Should().BeSameAs(tested.Range["A1", "C3"]);
+    }
+}
+
+/// <summary>Excelに記録されたシート・セルの参照から対象を解決できる条件を検証します。</summary>
+public sealed class Worksheetの入力構造のテスト
+{
+    /// <summary>名前だけで作ったシートも、シート要素が実際に参照する関係IDからパートを取得します。</summary>
+    [Fact]
+    public void 名前だけで作ったシートは定形でない関係IDも解決します()
+    {
+        using var book = Workbook.Open(@"TestData\シートIDとリレーションID.xlsx");
+        var part = book.WorkbookPart.GetPartById("firstSheetRelationship");
+
+        new Worksheet(book, "Sheet1").WorksheetPart.Should().BeSameAs(part);
+    }
+
+    /// <summary>リレーションID属性を省略したシートは、パートへのアクセス時に失敗します。</summary>
+    [Fact]
+    public void WorksheetPartは関係ID属性が省略されている場合に失敗します()
+    {
+        using var book = Workbook.Open(@"TestData\シートの関係ID省略.xlsx");
+        var tested = book.Sheets["Sheet1"];
+
+        FluentActions.Invoking(() => tested.WorksheetPart).Should().Throw<InvalidOperationException>();
+    }
+
+    /// <summary>シート要素がワークシート以外のパートを参照している場合は取得に失敗します。</summary>
+    [Fact]
+    public void WorksheetPartは参照先がワークシートでない場合は失敗します()
+    {
+        using var book = Workbook.Open(@"TestData\シート参照先が共有文字列.xlsx");
+        var tested = book.Sheets["Sheet1"];
+
+        FluentActions.Invoking(() => tested.WorksheetPart).Should().Throw<InvalidOperationException>();
+    }
+
+    /// <summary>ローカルシート番号は、XML上のSheetIdと関係なく一覧内の0始まりの位置になります。</summary>
+    [Fact]
+    public void LocalSheetIdはXML上のSheetIdと関係なく一覧内の位置を返します()
+    {
+        using var book = Workbook.Open(@"TestData\シートIDとリレーションID.xlsx");
+
+        new Worksheet(book, "Sheet2").LocalSheetId.Should().Be(1u);
+    }
+
+    /// <summary>名前だけで作ったシートのタグ解決は、シートの重複をパートへのアクセス時に拒否します。</summary>
+    [Fact]
+    public void 名前だけで作ったシートはパートへのアクセス時に重複したタグを拒否します()
+    {
+        using var book = Workbook.Open(@"TestData\シート定義要素重複.xlsx");
+        var sheet = new Worksheet(book, "Sheet1");
+
+        FluentActions.Invoking(() => sheet.WorksheetPart).Should().Throw<InvalidOperationException>();
+    }
+
+    /// <summary>Cellsはワークシート要素がない場合InvalidDataExceptionを投げます。</summary>
+    [Fact]
+    public void Cellsはワークシート要素がない場合InvalidDataExceptionを投げます()
+    {
+        using var book = Workbook.Open(@"TestData\ワークシート要素省略.xlsx");
+
+        FluentActions.Invoking(() => book.Sheets["Sheet1"].Cells["A1"])
+            .Should().Throw<InvalidDataException>();
+    }
+
+    /// <summary>Cellsはセル参照属性のないセルを空白と扱わず拒否します。</summary>
+    [Fact]
+    public void Cellsはセル参照属性のないセルを空白と扱わず拒否します()
+    {
+        using var book = Workbook.Open(@"TestData\セル参照属性省略.xlsx");
+
+        FluentActions.Invoking(() => book.Sheets["Sheet1"].Cells["A1"])
+            .Should().Throw<NotSupportedException>();
+    }
+
+    /// <summary>Cellsは同じ参照を持つセルが複数ある場合に拒否します。</summary>
+    [Fact]
+    public void Cellsは同じ参照を持つセルが複数ある場合に拒否します()
+    {
+        using var book = Workbook.Open(@"TestData\セル参照重複.xlsx");
+        var tested = book.Sheets["いろいろなデータ"];
+
+        FluentActions.Invoking(() => tested.Cells["A1"]).Should().Throw<InvalidOperationException>();
     }
 }

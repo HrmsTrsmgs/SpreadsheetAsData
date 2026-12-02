@@ -5,7 +5,6 @@ using Marimo.SpreadsheetAsData;
 using Marimo.SpreadsheetAsData.Test.テスト補助;
 using Microsoft.CSharp.RuntimeBinder;
 using Xunit;
-using Spreadsheet = DocumentFormat.OpenXml.Spreadsheet;
 
 namespace Marimo.SpreadsheetAsData.Test;
 
@@ -1875,25 +1874,6 @@ public sealed class Workbookのシート参照のテスト : IDisposable
         tested.Sheets["Replacement"].Should().BeSameAs(replacement);
     }
 
-    /// <summary>重複した名前は一覧を取得した後、名前で一意のシートを求めるときに拒否されます。</summary>
-    [Fact]
-    public void 名前による取得は重複したシート名を拒否します()
-    {
-        tested.WorkbookXml.Descendants<Spreadsheet.Sheet>().ElementAt(1).Name = "Sheet1";
-        var sheets = tested.Sheets;
-
-        FluentActions.Invoking(() => sheets["Sheet1"]).Should().Throw<InvalidOperationException>();
-    }
-
-    /// <summary>シート名の欠落は公開一覧を取得するときに拒否されます。</summary>
-    [Fact]
-    public void Sheetsは名前のないシートを拒否します()
-    {
-        using var book = Workbook.Open(@"TestData\不正なOOXML.xlsx");
-
-        FluentActions.Invoking(() => book.Sheets).Should().Throw<InvalidOperationException>();
-    }
-
     /// <summary>辞書として列挙した場合も、一覧の順序とシートの同一性を保ちます。</summary>
     [Fact]
     public void 辞書列挙は一覧の順序とシートの同一性を保ちます()
@@ -1913,5 +1893,28 @@ public sealed class Workbookのシート参照のテスト : IDisposable
         ((Worksheet[])sheets.Values)[1] = tested.Sheets[0];
 
         FluentActions.Invoking(() => sheets.GetEnumerator()).Should().Throw<ArgumentException>();
+    }
+}
+
+/// <summary>ブックに保存されたシート名の重複や欠落を拒否する境界を検証します。</summary>
+public sealed class Workbookの不正なシート名のテスト
+{
+    /// <summary>重複した名前は一覧を取得した後、名前で一意のシートを求めるときに拒否されます。</summary>
+    [Fact]
+    public void 名前による取得は重複したシート名を拒否します()
+    {
+        using var book = Workbook.Open(@"TestData\シート名重複.xlsx");
+        var sheets = book.Sheets;
+
+        FluentActions.Invoking(() => sheets["Sheet1"]).Should().Throw<InvalidOperationException>();
+    }
+
+    /// <summary>シート名の欠落は公開一覧を取得するときに拒否されます。</summary>
+    [Fact]
+    public void Sheetsは名前のないシートを拒否します()
+    {
+        using var book = Workbook.Open(@"TestData\不正なOOXML.xlsx");
+
+        FluentActions.Invoking(() => book.Sheets).Should().Throw<InvalidOperationException>();
     }
 }

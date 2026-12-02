@@ -1,5 +1,4 @@
 ﻿using AwesomeAssertions;
-using DocumentFormat.OpenXml.Packaging;
 using Marimo.SpreadsheetAsData;
 using Marimo.SpreadsheetAsData.CodeGeneration.Test.テスト補助;
 using Xunit;
@@ -215,8 +214,7 @@ public sealed class WorkbookWrapperComponentsのテスト : IDisposable
     [Fact]
     public void 列定義を持たないテーブルでは空の行データ型を生成します()
     {
-        using var temporaryFiles = new TemporaryExcelFiles();
-        using var book = Workbook.Open(CopyWithoutSalesDetailColumnDefinitions(temporaryFiles));
+        using var book = Workbook.Open(@"TestData\コード生成\空のテーブル列定義.xlsx");
 
         RowDeclaration(book.Tables["sales_detail"], options).Should().Be(EmptySalesDetailRow);
     }
@@ -233,29 +231,6 @@ public sealed class WorkbookWrapperComponentsのテスト : IDisposable
 
         }
         """;
-
-    /// <summary>データ行をそのままにして売上明細テーブルの列定義だけを取り除いたブックを保存します。</summary>
-    static string CopyWithoutSalesDetailColumnDefinitions(TemporaryExcelFiles temporaryFiles)
-    {
-        var filePath = temporaryFiles.Copy(BasicStructureExcelFilePath);
-        using var document = SpreadsheetDocument.Open(filePath, true);
-        var workbookPart = document.WorkbookPart
-            ?? throw new InvalidDataException("テストブックにワークブックパーツがありません。");
-        var table =
-            (
-                from sheet in workbookPart.WorksheetParts
-                from part in sheet.TableDefinitionParts
-                let definition = part.Table ?? throw new InvalidDataException("テストブックにテーブル要素がありません。")
-                where definition.Name?.Value == "sales_detail"
-                select definition
-            ).Single();
-        var columns = table.TableColumns
-            ?? throw new InvalidDataException("売上明細テーブルに列定義がありません。");
-        columns.RemoveAllChildren();
-        columns.Count = 0U;
-        return filePath;
-    }
-
 
     /// <summary>RowPropertyDeclarationは列プロパティ宣言を生成します。</summary>
     [Fact]
