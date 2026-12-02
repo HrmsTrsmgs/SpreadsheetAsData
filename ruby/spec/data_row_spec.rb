@@ -33,6 +33,13 @@ describe DataRow do
       end
     end
 
+    it '値がnilなら従来どおり未定義メソッドとして扱います。' do
+      row = subject
+      allow(row).to receive(:cell_value).with(:float).and_return(nil)
+
+      expect { row.float }.to raise_error(NoMethodError) { |error| expect(error.name).to eq(:float) }
+    end
+
     it '存在しない列名では従来の型エラーを返します。' do
       expect { subject.unknown }.to raise_error(TypeError, "nil can't be coerced into Integer")
     end
