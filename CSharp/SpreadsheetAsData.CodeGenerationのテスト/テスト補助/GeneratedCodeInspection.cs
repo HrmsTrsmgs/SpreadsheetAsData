@@ -178,9 +178,7 @@ sealed class GeneratedType(TypeDeclarationSyntax declaration)
     /// <summary>
     /// 生成型に宣言されたプロパティ名を取得します。
     /// </summary>
-    internal string[] PropertyNames =>
-        [.. from property in declaration.Members.OfType<PropertyDeclarationSyntax>()
-            select property.Identifier.ValueText];
+    internal string[] PropertyNames => [.. declaration.PropertyNames];
 
     /// <summary>
     /// 指定した名前のプロパティ宣言を取得します。

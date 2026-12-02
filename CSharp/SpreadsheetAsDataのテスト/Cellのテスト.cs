@@ -521,7 +521,7 @@ public class Cellのテスト : IDisposable
         var tested = workbook.CalculationProperties;
 
         tested.Should().NotBeNull();
-        tested.FullCalculationOnLoad?.Value.Should().BeTrue();
+        (tested.FullCalculationOnLoad?.Value).Should().Be(true);
     }
 
     /// <summary>Valueプロパティは数式セルの保存済みの計算結果を返します。</summary>
@@ -578,7 +578,7 @@ public class Cellのテスト : IDisposable
         var tested = document.WorkbookPart.Workbook;
 
         tested.Should().NotBeNull();
-        tested.CalculationProperties?.FullCalculationOnLoad?.Value.Should().NotBe(true);
+        (tested.CalculationProperties?.FullCalculationOnLoad?.Value).Should().NotBe(true);
     }
 
     /// <summary>Valueの変更は既存の計算設定を保持して再計算を要求します。</summary>
@@ -600,8 +600,8 @@ public class Cellのテスト : IDisposable
         var tested = workbook.CalculationProperties;
 
         tested.Should().NotBeNull();
-        tested.CalculationId?.Value.Should().Be(125725U);
-        tested.FullCalculationOnLoad?.Value.Should().BeTrue();
+        (tested.CalculationId?.Value).Should().Be(125725U);
+        (tested.FullCalculationOnLoad?.Value).Should().Be(true);
     }
 
     /// <summary>Valueプロパティは未格納のセルへの書き込みも保存します。</summary>

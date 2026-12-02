@@ -69,10 +69,11 @@ public sealed class コード生成型付きTableのテスト : IDisposable
     public void 生成された行型は同じシリアル値でも日時列と数値列を区別します(
         string propertyName, Type expectedType)
     {
-        GeneratedCodeInspection.AssemblyFrom(GeneratedCodeInspection.GenerateSources(DateTimeExcelFilePath))
-            .GeneratedType("SalesDetail")
-            .GetProperty(propertyName)?.PropertyType
-            .Should().Be(expectedType);
+        var rowType =
+            GeneratedCodeInspection.AssemblyFrom(GeneratedCodeInspection.GenerateSources(DateTimeExcelFilePath))
+                .GeneratedType("SalesDetail");
+
+        (rowType.GetProperty(propertyName)?.PropertyType).Should().Be(expectedType);
     }
 
     [Fact]
@@ -99,7 +100,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
             dynamic tableAccessor = bookAccessor.SalesDetail;
             IEnumerable<object> rows = tableAccessor;
             var firstRow = rows.First();
-            firstRow.GetType().GetProperty("StartedAt")?.SetValue(firstRow, startedAt);
+            RequiredProperty(firstRow.GetType(), "StartedAt").SetValue(firstRow, startedAt);
             var replacement = Array.CreateInstance(firstRow.GetType(), 1);
             replacement.SetValue(firstRow, 0);
 
@@ -396,9 +397,12 @@ public sealed class コード生成型付きTableのテスト : IDisposable
 
     /// <summary>実行時に生成された型のプロパティ値を名前で取り出します。</summary>
     static object? PropertyValue(object source, string propertyName) =>
-        source.GetType()
-            .GetProperty(propertyName)
-            ?.GetValue(source);
+        RequiredProperty(source.GetType(), propertyName).GetValue(source);
+
+    /// <summary>テストで使う生成プロパティを取得し、欠落時は型名とプロパティ名を示します。</summary>
+    static PropertyInfo RequiredProperty(Type type, string propertyName) =>
+        type.GetProperty(propertyName)
+        ?? throw new InvalidOperationException($"生成型 {type.Name} にプロパティ {propertyName} がありません。");
 
     /// <summary>手書きの行型から、生成行と同じ並びで比較する値を取り出します。</summary>
     static (object? CustomerId, object? Amount, object? Description) ReadHandWrittenRow(ReadTableComparison row) =>
@@ -468,9 +472,9 @@ public sealed class コード生成型付きTableのテスト : IDisposable
             Activator.CreateInstance(rowType)
                 ?? throw new InvalidOperationException(rowType.Name);
 
-        rowType.GetProperty("CustomerId")?.SetValue(row, source.CustomerId);
-        rowType.GetProperty("Amount")?.SetValue(row, source.Amount);
-        rowType.GetProperty("Description")?.SetValue(row, source.Description);
+        RequiredProperty(rowType, "CustomerId").SetValue(row, source.CustomerId);
+        RequiredProperty(rowType, "Amount").SetValue(row, source.Amount);
+        RequiredProperty(rowType, "Description").SetValue(row, source.Description);
 
         return row;
     }

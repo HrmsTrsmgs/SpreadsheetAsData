@@ -40,8 +40,7 @@ public sealed class コード生成名前設定のテスト
                 SimpleNameMappingsExcelFilePath,
                 options => options.NameMappings["cust_id"] = "CustomerID")
             .TypeDeclaration("SalesDetail")
-            .PropertyDeclaration("CustomerID")
-            .Should().NotBeNull();
+            .PropertyNames.Should().ContainSingle(it => it == "CustomerID");
     }
 
     /// <summary>NameMappingsはExcelテーブル名へ適用されます。</summary>
@@ -56,11 +55,11 @@ public sealed class コード生成名前設定のテスト
 
         tested.TypeNames.Should().Contain(["OrderLine", "OrderLineTable"]);
         tested.GeneratedType("簡易名前置換Book")
-            .PropertyNames.Should().Contain("OrderLine");
+            .PropertyNames.Should().ContainSingle(it => it == "OrderLine");
         tested.GeneratedType("DataSheet")
-            .PropertyNames.Should().Contain("OrderLine");
+            .PropertyNames.Should().ContainSingle(it => it == "OrderLine");
         tested.GeneratedType("簡易名前置換Data")
-            .PropertyNames.Should().Contain("OrderLine");
+            .PropertyNames.Should().ContainSingle(it => it == "OrderLine");
     }
 
     /// <summary>NameMappingsは辞書を代入して設定できます。</summary>
@@ -77,8 +76,7 @@ public sealed class コード生成名前設定のテスト
                             ["cust_id"] = "CustomerID"
                         })
             .TypeDeclaration("SalesDetail")
-            .PropertyDeclaration("CustomerID")
-            .Should().NotBeNull();
+            .PropertyNames.Should().ContainSingle(it => it == "CustomerID");
     }
 
     /// <summary>NameMappingsは対象種類を指定せず同じ元名へ適用されます。</summary>
@@ -90,9 +88,9 @@ public sealed class コード生成名前設定のテスト
                 SimpleNameMappingsExcelFilePath,
                 options => options.NameMappings["data"] = "MappedData");
 
-        sources.TypeDeclaration("MappedDataSheet").Should().NotBeNull();
+        GeneratedCodeInspection.SyntaxFrom(sources).TypeNames.Should().ContainSingle(it => it == "MappedDataSheet");
         sources.TypeDeclaration("簡易名前置換Book")
-            .PropertyDeclaration("MappedData").Should().NotBeNull();
+            .PropertyNames.Should().ContainSingle(it => it == "MappedData");
     }
 
     /// <summary>NameMappingsは文脈付きキーで同じ元列名をテーブルごとに異なる名前へ変更できます。</summary>
@@ -111,9 +109,9 @@ public sealed class コード生成名前設定のテスト
                         });
 
         sources.TypeDeclaration("Customers")
-            .PropertyDeclaration("CustomerId").Should().NotBeNull();
+            .PropertyNames.Should().ContainSingle(it => it == "CustomerId");
         sources.TypeDeclaration("Products")
-            .PropertyDeclaration("ProductId").Should().NotBeNull();
+            .PropertyNames.Should().ContainSingle(it => it == "ProductId");
     }
 
     /// <summary>NameMappingsは文脈付きキーでブック定義名とシートローカル定義名を区別できます。</summary>
@@ -132,9 +130,9 @@ public sealed class コード生成名前設定のテスト
                         });
 
         sources.TypeDeclaration("文脈付き名前置換Book")
-            .PropertyDeclaration("GrandTotal").Should().NotBeNull();
+            .PropertyNames.Should().ContainSingle(it => it == "GrandTotal");
         sources.TypeDeclaration("SalesDataSheet")
-            .PropertyDeclaration("SheetTotal").Should().NotBeNull();
+            .PropertyNames.Should().ContainSingle(it => it == "SheetTotal");
     }
 
     /// <summary>NameMappingsは文脈付きキーを単純キーより優先します。</summary>
@@ -152,8 +150,7 @@ public sealed class コード生成名前設定のテスト
                             ["customers.id"] = "CustomerId"
                         })
             .TypeDeclaration("Customers")
-            .PropertyDeclaration("CustomerId")
-            .Should().NotBeNull();
+            .PropertyNames.Should().ContainSingle(it => it == "CustomerId");
     }
 
     /// <summary>NameMappingsで変更した生成DataプロパティへExcelテーブルの行データを読み込みます。</summary>

@@ -48,12 +48,19 @@ static class GeneratedSourceAssertions
         /// <returns>指定したプロパティ宣言。</returns>
         internal PropertyDeclarationSyntax PropertyDeclaration(string propertyName) =>
             (
-                from property in
-                    self.Members
-                        .OfType<PropertyDeclarationSyntax>()
+                from property in self.PropertyDeclarations
                 where property.Identifier.ValueText == propertyName
                 select property
             ).Single();
+
+        /// <summary>生成型に宣言されたプロパティの名前を取得します。</summary>
+        internal IEnumerable<string> PropertyNames =>
+            from property in self.PropertyDeclarations
+            select property.Identifier.ValueText;
+
+        /// <summary>型の直下にあるプロパティ宣言を取得します。</summary>
+        IEnumerable<PropertyDeclarationSyntax> PropertyDeclarations =>
+            self.Members.OfType<PropertyDeclarationSyntax>();
     }
 
     /// <summary>生成されたメンバー宣言のXMLコメントを検査します。</summary>

@@ -120,9 +120,9 @@ public sealed class コード生成定義名のテスト : IDisposable
                 SameNameInDifferentScopesExcelFilePath);
 
         generatedSources.TypeDeclaration("定義名Book")
-            .PropertyDeclaration("Total").Should().NotBeNull();
+            .PropertyNames.Should().ContainSingle(it => it == "Total");
         generatedSources.TypeDeclaration("SalesDataSheet")
-            .PropertyDeclaration("Total").Should().NotBeNull();
+            .PropertyNames.Should().ContainSingle(it => it == "Total");
     }
 
     /// <summary>生成されたBook型の単一セル定義名プロパティへ値を直接書き込めます。</summary>
