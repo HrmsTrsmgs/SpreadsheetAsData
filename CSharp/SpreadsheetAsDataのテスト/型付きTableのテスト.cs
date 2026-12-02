@@ -18,16 +18,13 @@ public sealed class 型付きTableのテスト : IDisposable
 
     /// <summary>各テストが対象のシートやテーブルを取得する元のブックです。</summary>
     readonly Workbook book;
-    /// <summary>各テストが入力ブックから取得して検証する Table&lt;TestMappedRow&gt; です。</summary>
-    readonly Table<TestMappedRow> tested;
     /// <summary>元のテストデータを変更せず、書き込みや保存を確認するための作業ファイルを管理します。</summary>
     readonly TemporaryExcelFiles temporaryFiles = new();
 
-    /// <summary>明示的な列対応を持つ行型で「型付き行マッピング」テーブルを開きます。</summary>
+    /// <summary>列と行型の対応を確認するための入力ブックを開きます。</summary>
     public 型付きTableのテスト()
     {
         book = Workbook.Open(TestFilePath);
-        tested = book.ReadTable<TestMappedRow>(MappingTableName);
     }
 
     /// <summary>ブックを閉じてから、このテストで使った一時ファイルを削除します。</summary>
@@ -42,7 +39,7 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void 型付きTableは属性で指定した列をプロパティへ設定して各データ行を順に列挙します()
     {
-        tested.Should().BeEquivalentTo(
+        book.ReadTable<TestMappedRow>(MappingTableName).Should().BeEquivalentTo(
             [
                 new TestMappedRow
                 {

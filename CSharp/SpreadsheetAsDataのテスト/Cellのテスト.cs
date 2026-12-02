@@ -11,41 +11,20 @@ namespace Marimo.SpreadsheetAsData.Test;
 /// <summary>ワークシート上のセルの位置、値の型、書き込みと保存後の結果を検証します。</summary>
 public class Cellのテスト : IDisposable
 {
-    /// <summary>数値・文字列・空白などを読み比べるためのシートです。</summary>
-    readonly Worksheet いろいろなデータ;
-    /// <summary>「いろいろなデータ」シートのA1セルです。</summary>
-    readonly Cell a1;
-    /// <summary>「いろいろなデータ」シートのB1セルです。</summary>
-    readonly Cell b1;
-    /// <summary>「いろいろなデータ」シートのA2セルです。</summary>
-    readonly Cell a2;
-    /// <summary>「いろいろなデータ」シートのB2セルです。</summary>
-    readonly Cell b2;
-    /// <summary>「いろいろなデータ」シートのA3セルです。</summary>
-    readonly Cell a3;
-    /// <summary>「いろいろなデータ」シートのB3セルです。</summary>
-    readonly Cell b3;
-    /// <summary>元のテストデータを変更せず、書き込みや保存を確認するための作業ファイルを管理します。</summary>
+    /// <summary>「いろいろなデータ」を必要とするテストだけで開く書き込み可能なブックです。</summary>
+    Workbook? dataBook;
+
+    /// <summary>異なる型のセルを読み書きするための共通シートです。</summary>
+    Worksheet データシート =>
+        (dataBook ??= Workbook.Open(temporaryFiles.Copy("Book1.xlsx"))).Sheets["いろいろなデータ"];
+
+    /// <summary>元のファイルを変更せずにセルの編集・保存を検証するための一時ファイルです。</summary>
     readonly TemporaryExcelFiles temporaryFiles = new();
-    /// <summary>ブックの一時コピーを開き、「いろいろなデータ」シートのA1からB3のセルを用意します。</summary>
-    public Cellのテスト()
-    {
-        var book = Workbook.Open(temporaryFiles.Copy("Book1.xlsx"));
 
-        いろいろなデータ = book.Sheets["いろいろなデータ"];
-
-        a1 = いろいろなデータ.Cells["A1"];
-        b1 = いろいろなデータ.Cells["B1"];
-        a2 = いろいろなデータ.Cells["A2"];
-        b2 = いろいろなデータ.Cells["B2"];
-        a3 = いろいろなデータ.Cells["A3"];
-        b3 = いろいろなデータ.Cells["B3"];
-
-    }
     /// <summary>ブックを閉じてから、このテストで使った一時ファイルを削除します。</summary>
     public void Dispose()
     {
-        いろいろなデータ.Book.Close();
+        dataBook?.Dispose();
         temporaryFiles.Dispose();
         GC.SuppressFinalize(this);
     }
@@ -54,33 +33,34 @@ public class Cellのテスト : IDisposable
     [Fact]
     public void Bookプロパティはブックを取得できます()
     {
-        a1.Book.Should().BeSameAs(いろいろなデータ.Book);
+        データシート.Cells["A1"].Book.Should().BeSameAs(データシート.Book);
     }
 
     /// <summary>Sheetプロパティはシートを取得できます。</summary>
     [Fact]
     public void Sheetプロパティはシートを取得できます()
     {
-        a1.Sheet.Should().BeSameAs(いろいろなデータ);
+        データシート.Cells["A1"].Sheet.Should().BeSameAs(データシート);
     }
 
     /// <summary>TypedValueプロパティはValueと同じセル値を読み書きできます。</summary>
     [Fact]
     public void TypedValueプロパティはValueと同じセル値を読み書きできます()
     {
-        a1.TypedValue.Value.Should().Be(1.1);
+        var tested = データシート.Cells["A1"];
+        tested.TypedValue.Value.Should().Be(1.1);
 
-        a1.TypedValue = "変更後";
+        tested.TypedValue = "変更後";
 
-        (a1.Value as object).Should().Be("変更後");
+        (tested.Value as object).Should().Be("変更後");
     }
 
     /// <summary>Valueプロパティは数字の値を取得できます。</summary>
     [Fact]
     public void Valueプロパティは数字の値を取得できます()
     {
-        var a1Value = a1.Value as object;
-        var b1Value = b1.Value as object;
+        var a1Value = データシート.Cells["A1"].Value as object;
+        var b1Value = データシート.Cells["B1"].Value as object;
 
         a1Value.Should().BeOfType<double>().Which.Should().Be(1.1);
         b1Value.Should().BeOfType<double>().Which.Should().Be(2.2);
@@ -90,9 +70,10 @@ public class Cellのテスト : IDisposable
     [Fact]
     public void Valueプロパティは現在カルチャーに依存せず数値を読み込めます()
     {
+        var tested = データシート.Cells["A1"];
         using var culture = new CultureScope(CultureInfo.GetCultureInfo("de-DE"));
 
-        (a1.Value as object).Should().Be(1.1);
+        (tested.Value as object).Should().Be(1.1);
     }
 
     [Theory]
@@ -267,8 +248,8 @@ public class Cellのテスト : IDisposable
     [Fact]
     public void Valueプロパティはboolの値を取得できます()
     {
-        var a2Value = a2.Value as object;
-        var b2Value = b2.Value as object;
+        var a2Value = データシート.Cells["A2"].Value as object;
+        var b2Value = データシート.Cells["B2"].Value as object;
 
         a2Value.Should().BeOfType<bool>().Which.Should().BeTrue();
         b2Value.Should().BeOfType<bool>().Which.Should().BeFalse();
@@ -278,8 +259,8 @@ public class Cellのテスト : IDisposable
     [Fact]
     public void Valueプロパティは共有文字列セルの値を取得できます()
     {
-        var a3Value = a3.Value as object;
-        var b3Value = b3.Value as object;
+        var a3Value = データシート.Cells["A3"].Value as object;
+        var b3Value = データシート.Cells["B3"].Value as object;
 
         a3Value.Should().BeOfType<string>().Which.Should().Be("あいうえお");
         b3Value.Should().BeOfType<string>().Which.Should().Be("かきくけこ");
@@ -340,8 +321,7 @@ public class Cellのテスト : IDisposable
     [Fact]
     public void Valueプロパティは数値を設定すると同じセルから取得できます()
     {
-        using var book = Workbook.Open(temporaryFiles.Copy("Book1.xlsx"));
-        var tested = book.Sheets["いろいろなデータ"].Cells["A1"];
+        var tested = データシート.Cells["A1"];
 
         tested.Value = 12.34;
 
@@ -352,8 +332,7 @@ public class Cellのテスト : IDisposable
     [Fact]
     public void Valueプロパティは整数を設定すると同じセルから数値として取得できます()
     {
-        using var book = Workbook.Open(temporaryFiles.Copy("Book1.xlsx"));
-        var tested = book.Sheets["いろいろなデータ"].Cells["A1"];
+        var tested = データシート.Cells["A1"];
 
         tested.Value = 123;
 
@@ -385,22 +364,23 @@ public class Cellのテスト : IDisposable
     [Fact]
     public void Valueプロパティは現在カルチャーに依存せず数値を書き込めます()
     {
+        var tested = データシート.Cells["A1"];
+
         using (new CultureScope(CultureInfo.GetCultureInfo("de-DE")))
         {
-            a1.Value = 12.34;
+            tested.Value = 12.34;
         }
 
         using var readCulture = new CultureScope(CultureInfo.InvariantCulture);
 
-        (a1.Value as object).Should().Be(12.34);
+        (tested.Value as object).Should().Be(12.34);
     }
 
     /// <summary>Valueプロパティは文字列を書き込めます。</summary>
     [Fact]
     public void Valueプロパティは文字列を書き込めます()
     {
-        using var book = Workbook.Open(temporaryFiles.Copy("Book1.xlsx"));
-        var tested = book.Sheets["いろいろなデータ"].Cells["A3"];
+        var tested = データシート.Cells["A3"];
 
         tested.Value = "書き込み";
 
@@ -411,8 +391,7 @@ public class Cellのテスト : IDisposable
     [Fact]
     public void Valueプロパティは真偽値を書き込めます()
     {
-        using var book = Workbook.Open(temporaryFiles.Copy("Book1.xlsx"));
-        var tested = book.Sheets["いろいろなデータ"].Cells["A2"];
+        var tested = データシート.Cells["A2"];
 
         tested.Value = false;
 
@@ -506,8 +485,8 @@ public class Cellのテスト : IDisposable
     [Fact]
     public void Referenceプロパティがセル参照の名称を取得できます()
     {
-        a1.Reference.Should().Be("A1");
-        b1.Reference.Should().Be("B1");
+        データシート.Cells["A1"].Reference.Should().Be("A1");
+        データシート.Cells["B1"].Reference.Should().Be("B1");
     }
 
     /// <summary>Valueの変更はExcelで開く際に数式を再計算するよう要求します。</summary>
@@ -637,16 +616,16 @@ public class Cellのテスト : IDisposable
     [Fact]
     public void ToStringはA1形式のセル参照を返します()
     {
-        a1.ToString().Should().Be("A1");
-        b1.ToString().Should().Be("B1");
+        データシート.Cells["A1"].ToString().Should().Be("A1");
+        データシート.Cells["B1"].ToString().Should().Be("B1");
     }
 
     /// <summary>RowIndexプロパティが行番号を取得できます。</summary>
     [Fact]
     public void RowIndexプロパティが行番号を取得できます()
     {
-        a1.RowIndex.Should().Be(1U);
-        a2.RowIndex.Should().Be(2U);
+        データシート.Cells["A1"].RowIndex.Should().Be(1U);
+        データシート.Cells["A2"].RowIndex.Should().Be(2U);
     }
 
     /// <summary>RowIndexは行番号属性がなくてもセル参照から行番号を取得します。</summary>
@@ -686,8 +665,8 @@ public class Cellのテスト : IDisposable
     [Fact]
     public void ColumnIndexプロパティが列番号を取得できます()
     {
-        a1.ColumnIndex.Should().Be(1U);
-        b1.ColumnIndex.Should().Be(2U);
+        データシート.Cells["A1"].ColumnIndex.Should().Be(1U);
+        データシート.Cells["B1"].ColumnIndex.Should().Be(2U);
     }
 
     /// <summary>テスト実行中に現在のカルチャーを変更し、スコープを抜けると復元します。</summary>

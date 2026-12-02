@@ -13,28 +13,12 @@ namespace Marimo.SpreadsheetAsData.Test;
 public class Workbookのテスト : IDisposable
 {
 
-    /// <summary>各テストが入力ブックから取得して検証する Workbook です。</summary>
-    readonly Workbook tested;
     /// <summary>元のテストデータを変更せず、書き込みや保存を確認するための作業ファイルを管理します。</summary>
     readonly TemporaryExcelFiles temporaryFiles = new();
 
-    /// <summary>元のBook1.xlsxと区別してテスト用のコピーを参照するパスです。</summary>
-    public const string コピーパス = @"TestData\Book1-Copy.xlsx";
-
-    /// <summary>保存やロックを検証しても元のBook1.xlsxを変更しないよう、一時コピーを開きます。</summary>
-    public Workbookのテスト()
-    {
-        if (!File.Exists(コピーパス))
-        {
-            File.Copy(@"TestData\Book1.xlsx", コピーパス);
-        }
-        tested = Workbook.Open(temporaryFiles.Copy("Book1.xlsx"));
-    }
-
-    /// <summary>ブックを閉じてから、このテストで使った一時ファイルを削除します。</summary>
+    /// <summary>このテストで使った一時ファイルを削除します。</summary>
     public void Dispose()
     {
-        tested.Close();
         temporaryFiles.Dispose();
         GC.SuppressFinalize(this);
     }
@@ -43,11 +27,12 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Openはファイルを束縛します()
     {
-        var tested = Workbook.Open(コピーパス);
+        var filePath = temporaryFiles.Copy("Book1.xlsx");
+        var tested = Workbook.Open(filePath);
         try
         {
             FluentActions.Invoking(
-                () => File.Delete(コピーパス)
+                () => File.Delete(filePath)
             ).Should().Throw<IOException>();
         }
         finally
@@ -612,11 +597,12 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Closeはファイルの束縛を解除します()
     {
-        var tested = Workbook.Open(コピーパス);
+        var filePath = temporaryFiles.Copy("Book1.xlsx");
+        var tested = Workbook.Open(filePath);
 
         tested.Close();
         FluentActions.Invoking(
-            () => File.Delete(コピーパス)
+            () => File.Delete(filePath)
         ).Should().NotThrow();
     }
 
@@ -624,19 +610,13 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Disposeはファイルの束縛を解除します()
     {
-        using (var tested = Workbook.Open(コピーパス))
+        var filePath = temporaryFiles.Copy("Book1.xlsx");
+        using (var tested = Workbook.Open(filePath))
         {
         }
         FluentActions.Invoking(
-            () => File.Delete(コピーパス)
+            () => File.Delete(filePath)
         ).Should().NotThrow();
-    }
-
-    /// <summary>Sheetsでシートが取得できます。</summary>
-    [Fact]
-    public void Sheetsでシートが取得できます()
-    {
-        tested.Sheets.Count.Should().Be(3);
     }
 
     /// <summary>Sheetsはブック要素がない場合InvalidDataExceptionを投げます。</summary>
@@ -647,34 +627,6 @@ public class Workbookのテスト : IDisposable
 
         FluentActions.Invoking(() => tested.Sheets["Sheet1"])
             .Should().Throw<InvalidDataException>();
-    }
-
-    /// <summary>Sheetsに数字を指定してシートが取得できます。</summary>
-    [Fact]
-    public void Sheetsに数字を指定してシートが取得できます()
-    {
-        tested.Sheets[0].Name.Should().Be("Sheet1");
-    }
-
-    /// <summary>Sheetsにシート名を指定してシートが取得できます。</summary>
-    [Fact]
-    public void Sheetsにシート名を指定してシートが取得できます()
-    {
-        tested.Sheets["Sheet1"].Name.Should().Be("Sheet1");
-    }
-
-    /// <summary>インデクサに数字を指定してシートが取得できます。</summary>
-    [Fact]
-    public void インデクサに数字を指定してシートが取得できます()
-    {
-        tested[0].Name.Should().Be("Sheet1");
-    }
-
-    /// <summary>インデクサにシート名を指定してシートが取得できます。</summary>
-    [Fact]
-    public void インデクサにシート名を指定してシートが取得できます()
-    {
-        tested["Sheet1"].Name.Should().Be("Sheet1");
     }
 
     /// <summary>ReadTableは存在しないテーブル名を指定した場合に<see cref="KeyNotFoundException"/> が報告されることを確認します。</summary>
@@ -1873,4 +1825,49 @@ public class Workbookのテスト : IDisposable
         public IEnumerable<TestMappedRow> OrderLines { get; set; } = [];
     }
 
+}
+
+/// <summary>ブックから番号や名前でワークシートを取得できることを確認します。</summary>
+public sealed class Workbookのシート参照のテスト : IDisposable
+{
+    /// <summary>シートを読み取るテストごとに開く通常のブックです。</summary>
+    readonly Workbook tested = Workbook.Open(@"TestData\Book1.xlsx");
+
+    /// <summary>テストが開いたブックを閉じます。</summary>
+    public void Dispose() => tested.Dispose();
+
+    /// <summary>Sheetsでシートが取得できます。</summary>
+    [Fact]
+    public void Sheetsでシートが取得できます()
+    {
+        tested.Sheets.Count.Should().Be(3);
+    }
+
+    /// <summary>Sheetsに数字を指定してシートが取得できます。</summary>
+    [Fact]
+    public void Sheetsに数字を指定してシートが取得できます()
+    {
+        tested.Sheets[0].Name.Should().Be("Sheet1");
+    }
+
+    /// <summary>Sheetsにシート名を指定してシートが取得できます。</summary>
+    [Fact]
+    public void Sheetsにシート名を指定してシートが取得できます()
+    {
+        tested.Sheets["Sheet1"].Name.Should().Be("Sheet1");
+    }
+
+    /// <summary>インデクサに数字を指定してシートが取得できます。</summary>
+    [Fact]
+    public void インデクサに数字を指定してシートが取得できます()
+    {
+        tested[0].Name.Should().Be("Sheet1");
+    }
+
+    /// <summary>インデクサにシート名を指定してシートが取得できます。</summary>
+    [Fact]
+    public void インデクサにシート名を指定してシートが取得できます()
+    {
+        tested["Sheet1"].Name.Should().Be("Sheet1");
+    }
 }
