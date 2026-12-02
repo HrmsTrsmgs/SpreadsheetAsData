@@ -1,16 +1,11 @@
 # coding: UTF-8
 
 require_relative 'spec_helper'
-class Table
-end
-describe Table do
-  let(:book) { test_files.open_book(TestFile::TABLE_WITHOUT_BLANK_NUMBERS) }
-  let(:sheet) { book.Sheet2 }
-  subject { sheet.sheet_tables[0] }
-  let(:table2) { sheet.sheet_tables[1] }
+
+describe 'Excelテーブル' do
   describe '#ref' do
-    it 'でセルの名称が取得されています。' do
-      #subject.
+    it 'の戻り値を検証する' do
+      skip 'Excelテーブルの取得は未実装。refの戻り値とテーブルの取得方法が決まったら、操作と期待値を記述して解除する。'
     end
   end
 end
