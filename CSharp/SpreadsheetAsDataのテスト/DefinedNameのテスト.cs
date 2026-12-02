@@ -1,6 +1,8 @@
 ﻿using AwesomeAssertions;
 using Marimo.SpreadsheetAsData;
 using Xunit;
+using Packaging = DocumentFormat.OpenXml.Packaging;
+using Spreadsheet = DocumentFormat.OpenXml.Spreadsheet;
 
 namespace Marimo.SpreadsheetAsData.Test;
 
@@ -192,6 +194,44 @@ public class DefinedNameのテスト
         var action = () => tested.Value;
 
         action.Should().ThrowExactly<InvalidOperationException>();
+    }
+
+    /// <summary>引用された外部シート名が感嘆符を含んでも、指定したセルの保存値を返します。</summary>
+    [Fact]
+    public void Valueは引用された外部シート名に感嘆符があっても保存値を返します()
+    {
+        using var stream = new MemoryStream();
+        PrepareExternalSheetName(stream, "North!Region");
+        using var book = Workbook.Open(stream);
+
+        book.DefinedNames.Single(it => it.Name == "RemoteAmount").Value.Should().Be(56d);
+    }
+
+    /// <summary>外部参照の式とキャッシュのシート名を一致させたブックを作ります。</summary>
+    static void PrepareExternalSheetName(Stream destination, string sheetName)
+    {
+        using (var source = File.OpenRead(@"TestData\定義名の外部キャッシュ\引用された外部シート名.xlsx"))
+        {
+            source.CopyTo(destination);
+        }
+
+        destination.Position = 0;
+        using (var document = Packaging.SpreadsheetDocument.Open(destination, true))
+        {
+            var part = document.WorkbookPart ?? throw new InvalidDataException();
+            var definedNames = part.Workbook?.DefinedNames ?? throw new InvalidDataException();
+            var remoteAmount = definedNames.Elements<Spreadsheet.DefinedName>().Single(it => it.Name == "RemoteAmount");
+            remoteAmount.Text = $"'[1]{sheetName}'!$B$2";
+
+            var externalBook =
+                part.GetPartsOfType<Packaging.ExternalWorkbookPart>().Single()
+                    .ExternalLink?.GetFirstChild<Spreadsheet.ExternalBook>()
+                ?? throw new InvalidDataException();
+            var sheetNames = externalBook.SheetNames ?? throw new InvalidDataException();
+            sheetNames.Elements<Spreadsheet.SheetName>().Single().Val = sheetName;
+        }
+
+        destination.Position = 0;
     }
 
     /// <summary>Valueは空白を含む外部シート名が引用されていても保存値を返します。</summary>

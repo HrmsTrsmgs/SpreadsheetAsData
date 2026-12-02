@@ -243,7 +243,7 @@ public partial class Workbook : IDisposable
                 sheetName.AsSpan(1, closingBracket - 1),
                 CultureInfo.InvariantCulture) - 1;
         var externalSheetName = sheetName[(closingBracket + 1)..];
-        var cellReference = reference[(reference.IndexOf('!') + 1)..].Replace("$", "");
+        var cellReference = reference[(reference.LastIndexOf('!') + 1)..].Replace("$", "");
         // 外部参照の番号はブック内の列挙順で、パーツの列挙順とは限りません。
         // ExternalReferenceのId属性は必須です。
         var externalReferenceId =
