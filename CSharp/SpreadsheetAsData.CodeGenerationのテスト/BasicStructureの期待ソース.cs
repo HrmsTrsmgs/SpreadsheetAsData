@@ -57,7 +57,7 @@ static class BasicStructureの期待ソース
             /// <summary>
             /// 指定したストリーム上のExcelブックを型付きで開きます。
             /// </summary>
-            /// <param name="stream">開くExcelブックのストリーム。</param>
+            /// <param name="stream">開くExcelブックのストリーム。ブックを閉じるまで開いておいてください。</param>
             /// <remarks>生成元との構造を照合します。</remarks>
             public static new BasicStructureBook Open(Stream stream) =>
                 Open(stream, allowMissingTargets: false);
@@ -65,7 +65,7 @@ static class BasicStructureの期待ソース
             /// <summary>
             /// 指定したストリーム上のExcelブックを型付きで開きます。
             /// </summary>
-            /// <param name="stream">開くExcelブックのストリーム。</param>
+            /// <param name="stream">開くExcelブックのストリーム。ブックを閉じるまで開いておいてください。</param>
             /// <param name="allowMissingTargets">欠落した書き込み先を許容する場合は <see langword="true"/>。</param>
             /// <exception cref="InvalidDataException">構造の照合時に、生成元のシート、テーブルとその列、両スコープの定義名のいずれかが存在しないか、単一セルの定義名が複数セルを参照しています。</exception>
             public static BasicStructureBook Open(Stream stream, bool allowMissingTargets) =>

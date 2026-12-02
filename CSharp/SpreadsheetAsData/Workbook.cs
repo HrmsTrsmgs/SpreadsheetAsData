@@ -58,6 +58,7 @@ public partial class Workbook : IDisposable
     /// <param name="stream">開く Spreadsheet ファイルを格納したストリーム。</param>
     /// <returns>開いたブック。</returns>
     /// <remarks>
+    /// ブックを使い終えるまで入力ストリームを開いておき、ブックの後で入力ストリームを破棄してください。
     /// 元Streamの内容は変更せず、CloseまたはDisposeでも元Stream自体は閉じません。
     /// Saveは使用できません。編集結果を出力する場合はSaveAsを使用してください。
     /// </remarks>

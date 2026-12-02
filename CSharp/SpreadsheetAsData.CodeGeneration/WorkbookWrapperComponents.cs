@@ -93,7 +93,7 @@ static class WorkbookWrapperComponents
             /// <summary>
             /// 指定したストリーム上のExcelブックを型付きで開きます。
             /// </summary>
-            /// <param name="stream">開くExcelブックのストリーム。</param>
+            /// <param name="stream">開くExcelブックのストリーム。ブックを閉じるまで開いておいてください。</param>
             /// <remarks>生成元との構造を照合します。</remarks>
             public static new {{bookTypeName}} Open({{ReferencedTypeName("System.IO.Stream", book, options)}} stream) =>
                 Open(stream, allowMissingTargets: false);
@@ -101,7 +101,7 @@ static class WorkbookWrapperComponents
             /// <summary>
             /// 指定したストリーム上のExcelブックを型付きで開きます。
             /// </summary>
-            /// <param name="stream">開くExcelブックのストリーム。</param>
+            /// <param name="stream">開くExcelブックのストリーム。ブックを閉じるまで開いておいてください。</param>
             /// <param name="allowMissingTargets">欠落した書き込み先を許容する場合は <see langword="true"/>。</param>
             /// <exception cref="{{ReferencedTypeName("System.IO.InvalidDataException", book, options)}}">構造の照合時に、生成元のシート、テーブルとその列、両スコープの定義名のいずれかが存在しないか、単一セルの定義名が複数セルを参照しています。</exception>
             public static {{bookTypeName}} Open({{ReferencedTypeName("System.IO.Stream", book, options)}} stream, bool allowMissingTargets) =>
