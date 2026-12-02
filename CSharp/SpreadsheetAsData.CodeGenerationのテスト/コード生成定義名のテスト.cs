@@ -31,19 +31,13 @@ public sealed class コード生成定義名のテスト : IDisposable
     [Fact]
     public void Dataの定義名はブックスコープの後に全シートの単一セルと範囲の順で生成します()
     {
-        var filePath = temporaryFiles.Copy(DefinedNamesExcelFilePath);
-        using (var document = SpreadsheetDocument.Open(filePath, true))
-        {
-            var definedNames =
-                document.WorkbookPart?.Workbook?.DefinedNames
-                    ?? throw new InvalidOperationException("テストブックに定義名がありません。");
-            definedNames.AppendChild(new Spreadsheet.DefinedName
+        var filePath =
+            CopySourceWithDefinedName(new Spreadsheet.DefinedName
             {
                 Name = "product_cell",
                 LocalSheetId = 1U,
                 Text = "product_master!$A$2"
             });
-        }
 
         GeneratedCodeInspection.SyntaxFrom(GeneratedCodeInspection.GenerateSources(filePath))
             .GeneratedType($"{Path.GetFileNameWithoutExtension(filePath).ToCSharpIdentifier()}Data")
@@ -51,6 +45,38 @@ public sealed class コード生成定義名のテスト : IDisposable
                 "MainCell", "Total", "MainRange",
                 "SheetTotal", "LocalCell", "ProductCell", "LocalRange",
                 "SalesDetail", "ProductList");
+    }
+
+    /// <summary>定義名を追加した生成元ブックを保存して閉じ、コピーのファイルパスを返します。</summary>
+    string CopySourceWithDefinedName(Spreadsheet.DefinedName definedName)
+    {
+        var filePath = temporaryFiles.Copy(DefinedNamesExcelFilePath);
+        using var document = SpreadsheetDocument.Open(filePath, true);
+        var definedNames =
+            document.WorkbookPart?.Workbook?.DefinedNames
+                ?? throw new InvalidOperationException("テストブックに定義名がありません。");
+        definedNames.AppendChild(definedName);
+        return filePath;
+    }
+
+    /// <summary>ブック内のセル範囲を表さない定義名を含む場合は、ソースを生成できません。</summary>
+    /// <param name="formula">ブック内のセル範囲を表さない定義名の式または定数。</param>
+    [Theory]
+    [InlineData("0.1")]
+    [InlineData("SUM(1,2)")]
+    [InlineData("[1]Remote!not-an-a1-reference")]
+    public void ブック内のセル範囲を表さない定義名があればソース生成は例外を返します(string formula)
+    {
+        var filePath =
+            CopySourceWithDefinedName(new Spreadsheet.DefinedName
+            {
+                Name = "UnsupportedDefinition",
+                Text = formula
+            });
+
+        var action = () => GeneratedCodeInspection.GenerateSources(filePath);
+
+        action.Should().ThrowExactly<NotSupportedException>();
     }
 
     /// <summary>定義名に対応する生成プロパティの型と、セル値のdynamic指定を確認します。</summary>

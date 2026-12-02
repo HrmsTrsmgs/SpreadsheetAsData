@@ -3,6 +3,7 @@ using System.Reflection;
 using AwesomeAssertions;
 using Marimo.SpreadsheetAsData;
 using Marimo.SpreadsheetAsData.Test.テスト補助;
+using Marimo.SpreadsheetAsData.Testing;
 using Microsoft.CSharp.RuntimeBinder;
 using Xunit;
 
@@ -1487,33 +1488,16 @@ public class Workbookのテスト : IDisposable
     public void Replaceは同じプロパティに複数のテーブルが対応すると失敗します()
     {
         var filePath = temporaryFiles.Copy("テーブル.xlsx");
-        RenameTables(filePath, ("型付き行マッピング", "replacement_rows"), ("別テーブル列検証", "ReplacementRows"));
+        TestWorkbookTables.Rename(
+            filePath,
+            ("型付き行マッピング", "replacement_rows"),
+            ("別テーブル列検証", "ReplacementRows"));
         using var tested = Workbook.Open(filePath);
         IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
 
         var replace = () => tested.Replace(new { ReplacementRows = rows });
 
         replace.Should().Throw<Exception>().Which.Should().NotBeOfType<RuntimeBinderException>();
-    }
-
-    /// <summary>
-    /// 既存の列構成とデータを保ったまま、コピー内に指定した名前のテーブルを用意します。
-    /// </summary>
-    static void RenameTables(string filePath, params (string Original, string Replacement)[] names)
-    {
-        using var document = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(filePath, true);
-        var workbookPart = document.WorkbookPart ?? throw new InvalidDataException();
-        var tables =
-            from sheet in workbookPart.WorksheetParts
-            from part in sheet.TableDefinitionParts
-            select part.Table;
-
-        foreach (var (original, replacement) in names)
-        {
-            var table = tables.Single(it => it.Name?.Value == original);
-            table.Name = replacement;
-            table.DisplayName = replacement;
-        }
     }
 
     /// <summary>ReplaceはSpreadsheetName属性で指定したExcelテーブルへ行データを書き込みます。</summary>

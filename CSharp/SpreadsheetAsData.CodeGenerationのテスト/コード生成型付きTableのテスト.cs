@@ -2,6 +2,7 @@
 using AwesomeAssertions;
 using Marimo.SpreadsheetAsData;
 using Marimo.SpreadsheetAsData.CodeGeneration.Test.テスト補助;
+using Marimo.SpreadsheetAsData.Testing;
 using Xunit;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
@@ -228,7 +229,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
     public void 生成されたBook型のReplaceはOpenで欠落を許すと存在しないテーブルを飛ばします()
     {
         var filePath = temporaryFiles.Copy(BasicStructureExcelFilePath);
-        RenameTable(filePath, "ProductList", "OtherProducts");
+        TestWorkbookTables.Rename(filePath, ("ProductList", "OtherProducts"));
         var generatedAssembly = GeneratedCodeInspection.CompileAssembly(BasicStructureExcelFilePath);
         var bookType = generatedAssembly.GeneratedType("BasicStructureBook");
         const bool allowMissingTargets = true;
@@ -253,7 +254,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         using var input = MSBuild連携テストプロジェクト.Create();
         var filePath = input.AddBasicStructureExcel("BasicStructure.xlsx");
         const string excelTableName = "sales\u200C_detail";
-        RenameTable(filePath, "sales_detail", excelTableName);
+        TestWorkbookTables.Rename(filePath, ("sales_detail", excelTableName));
         var bookType = GeneratedCodeInspection.CompileBookType(filePath, "BasicStructureBook");
         using var book = bookType.InvokeStaticMethod<Workbook>("Open", filePath);
         dynamic bookAccessor = book;
@@ -379,21 +380,6 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         row.Id = product.Id;
         row.Name = product.Name;
         return CreateRows(rowType, (object)row);
-    }
-
-    /// <summary>コピーしたブック内のテーブルの名前と表示名を変更します。</summary>
-    static void RenameTable(string filePath, string sourceName, string name)
-    {
-        using var document = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(filePath, true);
-        var table = (
-            from sheet in document.WorkbookPart!.WorksheetParts
-            from part in sheet.TableDefinitionParts
-            let candidate = part.Table
-            where candidate?.Name?.Value == sourceName
-            select candidate
-        ).Single() ?? throw new InvalidDataException();
-        table.Name = name;
-        table.DisplayName = name;
     }
 
     /// <summary>明細を入力順に生成行型の配列へ変換します。</summary>

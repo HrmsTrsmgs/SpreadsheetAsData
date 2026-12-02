@@ -41,12 +41,8 @@ public sealed class コード生成型推論のテスト
     public void 真偽値の単一セル定義名をbool型のDataプロパティとして生成します()
     {
         using var temporaryFiles = new TemporaryExcelFiles();
-        var excelFilePath = temporaryFiles.Copy(DefinedNamesExcelFilePath);
-        using (var book = Workbook.Open(excelFilePath))
-        {
-            book.Cell["main_cell"].Value = true;
-            book.Save();
-        }
+        var excelFilePath =
+            CopyAndEditSource(temporaryFiles, DefinedNamesExcelFilePath, book => book.Cell["main_cell"].Value = true);
 
         var tested =
             GeneratedCodeInspection.CompileAssembly(excelFilePath)
@@ -178,12 +174,11 @@ public sealed class コード生成型推論のテスト
         Type propertyType)
     {
         using var temporaryFiles = new TemporaryExcelFiles();
-        var excelFilePath = temporaryFiles.Copy(BasicStructureExcelFilePath);
-        using (var book = Workbook.Open(excelFilePath))
-        {
-            book.Tables["sales_detail"].Rows.First()["customer_id"].Value = value;
-            book.Save();
-        }
+        var excelFilePath =
+            CopyAndEditSource(
+                temporaryFiles,
+                BasicStructureExcelFilePath,
+                book => book.Tables["sales_detail"].Rows.First()["customer_id"].Value = value);
 
         var tested =
             GeneratedCodeInspection.CompileAssembly(excelFilePath)
@@ -212,12 +207,11 @@ public sealed class コード生成型推論のテスト
     public void 数値と文字列が混在する列をdynamicプロパティとして生成します()
     {
         using var temporaryFiles = new TemporaryExcelFiles();
-        var excelFilePath = temporaryFiles.Copy(BasicStructureExcelFilePath);
-        using (var book = Workbook.Open(excelFilePath))
-        {
-            book.Tables["sales_detail"].Rows.First()["Description"].Value = 1.0;
-            book.Save();
-        }
+        var excelFilePath =
+            CopyAndEditSource(
+                temporaryFiles,
+                BasicStructureExcelFilePath,
+                book => book.Tables["sales_detail"].Rows.First()["Description"].Value = 1.0);
 
         var tested =
             GeneratedCodeInspection.CompileAssembly(excelFilePath)
@@ -243,18 +237,16 @@ public sealed class コード生成型推論のテスト
     public void 空白だけを持つ列をstringプロパティとして生成します()
     {
         using var temporaryFiles = new TemporaryExcelFiles();
-        var excelFilePath = temporaryFiles.Copy(BasicStructureExcelFilePath);
-        using (var book = Workbook.Open(excelFilePath))
-        {
-            foreach (var cell in
-                from row in book.Tables["sales_detail"].Rows
-                select row["Description"])
+        var excelFilePath =
+            CopyAndEditSource(temporaryFiles, BasicStructureExcelFilePath, book =>
             {
-                cell.Value = null;
-            }
-
-            book.Save();
-        }
+                foreach (var cell in
+                    from row in book.Tables["sales_detail"].Rows
+                    select row["Description"])
+                {
+                    cell.Value = null;
+                }
+            });
 
         var tested =
             GeneratedCodeInspection.CompileAssembly(excelFilePath)
@@ -270,12 +262,11 @@ public sealed class コード生成型推論のテスト
     public void 文字列値と空白を持つ列をstringプロパティとして生成します()
     {
         using var temporaryFiles = new TemporaryExcelFiles();
-        var excelFilePath = temporaryFiles.Copy(@"TestData\テーブル.xlsx");
-        using (var book = Workbook.Open(excelFilePath))
-        {
-            book.Tables["型付き行マッピング"].Rows.First()["文字列"].Value = null;
-            book.Save();
-        }
+        var excelFilePath =
+            CopyAndEditSource(
+                temporaryFiles,
+                @"TestData\テーブル.xlsx",
+                book => book.Tables["型付き行マッピング"].Rows.First()["文字列"].Value = null);
 
         var tested =
             GeneratedCodeInspection.CompileAssembly(excelFilePath)
@@ -368,5 +359,15 @@ public sealed class コード生成型推論のテスト
 
         tested.Should().NotBeNull();
         tested.Name.Should().Be("customer_id");
+    }
+
+    /// <summary>生成元ブックをコピーして編集し、保存したブックを閉じてからファイルパスを返します。</summary>
+    static string CopyAndEditSource(TemporaryExcelFiles temporaryFiles, string sourcePath, Action<Workbook> edit)
+    {
+        var filePath = temporaryFiles.Copy(sourcePath);
+        using var book = Workbook.Open(filePath);
+        edit(book);
+        book.Save();
+        return filePath;
     }
 }

@@ -204,28 +204,31 @@ public class Cellのテスト : IDisposable
         (book.Sheets["SalesData"].Cells["C2"].Value as object).Should().Be(46356.4375);
     }
 
-    string CopyWithBuiltInNumberFormat(uint formatId)
+    /// <summary>日時用ブックの組み込み書式ID 22を指定したIDに差し替えます。</summary>
+    string CopyWithBuiltInNumberFormat(uint formatId) =>
+        CopyWithEditedStylesheet(stylesheet =>
+        {
+            var format = stylesheet.Descendants<Spreadsheet.CellFormat>()
+                .Single(it => it.NumberFormatId?.Value == 22u);
+            format.NumberFormatId = formatId;
+        });
+
+    /// <summary>日時用ブックのユーザー定義書式コードを書き換えます。</summary>
+    string CopyWithNumberFormat(string formatCode) =>
+        CopyWithEditedStylesheet(stylesheet =>
+        {
+            var format = stylesheet.Descendants<Spreadsheet.NumberingFormat>().Single();
+            format.FormatCode = formatCode;
+        });
+
+    /// <summary>日時用ブックのコピーのスタイルを編集し、閉じてからファイルパスを返します。</summary>
+    string CopyWithEditedStylesheet(Action<Spreadsheet.Stylesheet> edit)
     {
         var filePath = temporaryFiles.Copy("DateTimeTable.xlsx");
         using var document = Packaging.SpreadsheetDocument.Open(filePath, true);
         var stylesheet = document.WorkbookPart?.WorkbookStylesPart?.Stylesheet
-            ?? throw new InvalidOperationException();
-        var format = stylesheet.Descendants<Spreadsheet.CellFormat>()
-            .Single(it => it.NumberFormatId?.Value == 22u);
-        format.NumberFormatId = formatId;
-        return filePath;
-    }
-
-    string CopyWithNumberFormat(string formatCode)
-    {
-        var filePath = temporaryFiles.Copy("DateTimeTable.xlsx");
-        using var document = Packaging.SpreadsheetDocument.Open(filePath, true);
-        document.WorkbookPart.Should().NotBeNull();
-        document.WorkbookPart.WorkbookStylesPart.Should().NotBeNull();
-        document.WorkbookPart.WorkbookStylesPart.Stylesheet.Should().NotBeNull();
-        var format = document.WorkbookPart.WorkbookStylesPart.Stylesheet
-            .Descendants<Spreadsheet.NumberingFormat>().Single();
-        format.FormatCode = formatCode;
+            ?? throw new InvalidOperationException("日時用のテストブックにスタイルがありません。");
+        edit(stylesheet);
         return filePath;
     }
 
