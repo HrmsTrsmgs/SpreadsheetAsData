@@ -210,6 +210,7 @@ public class Cell
             Xml,
             row.Elements<Spreadsheet.Cell>().FirstOrDefault(
                 it => CellName.Parse(it.CellReference?.Value ?? throw new NotSupportedException()).ColumnIndex > cellName.ColumnIndex));
+        Book.NotifyCellAttached();
     }
 
     /// <summary>行番号を取得します。行要素に番号がなければ、その行に属するセルの参照から求めます。</summary>

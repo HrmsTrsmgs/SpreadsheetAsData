@@ -34,6 +34,12 @@ public partial class Workbook : IDisposable
     /// </summary>
     bool disposedValue;
 
+    /// <summary>セルが新たに格納されるたびに進む、行一覧の更新に使う版番号です。</summary>
+    internal int CellStructureVersion { get; private set; }
+
+    /// <summary>セルがワークシートに新しく格納されたことを記録します。</summary>
+    internal void NotifyCellAttached() => CellStructureVersion++;
+
     /// <summary>ワークシートにまだ格納されていないセルのXMLを、同じ座標を参照するすべてのラッパーに返します。</summary>
     /// <param name="worksheet">セルを格納するワークシートのXML。</param>
     /// <param name="cellName">セルの座標。</param>

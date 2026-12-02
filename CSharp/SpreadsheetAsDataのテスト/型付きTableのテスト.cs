@@ -161,6 +161,17 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().BeEmpty();
     }
 
+    /// <summary>取得した型付きTableは既存範囲に追加されたデータ行を列挙します。</summary>
+    [Fact]
+    public void 型付きTableは既存範囲に追加されたデータ行を列挙します()
+    {
+        var table = TableDataBook.ReadTable<EmptyTableRow>("空行マッピング");
+
+        table.Worksheet.Cells["A4"].Value = "追加データ";
+
+        table.Select(it => it.FirstValue).Should().Equal("追加データ");
+    }
+
     /// <summary>Excel側の列名の重複はデータ行の読み取り時に検出されます。</summary>
     [Fact]
     public void Excel側に同名の列があると型付きTableのデータ行を読み取るときに失敗します()

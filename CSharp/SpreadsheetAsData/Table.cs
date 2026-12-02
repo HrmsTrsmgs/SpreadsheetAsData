@@ -24,10 +24,14 @@ public class Table
     /// </summary>
     readonly CellRangeReference rangeReference;
 
-    /// <summary>
-    /// 同じデータ行を同じ <see cref="TableRow"/> インスタンスとして返すための行一覧です。
-    /// </summary>
-    readonly TableRow[] rows;
+    /// <summary>現在のテーブル行一覧です。</summary>
+    TableRow[] rows;
+
+    /// <summary>行一覧を作ったときのセル構造の版番号です。</summary>
+    int rowsVersion;
+
+    /// <summary>一覧を更新しても、同じワークシート行は同じインスタンスで返します。</summary>
+    readonly Dictionary<uint, TableRow> rowsByIndex = [];
 
     /// <summary>
     /// データ行が始まるワークシート上の 1 始まりの行番号です。
@@ -56,11 +60,8 @@ public class Table
             CellRangeReference.Parse(
                 TableXml.Reference?.Value ?? throw new InvalidDataException());
         Columns = new(this);
-        rows =
-            [
-                .. from dataRow in DataRowIndexes.WithIndex()
-                   select new TableRow(this, dataRow.Index, dataRow.Value)
-            ];
+        rows = ReadRows();
+        rowsVersion = Worksheet.Book.CellStructureVersion;
     }
 
     /// <summary>データ領域のセルから、列挙するワークシート行番号を求めます。</summary>
@@ -105,8 +106,37 @@ public class Table
     /// <summary>
     /// Excel テーブルのデータ行をワークシート上の順序で取得します。
     /// </summary>
-    public IEnumerable<TableRow> Rows =>
-        rows;
+    public IEnumerable<TableRow> Rows
+    {
+        get
+        {
+            var currentVersion = Worksheet.Book.CellStructureVersion;
+            if (rowsVersion != currentVersion)
+            {
+                rows = ReadRows();
+                rowsVersion = currentVersion;
+            }
+
+            return rows;
+        }
+    }
+
+    /// <summary>ワークシート上に現在存在するデータ行を順に取得します。</summary>
+    TableRow[] ReadRows()
+    {
+        var current =
+            (
+                from row in DataRowIndexes.WithIndex()
+                select rowsByIndex.GetValue(row.Value, () => new(this, row.Index, row.Value))
+            ).ToArray();
+
+        foreach (var (row, index) in current.WithIndex())
+        {
+            row.UpdateOrdinal(index);
+        }
+
+        return current;
+    }
 
     /// <summary>
     /// Excel テーブルの各データ行を <typeparamref name="T"/> へ対応付けて列挙します。

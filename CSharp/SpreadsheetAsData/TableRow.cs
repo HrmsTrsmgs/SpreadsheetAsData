@@ -14,7 +14,7 @@ public class TableRow
     internal TableRow(Table table, int ordinal, uint worksheetRowIndex)
     {
         Table = table;
-        Ordinal = ordinal;
+        this.ordinal = ordinal;
         WorksheetRowIndex = worksheetRowIndex;
     }
 
@@ -26,7 +26,14 @@ public class TableRow
     /// <summary>
     /// Excel テーブルのデータ行内での 0 始まりの行位置を取得します。
     /// </summary>
-    public int Ordinal { get; }
+    public int Ordinal => ordinal;
+
+    /// <summary>行一覧を更新したときの0始まりの位置です。</summary>
+    int ordinal;
+
+    /// <summary>この行の現在の位置を記録します。</summary>
+    /// <param name="ordinal">更新後の0始まりの位置。</param>
+    internal void UpdateOrdinal(int ordinal) => this.ordinal = ordinal;
 
     /// <summary>
     /// ワークシート上の 1 始まりの行番号を取得します。
