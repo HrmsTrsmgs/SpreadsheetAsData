@@ -12,6 +12,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
 {
     /// <summary>「BasicStructure」ブックを生成器の入力として使うためのパスです。</summary>
     const string BasicStructureExcelFilePath = @"TestData\コード生成\BasicStructure.xlsx";
+    /// <summary>日時列と数値列の生成と実データの読み書きを確認するブックです。</summary>
     const string DateTimeExcelFilePath = @"TestData\DateTimeTable.xlsx";
 
     /// <summary>元のテストデータを変更せず、書き込みや保存を確認するための作業ファイルを管理します。</summary>
@@ -58,6 +59,9 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         tested.Rows.Should().NotBeEmpty();
     }
 
+    /// <summary>日時書式と数値書式から、生成した行プロパティの型を区別します。</summary>
+    /// <param name="propertyName">生成された行で型を調べるプロパティ名。</param>
+    /// <param name="expectedType">対象プロパティに期待する型。</param>
     [Theory]
     [InlineData("StartedAt", typeof(DateTime))]
     [InlineData("Amount", typeof(double))]
@@ -71,6 +75,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         (rowType.GetProperty(propertyName)?.PropertyType).Should().Be(expectedType);
     }
 
+    /// <summary>生成したテーブルが、日時列の最初のシリアル値を期待する暦日時へ変換します。</summary>
     [Fact]
     public void 生成されたTableは日時列の値をDateTimeとして読み込みます()
     {
@@ -83,6 +88,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         PropertyValue(rows.First(), "StartedAt").Should().Be(new DateTime(2026, 11, 30, 9, 15, 20));
     }
 
+    /// <summary>生成したテーブルで置き換えた日時が保存後のExcelセルにも残ります。</summary>
     [Fact]
     public void 生成されたTableのReplaceで日時を書き込んで保存できます()
     {

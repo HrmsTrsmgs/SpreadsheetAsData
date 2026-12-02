@@ -93,6 +93,7 @@ public sealed class 型付きTableのテスト : IDisposable
         (savedBook.Tables[DateTimeTableName].Rows.First()["StartedAt"].Value as object).Should().Be(startedAt);
     }
 
+    /// <summary>構造体の初期値と異なる値をセルから読み取り、行のプロパティへ設定します。</summary>
     [Fact]
     public void 型付きTableは明示的な引数なしコンストラクターを持つ構造体へセル値を読み込みます()
     {
@@ -656,7 +657,7 @@ public sealed class 型付きTableのテスト : IDisposable
         public int IntegerValue { get; set; }
     }
 
-    /// <summary>既定値とは異なる初期値を設定し、読み込み時の構造体の初期化を検証します。</summary>
+    /// <summary>初期値を持ち、列の数値を受け取るためのテスト用行型です。</summary>
     public struct StructWithParameterlessConstructor
     {
         /// <summary>既定値とは異なる初期値を設定し、読み込み時の構造体の初期化を検証します。</summary>

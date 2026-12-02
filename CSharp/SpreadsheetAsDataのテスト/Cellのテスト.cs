@@ -76,6 +76,11 @@ public class Cellのテスト : IDisposable
         (tested.Value as object).Should().Be(1.1);
     }
 
+    /// <summary>保存されたシリアル値を指定セルから取得し、時分秒を含む日時に変換します。</summary>
+    /// <param name="address">読み取るセルのA1参照。</param>
+    /// <param name="hour">期待する時。</param>
+    /// <param name="minute">期待する分。</param>
+    /// <param name="second">期待する秒。</param>
     [Theory]
     [InlineData("A2", 9, 15, 20)]
     [InlineData("C2", 10, 30, 0)]
@@ -158,6 +163,8 @@ public class Cellのテスト : IDisposable
         value.Should().BeOfType<string>().Which.Should().Be("2030-12-01T10:30:00.000");
     }
 
+    /// <summary>異なるユーザー定義の日時書式で、同じ数値を同じ日時として読み取ります。</summary>
+    /// <param name="formatCode">保存前に置き換えるユーザー定義の日時書式。</param>
     [Theory]
     [InlineData("yyyy-mm-dd hh:mm:ss")]
     [InlineData("dd/mm/yyyy")]
@@ -170,6 +177,8 @@ public class Cellのテスト : IDisposable
             .Should().Be(new DateTime(2026, 11, 30, 9, 15, 20));
     }
 
+    /// <summary>引用、色、区切りなどを含む数値書式で元の数値を読み取ります。</summary>
+    /// <param name="formatCode">保存前に置き換える装飾付き数値書式。</param>
     [Theory]
     [InlineData("""0.00 "days" """)]
     [InlineData("""0.00\y""")]
@@ -183,6 +192,8 @@ public class Cellのテスト : IDisposable
             .Should().Be(46356.38564814815);
     }
 
+    /// <summary>組み込み書式IDの異なる日付セルを同じ日時として読み取ります。</summary>
+    /// <param name="formatId">セルに設定する組み込み日付書式ID。</param>
     [Theory]
     [InlineData(14u)]
     [InlineData(15u)]
@@ -196,6 +207,7 @@ public class Cellのテスト : IDisposable
             .Should().Be(new DateTime(2026, 11, 30, 10, 30, 0));
     }
 
+    /// <summary>同じシリアル値に数値の組み込み書式を設定し、数値として読み取ります。</summary>
     [Fact]
     public void Valueプロパティは組み込み数値書式の値を数値として読み込みます()
     {
@@ -232,6 +244,7 @@ public class Cellのテスト : IDisposable
         return filePath;
     }
 
+    /// <summary>日時セルへ書き込んだ値を保存し、再読込で同じ日時を取得します。</summary>
     [Fact]
     public void Valueプロパティで日時を書き込んで保存できます()
     {

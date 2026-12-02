@@ -60,9 +60,9 @@ public class Worksheetのテスト : IDisposable
         tested.Book.Should().BeSameAs(book);
     }
 
-    /// <summary>Cellsはセルの参照文字列を文字列を指定してセル取得します。</summary>
+    /// <summary>CellsはA1形式の参照からセルを取得します。</summary>
     [Fact]
-    public void Cellsはセルの参照文字列を文字列を指定してセル取得します()
+    public void CellsはA1形式の参照からセルを取得します()
     {
         tested.Cells["C3"].Reference.Should().Be("C3");
     }
@@ -114,9 +114,9 @@ public class Worksheetのテスト : IDisposable
         tested.Cells["B1"].Reference.Should().Be("B1");
     }
 
-    /// <summary>Cellsはは同じセルの場合は同じオブジェクトを取得します。</summary>
+    /// <summary>Cellsは同じセル参照に同じオブジェクトを返します。</summary>
     [Fact]
-    public void Cellsはは同じセルの場合は同じオブジェクトを取得します()
+    public void Cellsは同じセル参照に同じオブジェクトを返します()
     {
         tested.Cells["A1"].Should().BeSameAs(tested.Cells["A1"]);
     }
@@ -164,9 +164,9 @@ public class Worksheetのテスト : IDisposable
         tested.Range["A1"].ToString().Should().Be("A1:A1");
     }
 
-    /// <summary>Rangeは2引数を指定して同じ範囲を指定した場合に同じセルを返します。</summary>
+    /// <summary>Rangeは両端の参照が同じ場合に同じ範囲を返します。</summary>
     [Fact]
-    public void Rangeは2引数を指定して同じ範囲を指定した場合に同じセルを返します()
+    public void Rangeは両端の参照が同じ場合に同じ範囲を返します()
     {
         tested.Range["A1", "C3"].Should().BeSameAs(tested.Range["A1", "C3"]);
     }

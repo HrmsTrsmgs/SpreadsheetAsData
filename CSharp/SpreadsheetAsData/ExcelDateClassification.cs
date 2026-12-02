@@ -83,6 +83,7 @@ static partial class ExcelDateClassification
         return false;
     }
 
+    /// <summary>Excel書式コードから日時記号、数値記号、引用文字列とセクション区切りを検出します。</summary>
     [GeneratedRegex(
         """
         "[^"]*(?:"|\z)                     # 引用された表示文字。閉じない場合は書式の末尾まで

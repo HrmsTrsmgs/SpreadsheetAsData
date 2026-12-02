@@ -54,9 +54,9 @@ public class CellNameのテスト
         ).Should().NotThrow();
     }
 
-    /// <summary>列番号と行番号を指定してCellNameがせいせいできます。</summary>
+    /// <summary>列番号と行番号を指定してCellNameが生成できます。</summary>
     [Fact]
-    public void 列番号と行番号を指定してCellNameがせいせいできます()
+    public void 列番号と行番号を指定してCellNameが生成できます()
     {
         FluentActions.Invoking(
             () => new CellName(1, 1)
@@ -243,25 +243,25 @@ public class CellNameのテスト
         CellName.Parse("Z1").ColumnIndex.Should().Be(26U);
     }
 
-    /// <summary>ColumnIndexプロパティで二文字のの列番号を取得できます。</summary>
+    /// <summary>ColumnIndexプロパティで二文字の列名から列番号を取得できます。</summary>
     [Fact]
-    public void ColumnIndexプロパティで二文字のの列番号を取得できます()
+    public void ColumnIndexプロパティで二文字の列名から列番号を取得できます()
     {
         CellName.Parse("AA1").ColumnIndex.Should().Be(27U);
         CellName.Parse("ZZ1").ColumnIndex.Should().Be(702U);
     }
 
-    /// <summary>ColumnIndexプロパティで三文字のの列番号を取得できます。</summary>
+    /// <summary>ColumnIndexプロパティで三文字の列名から列番号を取得できます。</summary>
     [Fact]
-    public void ColumnIndexプロパティで三文字のの列番号を取得できます()
+    public void ColumnIndexプロパティで三文字の列名から列番号を取得できます()
     {
         CellName.Parse("AAA1").ColumnIndex.Should().Be(703U);
         CellName.Parse("XFD1").ColumnIndex.Should().Be(16384U);
     }
 
-    /// <summary>コンストラクタで生成した場合にColumnIndexプロパティで大きな行番号を取得できます。</summary>
+    /// <summary>コンストラクタで生成した場合にColumnIndexプロパティで最大列番号を取得できます。</summary>
     [Fact]
-    public void コンストラクタで生成した場合にColumnIndexプロパティで大きな行番号を取得できます()
+    public void コンストラクタで生成した場合にColumnIndexプロパティで最大列番号を取得できます()
     {
         new CellName(16384, 1).ColumnIndex.Should().Be(16384U);
     }
