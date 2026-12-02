@@ -239,18 +239,23 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
                 <RootNamespace>Generated</RootNamespace>
                 <IntermediateOutputPath>obj\Debug\net11.0\</IntermediateOutputPath>
                 <DesignTimeBuild>true</DesignTimeBuild>
+                <ExpectedGeneratedSource>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', 'BasicStructure.SpreadsheetAsData.g.cs'))</ExpectedGeneratedSource>
               </PropertyGroup>
 
               <ItemGroup>
                 <SpreadsheetAsData Include="BasicStructure.xlsx" />
+                <Compile Include="Unrelated.cs" />
               </ItemGroup>
 
               <Import Project="Package\buildTransitive\Marimo.SpreadsheetAsData.Build.targets" />
 
               <Target Name="Build">
+                <ItemGroup>
+                  <ExpectedGeneratedCompile Include="@(Compile)" Condition="'%(Compile.FullPath)' == '$(ExpectedGeneratedSource)'" />
+                </ItemGroup>
                 <Error
-                  Condition="'@(Compile)' == ''"
-                  Text="Generated source was not added to Compile." />
+                  Condition="'@(ExpectedGeneratedCompile->Count())' != '1'"
+                  Text="Expected one Compile item for $(ExpectedGeneratedSource)." />
               </Target>
             </Project>
             """);
@@ -287,6 +292,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
                 <ImplicitUsings>enable</ImplicitUsings>
                 <Nullable>enable</Nullable>
                 <RootNamespace>Generated</RootNamespace>
+                <ExpectedGeneratedSource>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', 'BasicStructure.SpreadsheetAsData.g.cs'))</ExpectedGeneratedSource>
                 <RestoreProjectStyle>None</RestoreProjectStyle>
               </PropertyGroup>
 
@@ -301,7 +307,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
                 <ItemGroup>
                   <_SpreadsheetAsDataExpectedGeneratedCompile
                     Include="@(Compile)"
-                    Condition="'%(Compile.Filename)%(Compile.Extension)' == 'BasicStructure.SpreadsheetAsData.g.cs' and '%(Compile.DependentUpon)' == 'BasicStructure.xlsx'" />
+                    Condition="'%(Compile.FullPath)' == '$(ExpectedGeneratedSource)'" />
                   <_SpreadsheetAsDataVisibleGeneratedNonCompile
                     Include="@(None);@(Content)"
                     Condition="'%(Filename)%(Extension)' == 'BasicStructure.SpreadsheetAsData.g.cs'" />
@@ -311,11 +317,11 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
                 </ItemGroup>
 
                 <Error
-                  Condition="'%(Compile.Filename)%(Compile.Extension)' == 'BasicStructure.SpreadsheetAsData.g.cs' and '%(Compile.DependentUpon)' != 'BasicStructure.xlsx'"
+                  Condition="'%(_SpreadsheetAsDataExpectedGeneratedCompile.Identity)' != '' and '%(_SpreadsheetAsDataExpectedGeneratedCompile.DependentUpon)' != 'BasicStructure.xlsx'"
                   Text="Generated source was not nested under the Excel file." />
                 <Error
-                  Condition="'@(_SpreadsheetAsDataExpectedGeneratedCompile)' == ''"
-                  Text="Generated source was not declared as Compile with Excel nesting metadata." />
+                  Condition="'@(_SpreadsheetAsDataExpectedGeneratedCompile->Count())' != '1'"
+                  Text="Expected one Compile item for $(ExpectedGeneratedSource)." />
                 <Error
                   Condition="'@(_SpreadsheetAsDataVisibleGeneratedNonCompile)' != ''"
                   Text="Generated source was also visible as non-Compile item." />
