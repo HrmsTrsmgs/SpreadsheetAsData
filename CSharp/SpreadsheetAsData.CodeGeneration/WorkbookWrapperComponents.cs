@@ -1,5 +1,4 @@
-﻿using System.Globalization;
-using Marimo.SpreadsheetAsData;
+﻿using Marimo.SpreadsheetAsData;
 using static Marimo.SpreadsheetAsData.CodeGeneration.GeneratedTypeNames;
 namespace Marimo.SpreadsheetAsData.CodeGeneration;
 
@@ -259,7 +258,7 @@ static class WorkbookWrapperComponents
     {
         var propertyName = options.GeneratedName(table.Name);
         var attributeDeclaration =
-            table.Name.ToCSharpIdentifier() == propertyName
+            MatchesAutomaticDataPropertyName(table.Name, propertyName)
                 ? ""
                 : $"    [{ReferencedAttributeName(table.Worksheet.Book, options)}({StringLiteral(table.Name)})]{Environment.NewLine}";
 
@@ -304,6 +303,10 @@ static class WorkbookWrapperComponents
             """;
     }
 
+    /// <summary>コンパイル後にもExcel名から自動で対応付けられるプロパティ名かどうかを返します。</summary>
+    static bool MatchesAutomaticDataPropertyName(string sourceName, string propertyName) =>
+        sourceName.ToCSharpIdentifier() == propertyName && propertyName.IdentifierValue == propertyName;
+
     /// <summary>
     /// 自動名前変換では対応できない定義名の属性を生成します。
     /// </summary>
@@ -313,8 +316,7 @@ static class WorkbookWrapperComponents
         CodeGenerationOptions options)
     {
         // コンパイル後の識別子では書式文字が無視されるため、属性で元の定義名を保持します。
-        if (propertyName == definedName.Name.ToCSharpIdentifier()
-            && !propertyName.Any(it => char.GetUnicodeCategory(it) == UnicodeCategory.Format))
+        if (MatchesAutomaticDataPropertyName(definedName.Name, propertyName))
         {
             return "";
         }

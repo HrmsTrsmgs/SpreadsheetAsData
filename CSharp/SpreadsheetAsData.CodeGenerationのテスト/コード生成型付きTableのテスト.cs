@@ -249,7 +249,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
     public void 生成されたBook型のReplaceはOpenで欠落を許すと存在しないテーブルを飛ばします()
     {
         var filePath = temporaryFiles.Copy(BasicStructureExcelFilePath);
-        RenameProductListTable(filePath, "OtherProducts");
+        RenameTable(filePath, "ProductList", "OtherProducts");
         var generatedAssembly = GeneratedCodeInspection.AssemblyFrom(
             GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath));
         var bookType = generatedAssembly.GeneratedType("BasicStructureBook");
@@ -266,6 +266,34 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         var untouched = tested.Tables["OtherProducts"].Rows.Single();
         untouched["Id"].TypedValue.Value.Should().Be(1d);
         untouched["Name"].TypedValue.Value.Should().Be("product-a");
+    }
+
+    /// <summary>書式文字が生成名から除かれても、生成Dataは読み取りと置換で同じ表を参照します。</summary>
+    [Fact]
+    public void 生成Bookは書式文字を含む表のデータを読み書きできます()
+    {
+        using var input = MSBuild連携テストプロジェクト.Create();
+        var filePath = input.AddBasicStructureExcel("BasicStructure.xlsx");
+        const string excelTableName = "sales\u200C_detail";
+        RenameTable(filePath, "sales_detail", excelTableName);
+        var generatedAssembly = GeneratedCodeInspection.AssemblyFrom(
+            GeneratedCodeInspection.GenerateSources(filePath));
+        var bookType = generatedAssembly.GeneratedType("BasicStructureBook");
+        using var book = bookType.InvokeStaticMethod<Workbook>("Open", filePath);
+        dynamic bookAccessor = book;
+
+        object tested = bookAccessor.Read();
+        var rows = (IEnumerable<object>?)PropertyValue(tested, "Sales_detail");
+
+        rows.Should().NotBeNull();
+        rows.Select(it => PropertyValue(it, "Amount")).Should().Equal(10.5d, 20.5d);
+
+        dynamic replacement = tested;
+        replacement.Sales_detail = (dynamic)CreateRows(rows.First().GetType(), (1, 99.5, "更新"));
+        bookAccessor.Replace(replacement);
+
+        book.Tables[excelTableName].Rows.Select(it => it["Amount"].TypedValue.Value)
+            .Should().Equal(99.5d, 20.5d);
     }
 
     /// <summary>生成されたBook型のReplaceはOpenで欠落を許すと存在する列に書き込みます。</summary>
@@ -381,15 +409,15 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         return rows;
     }
 
-    /// <summary>ブックのテーブル名を変更し、生成時と実行時で名前が異なる状態を用意します。</summary>
-    static void RenameProductListTable(string filePath, string name)
+    /// <summary>コピーしたブック内のテーブルの名前と表示名を変更します。</summary>
+    static void RenameTable(string filePath, string sourceName, string name)
     {
         using var document = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(filePath, true);
         var table = (
             from sheet in document.WorkbookPart!.WorksheetParts
             from part in sheet.TableDefinitionParts
             let candidate = part.Table
-            where candidate?.Name?.Value == "ProductList"
+            where candidate?.Name?.Value == sourceName
             select candidate
         ).Single() ?? throw new InvalidDataException();
         table.Name = name;
