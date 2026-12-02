@@ -177,13 +177,7 @@ public class Workbookのテスト : IDisposable
     public void Openは空ファイルを拒否し失敗後にファイルを解放します()
     {
         var filePath = temporaryFiles.Copy("空ファイル.xlsx");
-        var tested =
-            () =>
-            {
-                using var book = Workbook.Open(filePath);
-            };
-
-        tested.Should().Throw<Exception>();
+        AssertOpenFails(() => Workbook.Open(filePath));
         using var stream = File.Open(filePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
         stream.Length.Should().Be(0);
     }
@@ -237,13 +231,7 @@ public class Workbookのテスト : IDisposable
     {
         using var source = new MemoryStream();
         using Stream stream = seekable ? source : new NonSeekableReadStream(source);
-        var tested =
-            () =>
-            {
-                using var book = Workbook.Open(stream);
-            };
-
-        tested.Should().Throw<Exception>();
+        AssertOpenFails(() => Workbook.Open(stream));
         stream.CanRead.Should().BeTrue();
         source.ToArray().Should().BeEmpty();
     }
@@ -257,17 +245,27 @@ public class Workbookのテスト : IDisposable
 
         using (var stream = File.Open(filePath, FileMode.Open, FileAccess.Write))
         {
-            var tested =
-                () =>
-                {
-                    using var book = Workbook.Open(stream);
-                };
-
-            tested.Should().Throw<Exception>();
+            AssertOpenFails(() => Workbook.Open(stream));
             stream.CanWrite.Should().BeTrue();
         }
 
         File.ReadAllBytes(filePath).Should().Equal(original);
+    }
+
+    /// <summary>Openによる失敗だけを検証し、開けてしまった場合は検証後に閉じます。</summary>
+    static void AssertOpenFails(Func<Workbook> open)
+    {
+        Workbook? opened = null;
+        Action attempt = () => opened = open();
+
+        try
+        {
+            attempt.Should().Throw<Exception>();
+        }
+        finally
+        {
+            opened?.Dispose();
+        }
     }
 
     /// <summary>Openは再圧縮でサイズが増えるブックも固定容量のMemoryStreamで開いて閉じられます。</summary>
@@ -684,16 +682,9 @@ public class Workbookのテスト : IDisposable
     {
         using var tested = Workbook.Open(@"TestData\テーブル.xlsx");
 
-        var action =
-            () =>
-            {
-                _ =
-                    tested.ReadTable<TestMappedRow>("missing")
-                        .ToArray();
-            };
+        Action action = () => tested.ReadTable<TestMappedRow>("missing");
 
-        action
-            .Should().Throw<KeyNotFoundException>();
+        action.Should().Throw<KeyNotFoundException>();
     }
 
     /// <summary>Saveはブックを閉じる前に元ファイルへ変更を反映します。</summary>
