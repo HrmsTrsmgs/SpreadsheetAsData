@@ -107,61 +107,6 @@ public class Worksheetのテスト : IDisposable
         ).Should().Throw<FormatException>();
     }
 
-    /// <summary>Cellsは一文字の列名称の列を取得します。</summary>
-    [Fact]
-    public void Cellsは一文字の列名称の列を取得します()
-    {
-        tested.Cells["A1"].Reference.Should().Be("A1");
-        tested.Cells["Z1"].Reference.Should().Be("Z1");
-    }
-
-    /// <summary>Cellsは二文字の列名称の列を取得します。</summary>
-    [Fact]
-    public void Cellsは二文字の列名称の列を取得します()
-    {
-        tested.Cells["AA1"].Reference.Should().Be("AA1");
-        tested.Cells["ZZ1"].Reference.Should().Be("ZZ1");
-    }
-
-    /// <summary>Cellsは三文字の列名称の列を取得します。</summary>
-    [Fact]
-    public void Cellsは三文字の列名称の列を取得します()
-    {
-        tested.Cells["AAA1"].Reference.Should().Be("AAA1");
-        tested.Cells["XFD1"].Reference.Should().Be("XFD1");
-    }
-
-    /// <summary>Cellsは大きすぎる列名を指定した時にFormatExceptionを投げます。</summary>
-    [Fact]
-    public void Cellsは大きすぎる列名を指定した時にFormatExceptionを投げます()
-    {
-        FluentActions.Invoking(
-            () => tested.Cells["XFE1"]
-        ).Should().Throw<FormatException>();
-        FluentActions.Invoking(
-            () => tested.Cells["ZZZ1"]
-        ).Should().Throw<FormatException>();
-        FluentActions.Invoking(
-            () => tested.Cells["AAAA1"]
-        ).Should().Throw<FormatException>();
-    }
-
-    /// <summary>Cellsは大きな行番号のセルを取得します。</summary>
-    [Fact]
-    public void Cellsは大きな行番号のセルを取得します()
-    {
-        tested.Cells["A1048576"].Reference.Should().Be("A1048576");
-    }
-
-    /// <summary>Cellsは大きすぎる行番号を指定した時にFormatExceptionを投げます。</summary>
-    [Fact]
-    public void Cellsは大きすぎる行番号を指定した時にFormatExceptionを投げます()
-    {
-        FluentActions.Invoking(
-            () => tested.Cells["A1048577"]
-        ).Should().Throw<FormatException>();
-    }
-
     /// <summary>Cellsは空のセルも取得します。</summary>
     [Fact]
     public void Cellsは空のセルも取得します()

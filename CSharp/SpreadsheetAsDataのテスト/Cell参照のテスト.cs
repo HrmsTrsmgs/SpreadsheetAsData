@@ -44,6 +44,15 @@ public class Cell参照のテスト : IDisposable
         tested.Should().BeSameAs(sheet2.Cells["E25"]);
     }
 
+    /// <summary>座標専用のCellsは、シートローカルに存在する定義名もセル参照としては受け付けません。</summary>
+    [Fact]
+    public void WorksheetのCellsはシートローカルの定義名を拒否します()
+    {
+        var read = () => sheet2.Cells["cell_name"];
+
+        read.Should().Throw<FormatException>();
+    }
+
     /// <summary>WorkbookのCellはシート名と列番号と行番号からWorksheetと同じセルを取得します。</summary>
     [Fact]
     public void WorkbookのCellはシート名と列番号と行番号からWorksheetと同じセルを取得します()
