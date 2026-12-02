@@ -90,18 +90,9 @@ public class Cellのテスト : IDisposable
     [Fact]
     public void Valueプロパティは現在カルチャーに依存せず数値を読み込めます()
     {
-        var originalCulture = CultureInfo.CurrentCulture;
+        using var culture = new CultureScope(CultureInfo.GetCultureInfo("de-DE"));
 
-        try
-        {
-            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
-
-            (a1.Value as object).Should().Be(1.1);
-        }
-        finally
-        {
-            CultureInfo.CurrentCulture = originalCulture;
-        }
+        (a1.Value as object).Should().Be(1.1);
     }
 
     [Theory]
@@ -394,25 +385,14 @@ public class Cellのテスト : IDisposable
     [Fact]
     public void Valueプロパティは現在カルチャーに依存せず数値を書き込めます()
     {
-        var originalCulture = CultureInfo.CurrentCulture;
-
-        try
+        using (new CultureScope(CultureInfo.GetCultureInfo("de-DE")))
         {
-            using var book = Workbook.Open(temporaryFiles.Copy("Book1.xlsx"));
-            var tested = book.Sheets["いろいろなデータ"].Cells["A1"];
-
-            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
-
-            tested.Value = 12.34;
-
-            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
-
-            (tested.Value as object).Should().Be(12.34);
+            a1.Value = 12.34;
         }
-        finally
-        {
-            CultureInfo.CurrentCulture = originalCulture;
-        }
+
+        using var readCulture = new CultureScope(CultureInfo.InvariantCulture);
+
+        (a1.Value as object).Should().Be(12.34);
     }
 
     /// <summary>Valueプロパティは文字列を書き込めます。</summary>
@@ -708,5 +688,19 @@ public class Cellのテスト : IDisposable
     {
         a1.ColumnIndex.Should().Be(1U);
         b1.ColumnIndex.Should().Be(2U);
+    }
+
+    /// <summary>テスト実行中に現在のカルチャーを変更し、スコープを抜けると復元します。</summary>
+    sealed class CultureScope : IDisposable
+    {
+        /// <summary>スコープ開始時のカルチャーです。</summary>
+        readonly CultureInfo originalCulture = CultureInfo.CurrentCulture;
+
+        /// <summary>現在のカルチャーを指定されたカルチャーに変更します。</summary>
+        /// <param name="culture">スコープ内で使用するカルチャー。</param>
+        public CultureScope(CultureInfo culture) => CultureInfo.CurrentCulture = culture;
+
+        /// <summary>スコープ開始時のカルチャーに戻します。</summary>
+        public void Dispose() => CultureInfo.CurrentCulture = originalCulture;
     }
 }
