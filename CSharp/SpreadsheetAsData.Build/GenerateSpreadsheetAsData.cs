@@ -76,8 +76,8 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
         try
         {
             var dictionaryFilePath = DictionaryFilePath(excelFilePath);
-            var generatedNamespace = GeneratedNamespace(excelFile);
-            var fingerprint = Fingerprint(excelFilePath, dictionaryFilePath, generatedNamespace, runtimeWorkbookPath);
+            var options = ResolveOptions(excelFile, runtimeWorkbookPath);
+            var fingerprint = Fingerprint(excelFilePath, dictionaryFilePath, options.Namespace, runtimeWorkbookPath);
 
             var stampFilePath = StampFilePath(runtimeWorkbookPath, outputFilePath);
 
@@ -86,42 +86,22 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
                 return;
             }
 
-            var nameMappings = LoadNameMappings(dictionaryFilePath, excelFilePath);
-
-            void ConfigureOptions(CodeGenerationOptions options)
-            {
-                options.Namespace = generatedNamespace;
-                options.NameMappings = nameMappings;
-                options.RuntimeWorkbookPath = runtimeWorkbookPath;
-            }
-
+            options.NameMappings = LoadNameMappings(dictionaryFilePath, excelFilePath);
             if (Log.HasLoggedErrors)
             {
                 return;
             }
 
-            foreach (var diagnostic in
-                WorkbookWrapperGenerator.GenerateDiagnostics(
-                    excelFilePath,
-                    ConfigureOptions))
-            {
-                LogDiagnostic(excelFilePath, diagnostic);
-            }
-
-            if (Log.HasLoggedErrors)
+            var source = WorkbookWrapperGenerator.GenerateSourceAfterDiagnostics(
+                excelFilePath, options, diagnostics => LogDiagnostics(excelFilePath, diagnostics));
+            if (source is null)
             {
                 return;
             }
-
-            var sources =
-                WorkbookWrapperGenerator.GenerateSources(
-                    excelFilePath,
-                    ConfigureOptions);
 
             // どちらも生成ファイル名を持つ絶対パスなので、親ディレクトリがあります。
             Directory.CreateDirectory(Path.GetDirectoryName(outputFilePath)!);
             Directory.CreateDirectory(Path.GetDirectoryName(stampFilePath)!);
-            var source = sources.Single();
             WriteIfChanged(outputFilePath, source);
             WriteIfChanged(stampFilePath, StampContent(fingerprint, source));
         }
@@ -132,17 +112,17 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
         }
     }
 
-    /// <summary>
-    /// 項目ごとの指定を優先し、未指定ならプロジェクトの既定名前空間を使用します。
-    /// </summary>
-    string GeneratedNamespace(ITaskItem excelFile)
+    /// <summary>項目、プロジェクト、生成器の既定値の順で名前空間を解決します。</summary>
+    CodeGenerationOptions ResolveOptions(ITaskItem excelFile, string runtimeWorkbookPath)
     {
+        var options = new CodeGenerationOptions { RuntimeWorkbookPath = runtimeWorkbookPath };
         var itemNamespace = excelFile.GetMetadata("Namespace");
-        return !string.IsNullOrEmpty(itemNamespace)
+
+        options.Namespace = !string.IsNullOrEmpty(itemNamespace)
             ? itemNamespace
-        : !string.IsNullOrEmpty(RootNamespace)
-            ? RootNamespace
-        : "Generated";
+            : !string.IsNullOrEmpty(RootNamespace) ? RootNamespace : options.Namespace;
+
+        return options;
     }
 
     /// <summary>辞書を読み込みます。辞書の指定がなければ空の対応表を使います。</summary>
@@ -168,6 +148,17 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
 
             return [];
         }
+    }
+
+    /// <summary>発生順に診断を通知し、生成を続行できるか返します。</summary>
+    bool LogDiagnostics(string excelFilePath, CodeGenerationDiagnostic[] diagnostics)
+    {
+        foreach (var diagnostic in diagnostics)
+        {
+            LogDiagnostic(excelFilePath, diagnostic);
+        }
+
+        return !Log.HasLoggedErrors;
     }
 
     /// <summary>生成器の診断を入力ブックに関連付けてMSBuildへ通知します。</summary>

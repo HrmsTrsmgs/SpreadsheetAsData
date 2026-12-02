@@ -112,10 +112,12 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// <summary>
     /// Excel項目ごとのNamespaceメタデータを指定してMSBuildタスクを実行します。
     /// </summary>
-    /// <param name="excelFiles">Excelファイルの絶対パスと生成先名前空間。</param>
+    /// <param name="excelFiles">Excelファイルの絶対パスと項目ごとの名前空間。</param>
+    /// <param name="rootNamespace">プロジェクトの既定名前空間。</param>
     /// <returns>タスクの実行結果。</returns>
     internal MSBuild連携タスク実行結果 Generate(
-        IEnumerable<(string FilePath, string Namespace)> excelFiles)
+        IEnumerable<(string FilePath, string Namespace)> excelFiles,
+        string rootNamespace = "Generated")
     {
         var buildEngine = new RecordingBuildEngine();
         var task =
@@ -131,7 +133,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
                            })
                     ],
                 ProjectDirectory = DirectoryPath,
-                RootNamespace = "Generated",
+                RootNamespace = rootNamespace,
                 IntermediateOutputPath = Path.Combine("obj", Configuration, TargetFramework)
             };
 

@@ -471,6 +471,39 @@ public sealed class MSBuild連携タスクのテスト
         book.PropertyNames.Should().NotContain(it => absentNames.Contains(it));
     }
 
+    /// <summary>項目に名前空間の指定がなければ、プロジェクトまたは生成器の既定値を使用します。</summary>
+    /// <param name="rootNamespace">プロジェクトの既定名前空間。未指定の場合は空文字列。</param>
+    /// <param name="expectedNamespace">生成される名前空間。</param>
+    [Theory]
+    [InlineData("", "Generated")]
+    [InlineData("ProjectModel", "ProjectModel")]
+    public void 項目で名前空間を指定しない場合は既定値を使います(string rootNamespace, string expectedNamespace)
+    {
+        using var project = MSBuild連携テストプロジェクト.Create();
+        var excelFilePath = project.AddBasicStructureExcel("BasicStructure.xlsx");
+
+        var tested = project.Generate([(excelFilePath, "")], rootNamespace);
+
+        tested.Succeeded.Should().BeTrue();
+        tested.SingleGeneratedSource.Should().Contain($"namespace {expectedNamespace};");
+    }
+
+    /// <summary>生成名の診断エラーでソースとスタンプの作成を止めます。</summary>
+    [Fact]
+    public void 生成名の衝突を報告した場合はソースとスタンプを作成しません()
+    {
+        using var project = MSBuild連携テストプロジェクト.Create();
+        var excelFilePath = project.AddBasicStructureExcel("BasicStructure.xlsx");
+        project.AddProjectDictionaryFor("BasicStructure.xlsx", """{ "SalesData": "Read" }""");
+
+        var tested = project.Generate(excelFilePath);
+
+        tested.Succeeded.Should().BeFalse();
+        tested.Errors.Should().ContainSingle().Which.Code.Should().Be("SASD001");
+        File.Exists(project.GeneratedFilePathFor("BasicStructure.xlsx")).Should().BeFalse();
+        Directory.Exists(Path.Combine(project.DirectoryPath, "obj")).Should().BeFalse();
+    }
+
     /// <summary>不正な辞書JSONでは辞書ファイルを示して失敗します。</summary>
     [Fact]
     public void 不正な辞書JSONでは辞書ファイルを示して失敗します()
