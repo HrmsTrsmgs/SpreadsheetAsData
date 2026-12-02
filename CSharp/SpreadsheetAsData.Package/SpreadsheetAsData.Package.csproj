@@ -24,18 +24,23 @@
   <Target
     Name="AddSpreadsheetAsDataBuildToolsToPackage"
     Returns="@(TfmSpecificPackageFile)">
+    <PropertyGroup>
+      <_SpreadsheetAsDataBuildProject>..\SpreadsheetAsData.Build\SpreadsheetAsData.Build.csproj</_SpreadsheetAsDataBuildProject>
+      <_SpreadsheetAsDataBuildProperties>Configuration=$(Configuration);TargetFramework=net11.0</_SpreadsheetAsDataBuildProperties>
+    </PropertyGroup>
+
     <MSBuild
       Condition="'$(NoBuild)' != 'true'"
-      Projects="..\SpreadsheetAsData.Build\SpreadsheetAsData.Build.csproj"
+      Projects="$(_SpreadsheetAsDataBuildProject)"
       Targets="Build"
-      Properties="Configuration=$(Configuration);TargetFramework=net11.0" />
+      Properties="$(_SpreadsheetAsDataBuildProperties)" />
 
-    <ItemGroup>
-      <TfmSpecificPackageFile
-        Include="..\SpreadsheetAsData.Build\bin\$(Configuration)\net11.0\**\*.*">
-        <PackagePath>tools\net11.0\%(RecursiveDir)%(Filename)%(Extension)</PackagePath>
-      </TfmSpecificPackageFile>
-    </ItemGroup>
+    <MSBuild
+      Projects="$(_SpreadsheetAsDataBuildProject)"
+      Targets="AddSpreadsheetAsDataBuildToolsToPackage"
+      Properties="$(_SpreadsheetAsDataBuildProperties)">
+      <Output TaskParameter="TargetOutputs" ItemName="TfmSpecificPackageFile" />
+    </MSBuild>
   </Target>
 
 </Project>
