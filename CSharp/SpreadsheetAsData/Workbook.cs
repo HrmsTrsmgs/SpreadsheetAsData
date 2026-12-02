@@ -420,7 +420,7 @@ public partial class Workbook : IDisposable
     /// <summary>
     /// ブックへの変更を、指定した出力Streamへ保存します。
     /// </summary>
-    /// <param name="destination">保存先のStream。</param>
+    /// <param name="destination">読み取りと書き込みが可能な保存先のStream。</param>
     /// <remarks>
     /// 正常終了時点で出力を完了します。ブックを閉じる必要はありません。
     /// 元ファイル・元Streamは変更せず、出力先のStreamも閉じません。
