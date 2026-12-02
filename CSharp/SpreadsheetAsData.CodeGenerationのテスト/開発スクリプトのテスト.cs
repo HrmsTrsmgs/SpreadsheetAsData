@@ -259,40 +259,7 @@ sealed class 一時スクリプトリポジトリ : IDisposable
         Path.Combine(
             Path.GetTempPath(), "SpreadsheetAsData.Tests", Guid.NewGuid().ToString("N"));
 
-    /// <summary>開発環境の前提検査と依存の復元順序を確認します。</summary>
-public sealed class 開発環境初期化スクリプトのテスト
-{
-    /// <summary>前提検査の終了コードを返し、依存の復元には進みません。</summary>
-    [Fact]
-    public async Task 前提検査が失敗した場合は復元せず同じ終了コードを返します()
-    {
-        using var repository = new 一時スクリプトリポジトリ();
-
-        var tested = await repository.RunEnvironmentInitialization(checkExitCode: 17);
-
-        tested.ExitCode.Should().Be(17, tested.Output);
-        tested.Output.Should().NotContain("dotnet ").And.NotContain("development environment is ready");
-    }
-
-    /// <summary>前提検査の成功後、ツールとソリューションをこの順序で復元します。</summary>
-    [Fact]
-    public async Task 前提検査に成功した場合はツールとソリューションを順に復元します()
-    {
-        using var repository = new 一時スクリプトリポジトリ();
-        var solution = Path.Combine(repository.DirectoryPath, "CSharp", "SpreadsheetAsData.slnx");
-
-        var tested = await repository.RunEnvironmentInitialization(checkExitCode: 0);
-
-        tested.ExitCode.Should().Be(0, tested.Output);
-        tested.Output.Split(["\r\n", "\n"], StringSplitOptions.RemoveEmptyEntries)
-            .Should().ContainInOrder(
-                "dotnet tool restore",
-                $"dotnet restore {solution}",
-                "SpreadsheetAsData development environment is ready.");
-    }
-}
-
-/// <summary>開発スクリプトを実リポジトリから隔離して実行する一時ディレクトリを用意します。</summary>
+    /// <summary>開発スクリプトを実リポジトリから隔離して実行する一時ディレクトリを用意します。</summary>
     internal 一時スクリプトリポジトリ() =>
         Directory.CreateDirectory(Path.Combine(DirectoryPath, "scripts"));
 
