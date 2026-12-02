@@ -11,11 +11,6 @@ public class CellRangeCollection
     readonly Dictionary<(CellName TopLeft, CellName BottomRight), CellRange> cache = [];
 
     /// <summary>
-    /// 同じ名前参照に対して同じ <see cref="CellRange"/> インスタンスを返すためのキャッシュです。
-    /// </summary>
-    readonly NamedRangeCache namedRangeCache;
-
-    /// <summary>
     /// セル範囲が属するワークシートです。
     /// </summary>
     readonly Worksheet sheet;
@@ -24,11 +19,7 @@ public class CellRangeCollection
     /// 指定したワークシート上のセル範囲コレクションを作成します。
     /// </summary>
     /// <param name="sheet">範囲参照を解決するワークシート。</param>
-    internal CellRangeCollection(Worksheet sheet)
-    {
-        this.sheet = sheet;
-        namedRangeCache = new(sheet.FindNamedRange);
-    }
+    internal CellRangeCollection(Worksheet sheet) => this.sheet = sheet;
 
     /// <summary>
     /// 左上セルと右下セルを指定してセル範囲を取得します。
@@ -64,7 +55,7 @@ public class CellRangeCollection
     {
         get
         {
-            if (namedRangeCache.Find(reference) is { } namedRange)
+            if (sheet.NamedRanges.Find(reference) is { } namedRange)
             {
                 return namedRange;
             }

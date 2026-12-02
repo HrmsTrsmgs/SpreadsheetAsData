@@ -40,23 +40,71 @@ public class DefinedNameのテスト
         FindDefinedName(book, "cell_name").Worksheet.Should().BeSameAs(book.Sheets["Sheet2"]);
     }
 
-    /// <summary>ブックスコープの定義名のRangeはブックの範囲と同じインスタンスを返します。</summary>
-    [Fact]
-    public void Rangeはブックスコープの定義名に対応するブックの範囲を返します()
+    /// <summary>ブックスコープの定義名とブックのRangeは取得順にかかわらず同じ範囲を返します。</summary>
+    /// <param name="rangeFirst">ブックのRangeから先に取得する場合はtrue。</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Rangeはブックスコープの定義名に対応するブックの範囲を返します(bool rangeFirst)
     {
         using var book = Workbook.Open(@"TestData\定義名.xlsx");
 
-        FindDefinedName(book, "book_cell").Range.Should().BeSameAs(book.Range["book_cell"]);
+        var (first, second) = rangeFirst
+            ? (book.Range["book_cell"], FindDefinedName(book, "book_cell").Range)
+            : (FindDefinedName(book, "book_cell").Range, book.Range["book_cell"]);
+
+        second.Should().BeSameAs(first);
     }
 
-    /// <summary>ワークシートスコープの定義名のRangeはワークシートの範囲と同じインスタンスを返します。</summary>
-    [Fact]
-    public void Rangeはワークシートスコープの定義名に対応するシートの範囲を返します()
+    /// <summary>ローカル定義名とシートのRangeは取得順にかかわらず同じ範囲を返します。</summary>
+    /// <param name="rangeFirst">シートのRangeから先に取得する場合はtrue。</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Rangeはワークシートスコープの定義名に対応するシートの範囲を返します(bool rangeFirst)
     {
         using var book = Workbook.Open(@"TestData\定義名.xlsx");
+        var sheet = book.Sheets["Sheet2"];
 
-        FindDefinedName(book, "cell_name", worksheetName: "Sheet2").Range
-            .Should().BeSameAs(book.Sheets["Sheet2"].Range["cell_name"]);
+        var (first, second) = rangeFirst
+            ? (sheet.Range["cell_name"], FindDefinedName(book, "cell_name", worksheetName: "Sheet2").Range)
+            : (FindDefinedName(book, "cell_name", worksheetName: "Sheet2").Range, sheet.Range["cell_name"]);
+
+        second.Should().BeSameAs(first);
+    }
+
+    /// <summary>同じスコープに重複した名前がある場合は、範囲を指す定義を列挙した時点で失敗します。</summary>
+    /// <param name="worksheetScope">シートのローカルスコープで重複させる場合はtrue。</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DefinedNamesは重複名の範囲を解決する時点で失敗します(bool worksheetScope)
+    {
+        using var book = Workbook.Open(@"TestData\定義名.xlsx");
+        book.WorkbookXml.DefinedNames =
+            new(
+                new Spreadsheet.DefinedName("SUM(1,2)") { Name = "Repeated", LocalSheetId = worksheetScope ? 1u : null },
+                new Spreadsheet.DefinedName("Sheet2!$B$23") { Name = "Repeated", LocalSheetId = worksheetScope ? 1u : null });
+
+        using var definitions = book.DefinedNames.GetEnumerator();
+        definitions.MoveNext().Should().BeTrue();
+
+        var next = definitions.MoveNext;
+
+        next.Should().ThrowExactly<InvalidOperationException>();
+    }
+
+    /// <summary>解析できるセル参照でも、参照先シートを含まない定義名は列挙時に解決できません。</summary>
+    [Fact]
+    public void DefinedNamesは参照先シートを指定しないセル参照の定義名を拒否します()
+    {
+        using var book = Workbook.Open(@"TestData\定義名.xlsx");
+        book.WorkbookXml.DefinedNames =
+            new(new Spreadsheet.DefinedName("$B$23") { Name = "Unqualified" });
+
+        var enumerate = () => book.DefinedNames.Single();
+
+        enumerate.Should().ThrowExactly<NotImplementedException>();
     }
 
     /// <summary>Valueは定義名の数値定数を返します。</summary>

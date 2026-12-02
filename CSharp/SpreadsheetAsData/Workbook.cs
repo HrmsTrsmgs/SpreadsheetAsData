@@ -127,6 +127,7 @@ public partial class Workbook : IDisposable
         this.allowMissingColumns = allowMissingColumns;
         this.allowMissingDefinedNames = allowMissingDefinedNames;
         Document = session.Document;
+        NamedRanges = new(name => FindNamedRange(name));
         Range = new(this);
         Cell = new(this);
         Tables = new(this);
@@ -204,10 +205,19 @@ public partial class Workbook : IDisposable
             return new(name, worksheet, range: null, constantValue: constantValue);
         }
 
-        return CellRangeReference.TryParse(definedName.Text, out _)
-            ? new(name, worksheet, worksheet?.Range[name] ?? Range[name])
+        return CellRangeReference.TryParse(definedName.Text, out var rangeReference)
+            ? new(name, worksheet, ResolveDefinedNameRange(name, worksheet, rangeReference))
             : new(name, worksheet, range: null);
     }
+
+    /// <summary>
+    /// 列挙で解析した参照を、定義名のスコープに対応する範囲キャッシュで使います。
+    /// 未登録の場合は名前からの参照と同じ時点で定義名の一意性を確認します。
+    /// </summary>
+    CellRange? ResolveDefinedNameRange(string name, Worksheet? worksheet, CellRangeReference rangeReference) =>
+        (worksheet?.NamedRanges ?? NamedRanges).Find(
+            name,
+            () => FindNamedRange(name, worksheet?.LocalSheetId, rangeReference));
 
     /// <summary>定義名の式からサポートする定数を取り出します。参照先のセルを評価する処理ではありません。</summary>
     static object? DefinedNameConstant(string text)
@@ -251,8 +261,12 @@ public partial class Workbook : IDisposable
     /// </summary>
     /// <param name="name">解決する定義名。</param>
     /// <param name="localSheetId">シートの位置。省略時はブックスコープ。</param>
+    /// <param name="rangeReference">列挙で解析済みの参照。省略時は選んだ定義名から解析します。</param>
     /// <returns>定義名が表すセル範囲。未定義の場合は null。</returns>
-    internal CellRange? FindNamedRange(string name, uint? localSheetId = null)
+    internal CellRange? FindNamedRange(
+        string name,
+        uint? localSheetId = null,
+        CellRangeReference? rangeReference = null)
     {
         var definedName = FindDefinedName(name, localSheetId);
 
@@ -261,12 +275,12 @@ public partial class Workbook : IDisposable
             return null;
         }
 
-        var rangeReference = CellRangeReference.Parse(definedName.Text);
-        var targetSheet = Sheets[rangeReference.SheetName ?? throw new NotImplementedException()];
+        var reference = rangeReference ?? CellRangeReference.Parse(definedName.Text);
+        var targetSheet = Sheets[reference.SheetName ?? throw new NotImplementedException()];
         return new(
             targetSheet,
-            rangeReference.TopLeft,
-            rangeReference.BottomRight,
+            reference.TopLeft,
+            reference.BottomRight,
             name);
     }
 
@@ -288,6 +302,9 @@ public partial class Workbook : IDisposable
     /// ブック上で有効な範囲参照を解決するコレクションを取得します。
     /// </summary>
     public WorkbookCellRangeCollection Range { get; }
+
+    /// <summary>ブックスコープの定義名から取得した範囲の同一性を保持します。</summary>
+    internal NamedRangeCache NamedRanges { get; }
 
     /// <summary>
     /// ブック上で有効なセル参照を解決するコレクションを取得します。

@@ -82,6 +82,26 @@ public class Cell参照のテスト : IDisposable
         action.Should().Throw<KeyNotFoundException>();
     }
 
+    /// <summary>WorkbookのCellではシート名付きA1形式の単一引数も未定義名として扱います。</summary>
+    [Fact]
+    public void WorkbookのCellは単一引数のシート名付きA1参照を未定義名として扱います()
+    {
+        var read = () => book.Cell["Sheet2!F33"];
+
+        read.Should().ThrowExactly<KeyNotFoundException>();
+    }
+
+    /// <summary>WorkbookのCellは存在する定義名の式をセル参照として解析できない場合に失敗します。</summary>
+    [Fact]
+    public void WorkbookのCellは範囲として解析できない定義名を拒否します()
+    {
+        using var tested = Workbook.Open(@"TestData\定義名の数式\定義名自体が数式.xlsx");
+
+        var read = () => tested.Cell["CalculatedTotal"];
+
+        read.Should().ThrowExactly<FormatException>();
+    }
+
     /// <summary>Cellは存在しないワークシートスコープの名前を指定した場合に<see cref="KeyNotFoundException"/> が報告されることを確認します。</summary>
     [Fact]
     public void Cellは存在しないワークシートスコープの名前を指定した場合に失敗します()

@@ -9,14 +9,16 @@ sealed class NamedRangeCache(Func<string, CellRange?> resolve)
     readonly Dictionary<string, CellRange> ranges = [];
 
     /// <summary>名前に対応する範囲を返します。見つからなかった結果はキャッシュしません。</summary>
-    internal CellRange? Find(string name)
+    /// <param name="name">このスコープの定義名。</param>
+    /// <param name="resolveRange">参照を解析済みの場合に使う解決処理。未登録時だけ呼び出します。</param>
+    internal CellRange? Find(string name, Func<CellRange?>? resolveRange = null)
     {
         if (ranges.TryGetValue(name, out var cached))
         {
             return cached;
         }
 
-        var range = resolve(name);
+        var range = resolveRange is null ? resolve(name) : resolveRange();
         if (range is not null)
         {
             ranges.Add(name, range);

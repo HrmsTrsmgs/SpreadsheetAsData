@@ -23,6 +23,7 @@ public class Worksheet
         Name = name;
         Cells = new CellCollection(this);
         Cell = new(this, resolvesWorksheetNames: true);
+        NamedRanges = new(definedName => Book.FindNamedRange(definedName, LocalSheetId));
         Range = new(this);
     }
 
@@ -50,6 +51,9 @@ public class Worksheet
     /// ワークシート上のセル範囲を取得するコレクションを取得します。
     /// </summary>
     public CellRangeCollection Range { get; }
+
+    /// <summary>このシートのローカル定義名から取得した範囲の同一性を保持します。</summary>
+    internal NamedRangeCache NamedRanges { get; }
 
     /// <summary>
     /// このワークシートに対応する Open XML のシート要素を取得します。
@@ -112,17 +116,9 @@ public class Worksheet
         Book.ResolveNamedRange(name, LocalSheetId);
 
     /// <summary>
-    /// ワークシートスコープに定義名があれば、その範囲を返します。
-    /// </summary>
-    /// <param name="name">解決する定義名。</param>
-    /// <returns>定義名が表すセル範囲。未定義の場合は null。</returns>
-    internal CellRange? FindNamedRange(string name) =>
-        Book.FindNamedRange(name, LocalSheetId);
-
-    /// <summary>
     /// ローカル定義名のスコープに使う、ブック内のシートの位置を取得します。
     /// </summary>
-    uint LocalSheetId =>
+    internal uint LocalSheetId =>
         (uint)(
             from index in Enumerable.Range(0, Book.Sheets.Count)
             where Book.Sheets[index].Name == Name
