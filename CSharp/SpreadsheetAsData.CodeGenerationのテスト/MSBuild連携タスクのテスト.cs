@@ -320,8 +320,7 @@ public sealed class MSBuild連携タスクのテスト
         var tested = project.Generate(excelFilePath);
 
         tested.Succeeded.Should().BeTrue();
-        tested.SingleGeneratedSource
-            .Should().Contain("public SalesSheet Sales => new(this);");
+        AssertGeneratedSheetProperty(tested.SingleGeneratedSource, "Sales", "SalesData");
     }
 
     /// <summary>Excelファイルと同じディレクトリの辞書をプロジェクト直下の辞書より優先します。</summary>
@@ -348,8 +347,7 @@ public sealed class MSBuild連携タスクのテスト
         var tested = project.Generate(excelFilePath);
 
         tested.Succeeded.Should().BeTrue();
-        tested.SingleGeneratedSource
-            .Should().Contain("public SameDirectorySalesSheet SameDirectorySales => new(this);");
+        AssertGeneratedSheetProperty(tested.SingleGeneratedSource, "SameDirectorySales", "SalesData", "ProjectRootSales");
     }
 
     /// <summary>異なるディレクトリにある同名Excelファイルの生成ファイルは衝突しません。</summary>
@@ -379,8 +377,7 @@ public sealed class MSBuild連携タスクのテスト
         var excelFilePath = project.AddBasicStructureExcel(@"Schemas\BasicStructure.xlsx");
 
         project.Generate(excelFilePath).Succeeded.Should().BeTrue();
-        project.GeneratedSourceFor(@"Schemas\BasicStructure.xlsx")
-            .Should().Contain("public SalesDataSheet SalesData => new(this);");
+        AssertGeneratedSheetProperty(project.GeneratedSourceFor(@"Schemas\BasicStructure.xlsx"), "SalesData");
 
         var dictionaryFilePath =
             project.AddProjectDictionaryFor(
@@ -392,8 +389,7 @@ public sealed class MSBuild連携タスクのテスト
                 """);
 
         project.Generate(excelFilePath).Succeeded.Should().BeTrue();
-        project.GeneratedSourceFor(@"Schemas\BasicStructure.xlsx")
-            .Should().Contain("public SalesSheet Sales => new(this);");
+        AssertGeneratedSheetProperty(project.GeneratedSourceFor(@"Schemas\BasicStructure.xlsx"), "Sales", "SalesData");
 
         File.WriteAllText(
             dictionaryFilePath,
@@ -404,14 +400,21 @@ public sealed class MSBuild連携タスクのテスト
             """);
 
         project.Generate(excelFilePath).Succeeded.Should().BeTrue();
-        project.GeneratedSourceFor(@"Schemas\BasicStructure.xlsx")
-            .Should().Contain("public RevenueSheet Revenue => new(this);");
+        AssertGeneratedSheetProperty(project.GeneratedSourceFor(@"Schemas\BasicStructure.xlsx"), "Revenue", "Sales", "SalesData");
 
         File.Delete(dictionaryFilePath);
 
         project.Generate(excelFilePath).Succeeded.Should().BeTrue();
-        project.GeneratedSourceFor(@"Schemas\BasicStructure.xlsx")
-            .Should().Contain("public SalesDataSheet SalesData => new(this);");
+        AssertGeneratedSheetProperty(project.GeneratedSourceFor(@"Schemas\BasicStructure.xlsx"), "SalesData", "Sales", "Revenue");
+    }
+
+    /// <summary>辞書の適用結果を生成Bookのプロパティ名と型で確かめ、以前の名前が残っていないことを確認します。</summary>
+    static void AssertGeneratedSheetProperty(string source, string name, params string[] absentNames)
+    {
+        var book = GeneratedCodeInspection.SyntaxFrom(source).GeneratedType("BasicStructureBook");
+
+        book.Property(name).Type.ToString().Should().Be($"{name}Sheet");
+        book.PropertyNames.Should().NotContain(it => absentNames.Contains(it));
     }
 
     /// <summary>不正な辞書JSONでは辞書ファイルを示して失敗します。</summary>
