@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Packaging = DocumentFormat.OpenXml.Packaging;
 using Spreadsheet = DocumentFormat.OpenXml.Spreadsheet;
@@ -18,6 +19,9 @@ public partial class Workbook : IDisposable
     /// ブック内の定義名とExcelテーブルをデータオブジェクトへ対応付けます。
     /// </summary>
     readonly WorkbookDataMapper dataMapper;
+    /// <summary>同じワークシートのラッパーが、未格納セルのXMLを共有するための表です。</summary>
+    readonly ConditionalWeakTable<Spreadsheet.Worksheet, Dictionary<CellName, Spreadsheet.Cell>> pendingCells = [];
+
     /// <summary>置換時に、対応するExcelテーブルが存在しない項目を飛ばすかを示します。</summary>
     readonly bool allowMissingTables;
     /// <summary>置換時に、行型には存在するがExcelテーブルにない列を飛ばすかを示します。</summary>
@@ -29,6 +33,14 @@ public partial class Workbook : IDisposable
     /// <see cref="Dispose(bool)"/> の多重実行を防ぐための状態です。
     /// </summary>
     bool disposedValue;
+
+    /// <summary>ワークシートにまだ格納されていないセルのXMLを、同じ座標を参照するすべてのラッパーに返します。</summary>
+    /// <param name="worksheet">セルを格納するワークシートのXML。</param>
+    /// <param name="cellName">セルの座標。</param>
+    /// <returns>初回書き込みでワークシートに格納されるセルのXML。</returns>
+    internal Spreadsheet.Cell PendingCell(Spreadsheet.Worksheet worksheet, CellName cellName) =>
+        pendingCells.GetValue(worksheet, static _ => [])
+            .GetValue(cellName, () => new() { CellReference = cellName.ToString() });
 
     /// <summary>
     /// 指定したファイルをブックとして開きます。

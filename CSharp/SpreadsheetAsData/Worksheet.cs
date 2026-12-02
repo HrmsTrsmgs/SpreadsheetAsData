@@ -81,18 +81,17 @@ public class Worksheet
     /// <returns>指定したセル。</returns>
     Cell CreateCell(CellName cellName)
     {
+        var worksheet = WorksheetXml;
         var cellReference = cellName.ToString();
         var cellXml =
             (
-                from xml in WorksheetXml.Descendants<Spreadsheet.Cell>()
+                from xml in worksheet.Descendants<Spreadsheet.Cell>()
                 let reference = xml.CellReference?.Value ?? throw new NotSupportedException()
                 where reference == cellReference
                 select xml
             ).SingleOrDefault();
 
-        return cellXml is null
-            ? new(this, cellReference)
-            : new(this, cellXml);
+        return new(this, cellXml ?? Book.PendingCell(worksheet, cellName));
     }
 
     /// <summary>

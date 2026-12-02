@@ -79,6 +79,21 @@ public sealed class コード生成アクセスのテスト
         (savedBook.Sheets["SalesData"].Cells["XFD1048576"].Value as object).Should().Be("last");
     }
 
+    /// <summary>同じ未格納セルを先に二度取得すると、一方への書き込みがもう一方に反映されます。</summary>
+    [Fact]
+    public void 取得済みの同じ未格納セルから書き込んだ値を読み取れます()
+    {
+        using var book = CompileBookType(BasicStructureExcelFilePath, "BasicStructureBook")
+            .InvokeStaticMethod<Workbook>("Open", BasicStructureExcelFilePath);
+        dynamic bookAccessor = book;
+        Cell writer = bookAccessor.SalesData.Cells["A4"];
+        Cell reader = bookAccessor.SalesData.Cells["A4"];
+
+        writer.Value = "更新後";
+
+        reader.TypedValue.Value.Should().Be("更新後");
+    }
+
     /// <summary>Bookは各Excelテーブルを型付きプロパティとして公開します。</summary>
     [Fact]
     public void Bookは各Excelテーブルを型付きプロパティとして公開します()

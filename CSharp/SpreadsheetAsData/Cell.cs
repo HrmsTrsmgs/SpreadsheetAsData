@@ -24,20 +24,6 @@ public class Cell
     }
 
     /// <summary>
-    /// 指定したセル参照の空白セルを作成します。
-    /// </summary>
-    /// <param name="sheet">セルが属するワークシート。</param>
-    /// <param name="cellReference">A1 形式のセル参照。</param>
-    internal Cell(Worksheet sheet, string cellReference) :
-        this(
-            sheet,
-            new Spreadsheet.Cell
-            {
-                CellReference = new StringValue(cellReference)
-            })
-    { }
-
-    /// <summary>
     /// このセルに対応する Open XML のセル要素を取得します。
     /// </summary>
     internal Spreadsheet.Cell Xml { get; private set; }
@@ -58,6 +44,7 @@ public class Cell
     /// <see cref="DateTime"/> を設定すると、Excelの日付シリアル値として保存します。
     /// ここでの番号はExcelが定義する表示書式IDです。規格上、14は <c>mm-dd-yy</c>、15は <c>d-mmm-yy</c>、
     /// 16は <c>d-mmm</c>、17は <c>mmm-yy</c>、18は <c>h:mm AM/PM</c>、22は <c>m/d/yy h:mm</c> に対応し、実際の表示は地域設定に依存します。
+    /// 同じブック内の同じセルを複数回取得した場合、一方への書き込みは取得済みのもう一方からも読み取れます。
     /// 文字列は部分書式やふりがなを含まない本文として返します。
     /// 文字列を書き換える場合、セル内の部分書式は保持を保証しません。
     /// 値を設定すると、対象セルの既存の数式を削除します。
