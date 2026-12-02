@@ -17,7 +17,10 @@ public sealed class WorkbookWrapperComponentsのテスト : IDisposable
     /// <summary>生成部品の出力比較に使うコード生成設定です。</summary>
     readonly CodeGenerationOptions options = new();
     /// <summary>シートとテーブルを含む基本構造の生成元ブックです。</summary>
-    readonly Workbook basicBook = Workbook.Open(BasicStructureExcelFilePath);
+    Workbook? basicBook;
+
+    /// <summary>基本構造が必要なテストで最初に使うときに生成元を開きます。</summary>
+    Workbook BasicBook => basicBook ??= Workbook.Open(BasicStructureExcelFilePath);
 
     /// <summary>SourceFileは同名の生成型に隠される参照を完全修飾します。</summary>
     /// <param name="generatedName">このケースで検証する生成後のC#名。</param>
@@ -35,7 +38,7 @@ public sealed class WorkbookWrapperComponentsのテスト : IDisposable
         SourceFile(
             BasicStructureExcelFilePath,
             new() { NameMappings = new() { ["sales_detail"] = generatedName } },
-            basicBook)
+            BasicBook)
             .Should().Contain(expected);
     }
 
@@ -50,7 +53,7 @@ public sealed class WorkbookWrapperComponentsのテスト : IDisposable
     [InlineData("throw new InvalidDataException();")]
     public void SourceFileは同名の生成型がない参照を短い表記にします(string expected)
     {
-        SourceFile(BasicStructureExcelFilePath, options, basicBook)
+        SourceFile(BasicStructureExcelFilePath, options, BasicBook)
             .Should().Contain(expected);
     }
 
@@ -61,18 +64,18 @@ public sealed class WorkbookWrapperComponentsのテスト : IDisposable
         SourceFile(
             BasicStructureExcelFilePath,
             new() { NameMappings = new() { ["sales_detail"] = "System" } },
-            basicBook)
+            BasicBook)
             .Should().Contain("Open(Stream stream)");
     }
 
     /// <summary>生成元ブックを閉じます。</summary>
-    public void Dispose() => basicBook.Dispose();
+    public void Dispose() => basicBook?.Dispose();
 
     /// <summary>SheetPropertyDeclarationはBook型のワークシートプロパティ宣言を生成します。</summary>
     [Fact]
     public void SheetPropertyDeclarationはBook型のワークシートプロパティ宣言を生成します()
     {
-        SheetPropertyDeclaration(basicBook.Sheets["SalesData"], options)
+        SheetPropertyDeclaration(BasicBook.Sheets["SalesData"], options)
             .Should().Be(
                 """
 
@@ -87,7 +90,7 @@ public sealed class WorkbookWrapperComponentsのテスト : IDisposable
     [Fact]
     public void SourceFileは生成するCSharpソース全体を生成します()
     {
-        SourceFile(BasicStructureExcelFilePath, options, basicBook)
+        SourceFile(BasicStructureExcelFilePath, options, BasicBook)
             .Should().Be(BasicStructureの期待ソース.Content);
     }
 
@@ -95,7 +98,7 @@ public sealed class WorkbookWrapperComponentsのテスト : IDisposable
     [Fact]
     public void BookTablePropertyDeclarationはBook型のExcelテーブルプロパティ宣言を生成します()
     {
-        BookTablePropertyDeclaration(basicBook.Tables["sales_detail"], options)
+        BookTablePropertyDeclaration(BasicBook.Tables["sales_detail"], options)
             .Should().Be(
                 """
 
@@ -110,7 +113,7 @@ public sealed class WorkbookWrapperComponentsのテスト : IDisposable
     [Fact]
     public void SheetDeclarationはSheet型宣言を生成します()
     {
-        SheetDeclaration(basicBook.Sheets["SalesData"], options)
+        SheetDeclaration(BasicBook.Sheets["SalesData"], options)
             .Should().Be(
                 """
 
@@ -135,7 +138,7 @@ public sealed class WorkbookWrapperComponentsのテスト : IDisposable
     [Fact]
     public void SheetTablePropertyDeclarationはXMLコメント付きでSheet型のExcelテーブルプロパティ宣言を生成します()
     {
-        SheetTablePropertyDeclaration(basicBook.Tables["sales_detail"], options)
+        SheetTablePropertyDeclaration(BasicBook.Tables["sales_detail"], options)
             .Should().Be(
                 """
 
@@ -150,7 +153,7 @@ public sealed class WorkbookWrapperComponentsのテスト : IDisposable
     [Fact]
     public void TableDeclarationはTable型宣言を生成します()
     {
-        TableDeclaration(basicBook.Tables["sales_detail"], options)
+        TableDeclaration(BasicBook.Tables["sales_detail"], options)
             .Should().Be(
                 """
 
@@ -170,7 +173,7 @@ public sealed class WorkbookWrapperComponentsのテスト : IDisposable
     [Fact]
     public void RowDeclarationは行データ型宣言を生成します()
     {
-        RowDeclaration(basicBook.Tables["sales_detail"], options)
+        RowDeclaration(BasicBook.Tables["sales_detail"], options)
             .Should().Be(
                 """
 
@@ -258,7 +261,7 @@ public sealed class WorkbookWrapperComponentsのテスト : IDisposable
     [Fact]
     public void RowPropertyDeclarationは列プロパティ宣言を生成します()
     {
-        RowPropertyDeclaration(basicBook.Tables["sales_detail"].Columns["customer_id"], options)
+        RowPropertyDeclaration(BasicBook.Tables["sales_detail"].Columns["customer_id"], options)
             .Should().Be(
                 """
 
@@ -275,7 +278,7 @@ public sealed class WorkbookWrapperComponentsのテスト : IDisposable
     public void ColumnAttributeDeclarationは列名とプロパティ名が異なる場合にSpreadsheetName属性を生成します()
     {
         ColumnAttributeDeclaration(
-                basicBook.Tables["sales_detail"].Columns["customer_id"],
+                BasicBook.Tables["sales_detail"].Columns["customer_id"],
                 "CustomerId",
                 new())
             .Should().Be(
@@ -290,7 +293,7 @@ public sealed class WorkbookWrapperComponentsのテスト : IDisposable
     public void ColumnAttributeDeclarationは列名とプロパティ名が一致する場合に空文字列を返します()
     {
         ColumnAttributeDeclaration(
-                basicBook.Tables["sales_detail"].Columns["Amount"],
+                BasicBook.Tables["sales_detail"].Columns["Amount"],
                 "Amount",
                 new())
             .Should().Be("");
@@ -307,7 +310,7 @@ public sealed class WorkbookWrapperComponentsのテスト : IDisposable
         string columnName,
         string typeName)
     {
-        ColumnPropertyTypeName(basicBook.Tables["sales_detail"].Columns[columnName])
+        ColumnPropertyTypeName(BasicBook.Tables["sales_detail"].Columns[columnName])
             .Should().Be(typeName);
     }
 }

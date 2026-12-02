@@ -18,6 +18,12 @@ public class Workbookのテスト : IDisposable
     /// <summary>元のテストデータを変更せず、書き込みや保存を確認するための作業ファイルを管理します。</summary>
     readonly TemporaryExcelFiles temporaryFiles = new();
 
+    /// <summary>このテストでファイルロックの取得と解放を確認するコピーのパスです。</summary>
+    string? fileLockPath;
+
+    /// <summary>ファイルロックの確認で最初に使うときだけ、一時コピーを作ります。</summary>
+    string FileLockPath => fileLockPath ??= temporaryFiles.Copy("Book1.xlsx");
+
     /// <summary>このテストで使った一時ファイルを削除します。</summary>
     public void Dispose()
     {
@@ -29,12 +35,11 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Openはファイルを束縛します()
     {
-        var filePath = temporaryFiles.Copy("Book1.xlsx");
-        var tested = Workbook.Open(filePath);
+        var tested = Workbook.Open(FileLockPath);
         try
         {
             FluentActions.Invoking(
-                () => File.Delete(filePath)
+                () => File.Delete(FileLockPath)
             ).Should().Throw<IOException>();
         }
         finally
@@ -47,10 +52,9 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Open中は元ファイルへの他からの書き込みを禁止します()
     {
-        var filePath = temporaryFiles.Copy("Book1.xlsx");
-        using var tested = Workbook.Open(filePath);
+        using var tested = Workbook.Open(FileLockPath);
 
-        FluentActions.Invoking(() => TryOpenForWriting(filePath)).Should().Throw<IOException>();
+        FluentActions.Invoking(() => TryOpenForWriting(FileLockPath)).Should().Throw<IOException>();
     }
 
     /// <summary>Save後も元ファイルへの他からの書き込みを禁止します。</summary>
@@ -610,12 +614,11 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Closeはファイルの束縛を解除します()
     {
-        var filePath = temporaryFiles.Copy("Book1.xlsx");
-        var tested = Workbook.Open(filePath);
+        var tested = Workbook.Open(FileLockPath);
 
         tested.Close();
         FluentActions.Invoking(
-            () => File.Delete(filePath)
+            () => File.Delete(FileLockPath)
         ).Should().NotThrow();
     }
 
@@ -623,12 +626,11 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Disposeはファイルの束縛を解除します()
     {
-        var filePath = temporaryFiles.Copy("Book1.xlsx");
-        using (var tested = Workbook.Open(filePath))
+        using (var tested = Workbook.Open(FileLockPath))
         {
         }
         FluentActions.Invoking(
-            () => File.Delete(filePath)
+            () => File.Delete(FileLockPath)
         ).Should().NotThrow();
     }
 

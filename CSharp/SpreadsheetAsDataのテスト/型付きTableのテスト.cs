@@ -19,21 +19,22 @@ public sealed class 型付きTableのテスト : IDisposable
     /// <summary>Excelの日時列を読み書きするテーブル名です。</summary>
     const string DateTimeTableName = "sales_detail";
 
-    /// <summary>各テストが対象のシートやテーブルを取得する元のブックです。</summary>
-    readonly Workbook book;
+    /// <summary>このテストで列と行型の対応を検証する入力ブックです。</summary>
+    Workbook? tableDataBook;
+
+    /// <summary>共通の入力データが必要になったときにブックを開きます。</summary>
+    Workbook TableDataBook => tableDataBook ??= Workbook.Open(Path.Combine("TestData", TableFileName));
+
     /// <summary>元のテストデータを変更せず、書き込みや保存を確認するための作業ファイルを管理します。</summary>
     readonly TemporaryExcelFiles temporaryFiles = new();
 
-    /// <summary>列と行型の対応を確認するための入力ブックを開きます。</summary>
-    public 型付きTableのテスト()
-    {
-        book = Workbook.Open(Path.Combine("TestData", TableFileName));
-    }
+    /// <summary>保存や再読込を前提としない編集に使う一時コピーを開きます。呼び出し側で閉じます。</summary>
+    Workbook OpenEditableBook() => Workbook.Open(temporaryFiles.Copy(TableFileName));
 
     /// <summary>ブックを閉じてから、このテストで使った一時ファイルを削除します。</summary>
     public void Dispose()
     {
-        book.Close();
+        tableDataBook?.Close();
         temporaryFiles.Dispose();
         GC.SuppressFinalize(this);
     }
@@ -42,7 +43,7 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void 型付きTableは属性で指定した列をプロパティへ設定して各データ行を順に列挙します()
     {
-        book.ReadTable<TestMappedRow>(MappingTableName).Should().BeEquivalentTo(
+        TableDataBook.ReadTable<TestMappedRow>(MappingTableName).Should().BeEquivalentTo(
             [
                 new TestMappedRow
                 {
@@ -97,7 +98,7 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void 型付きTableは明示的な引数なしコンストラクターを持つ構造体へセル値を読み込みます()
     {
-        book.ReadTable<StructWithParameterlessConstructor>(MappingTableName)
+        TableDataBook.ReadTable<StructWithParameterlessConstructor>(MappingTableName)
             .Select(it => it.IntegerValue)
             .Should().Equal(1, 2, 3);
     }
@@ -108,7 +109,7 @@ public sealed class 型付きTableのテスト : IDisposable
     {
         RowWithStaticProperty.文字列 = "shared";
 
-        _ = book.ReadTable<RowWithStaticProperty>(MappingTableName).ToArray();
+        _ = TableDataBook.ReadTable<RowWithStaticProperty>(MappingTableName).ToArray();
 
         RowWithStaticProperty.文字列.Should().Be("shared");
     }
@@ -117,7 +118,7 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void Replaceはstaticプロパティを列へ書き込みません()
     {
-        using var book = Workbook.Open(temporaryFiles.Copy(TableFileName));
+        using var book = OpenEditableBook();
         RowWithStaticProperty.文字列 = "shared";
 
         book.ReadTable<RowWithStaticProperty>(MappingTableName)
@@ -133,7 +134,7 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void 型付きTableは空白セルをnullableなdoubleプロパティのnullとして読み込みます()
     {
-        book.ReadTable<NullableDoubleRow>("空白数値マッピング")
+        TableDataBook.ReadTable<NullableDoubleRow>("空白数値マッピング")
             .Select(it => it.FloatingPointValue)
             .Should().Equal(0d, null);
     }
@@ -142,7 +143,7 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void 型付きTableは空白セルをstringプロパティの空文字列として読み込みます()
     {
-        using var book = Workbook.Open(temporaryFiles.Copy(TableFileName));
+        using var book = OpenEditableBook();
         book.Tables[MappingTableName].Rows.First()["文字列"].Value = null;
 
         book.ReadTable<StringOnlyRow>(MappingTableName)
@@ -154,7 +155,7 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void 型付きTableはデータ行がない場合に空の列挙になります()
     {
-        book.ReadTable<EmptyTableRow>("空行マッピング")
+        TableDataBook.ReadTable<EmptyTableRow>("空行マッピング")
             .Should().BeEmpty();
     }
 
@@ -163,7 +164,7 @@ public sealed class 型付きTableのテスト : IDisposable
     public void Excel側に同名の列があると型付きTableのデータ行を読み取るときに失敗します()
     {
         TableXmlWithDuplicateTextColumn();
-        var tested = book.ReadTable<TestMappedRow>(MappingTableName);
+        var tested = TableDataBook.ReadTable<TestMappedRow>(MappingTableName);
 
         FluentActions.Invoking(() => tested.First())
             .Should().ThrowExactly<InvalidOperationException>();
@@ -175,7 +176,7 @@ public sealed class 型付きTableのテスト : IDisposable
     {
         TableXmlWithDuplicateTextColumn().Reference = "B6:E6";
 
-        book.ReadTable<TestMappedRow>(MappingTableName).Should().BeEmpty();
+        TableDataBook.ReadTable<TestMappedRow>(MappingTableName).Should().BeEmpty();
     }
 
     /// <summary>置換は重複列に到達するまでに対応付けたセルへ書き込みます。</summary>
@@ -183,7 +184,7 @@ public sealed class 型付きTableのテスト : IDisposable
     public void ReplaceはExcel側の同名列に到達するまで先行するセルを書き換えます()
     {
         TableXmlWithDuplicateTextColumn();
-        var tested = book.ReadTable<TestMappedRow>(MappingTableName);
+        var tested = TableDataBook.ReadTable<TestMappedRow>(MappingTableName);
 
         FluentActions.Invoking(() => tested.Replace([new() { IntegerValue = 10 }]))
             .Should().ThrowExactly<InvalidOperationException>();
@@ -195,7 +196,7 @@ public sealed class 型付きTableのテスト : IDisposable
     /// <summary>未使用列を「文字列」に改名し、行型が参照する名前を重複させます。</summary>
     Spreadsheet.Table TableXmlWithDuplicateTextColumn()
     {
-        var table = book.Tables[MappingTableName].TableXml;
+        var table = TableDataBook.Tables[MappingTableName].TableXml;
         var columns = table.TableColumns ?? throw new InvalidDataException();
         columns.Elements<Spreadsheet.TableColumn>()
             .Single(it => it.Name?.Value == "真偽値")
@@ -207,7 +208,7 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void 型付きTableは属性がないプロパティ名を列名として使用します()
     {
-        book.ReadTable<PropertyNameMappedRow>(PropertyNameMappingTableName)
+        TableDataBook.ReadTable<PropertyNameMappedRow>(PropertyNameMappingTableName)
             .Should().BeEquivalentTo(
                 [
                     new PropertyNameMappedRow
@@ -274,7 +275,7 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void Replaceはnullableなdoubleの値とnullを数値と空白として書き込みます()
     {
-        using var book = Workbook.Open(temporaryFiles.Copy(TableFileName));
+        using var book = OpenEditableBook();
 
         book.ReadTable<NullableDoubleRow>(MappingTableName)
             .Replace(
@@ -293,7 +294,7 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void Replaceは文字列プロパティの空文字列を空白セルとして書き込みます()
     {
-        using var book = Workbook.Open(temporaryFiles.Copy(TableFileName));
+        using var book = OpenEditableBook();
 
         book.ReadTable<StringOnlyRow>(MappingTableName)
             .Replace(
@@ -392,7 +393,7 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void Replaceは属性を付けたプロパティにpublicなgetterがない場合に失敗します()
     {
-        using var book = Workbook.Open(temporaryFiles.Copy(TableFileName));
+        using var book = OpenEditableBook();
 
         var table = book.ReadTable<WritableAttributedPropertyWithoutPublicGetterRow>(MappingTableName);
         var action = () => table.Replace([new WritableAttributedPropertyWithoutPublicGetterRow()]);
@@ -423,7 +424,7 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void Replaceはセル値へ変換できないプロパティ型の場合に失敗します()
     {
-        using var book = Workbook.Open(temporaryFiles.Copy(TableFileName));
+        using var book = OpenEditableBook();
 
         var table = book.ReadTable<WritableUnsupportedValueRow>(MappingTableName);
         var action = () => table.Replace([new WritableUnsupportedValueRow { Value = Guid.Empty }]);
@@ -442,7 +443,7 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void 型付きTableはマッピング先に対応プロパティがない列を無視します()
     {
-        book.ReadTable<IntegerOnlyRow>(MappingTableName)
+        TableDataBook.ReadTable<IntegerOnlyRow>(MappingTableName)
             .Select(row => row.IntegerValue)
             .Should().Equal(1, 2, 3);
     }
@@ -452,7 +453,7 @@ public sealed class 型付きTableのテスト : IDisposable
     public void ReadTableは属性で指定した列が存在しない場合に構築時点で失敗します()
     {
         var thrown =
-            FluentActions.Invoking(() => book.ReadTable<MissingColumnRow>(MappingTableName))
+            FluentActions.Invoking(() => TableDataBook.ReadTable<MissingColumnRow>(MappingTableName))
                 .Should().Throw<TableMappingException>();
 
         thrown.Which.TableName.Should().Be(MappingTableName);
@@ -468,7 +469,7 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void 型付きTableはセル値をプロパティ型へ変換できない場合に失敗します()
     {
-        var table = book.ReadTable<StringAsIntegerRow>(MappingTableName);
+        var table = TableDataBook.ReadTable<StringAsIntegerRow>(MappingTableName);
         var thrown =
             FluentActions.Invoking(() => table.ToArray())
                 .Should().Throw<TableMappingException>();
@@ -486,7 +487,7 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void 型付きTableは小数をintへ変換しようとした場合に失敗します()
     {
-        var table = book.ReadTable<FloatingPointAsIntegerRow>(MappingTableName);
+        var table = TableDataBook.ReadTable<FloatingPointAsIntegerRow>(MappingTableName);
         var thrown =
             FluentActions.Invoking(() => table.ToArray())
                 .Should().Throw<TableMappingException>();
@@ -506,7 +507,7 @@ public sealed class 型付きTableのテスト : IDisposable
     public void ReadTableは複数のプロパティが同じ列を指定した場合に構築時点で失敗します()
     {
         var thrown =
-            FluentActions.Invoking(() => book.ReadTable<DuplicateColumnRow>(MappingTableName))
+            FluentActions.Invoking(() => TableDataBook.ReadTable<DuplicateColumnRow>(MappingTableName))
                 .Should().Throw<TableMappingException>();
 
         thrown.Which.TableName.Should().Be(MappingTableName);
@@ -521,7 +522,7 @@ public sealed class 型付きTableのテスト : IDisposable
     public void 型付きTableは属性を付けたプロパティにpublicなsetterがない場合に失敗します()
     {
         var thrown =
-            FluentActions.Invoking(() => book.ReadTable<AttributedPropertyWithoutPublicSetterRow>(MappingTableName))
+            FluentActions.Invoking(() => TableDataBook.ReadTable<AttributedPropertyWithoutPublicSetterRow>(MappingTableName))
                 .Should().Throw<TableMappingException>();
 
         thrown.Which.TableName.Should().Be(MappingTableName);
@@ -540,7 +541,7 @@ public sealed class 型付きTableのテスト : IDisposable
     public void 型付きTableは属性のない読み取り専用プロパティを無視します()
     {
         var rows =
-            book
+            TableDataBook
                 .ReadTable<RowWithReadOnlyProperty>(MappingTableName)
                 .ToArray();
 
@@ -558,7 +559,7 @@ public sealed class 型付きTableのテスト : IDisposable
     public void 型付きTableはpublicな引数なしコンストラクターがない型では失敗します()
     {
         var thrown =
-            FluentActions.Invoking(() => book.ReadTable<RowWithoutPublicParameterlessConstructor>(MappingTableName))
+            FluentActions.Invoking(() => TableDataBook.ReadTable<RowWithoutPublicParameterlessConstructor>(MappingTableName))
                 .Should().Throw<TableMappingException>();
 
         thrown.Which.TableName.Should().Be(MappingTableName);
