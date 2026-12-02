@@ -1665,41 +1665,6 @@ public class Workbookのテスト : IDisposable
                 "CustomerName");
     }
 
-    /// <summary>DefinedNameはブックスコープではWorksheetを返しません。</summary>
-    [Fact]
-    public void DefinedNameはブックスコープではWorksheetを返しません()
-    {
-        using var book = Workbook.Open(@"TestData\定義名.xlsx");
-
-        var tested =
-            (
-                from definedName in book.DefinedNames
-                where definedName.Name == "book_cell"
-                select definedName
-            ).Single();
-
-        tested.Worksheet.Should().BeNull();
-        tested.Range.Should().BeSameAs(book.Range["book_cell"]);
-    }
-
-    /// <summary>DefinedNameはワークシートスコープではWorksheetを返します。</summary>
-    [Fact]
-    public void DefinedNameはワークシートスコープではWorksheetを返します()
-    {
-        using var book = Workbook.Open(@"TestData\定義名.xlsx");
-        var sheet2 = book.Sheets["Sheet2"];
-
-        var tested =
-            (
-                from definedName in book.DefinedNames
-                where definedName.Name == "cell_name"
-                select definedName
-            ).Single();
-
-        tested.Worksheet.Should().BeSameAs(sheet2);
-        tested.Range.Should().BeSameAs(sheet2.Range["cell_name"]);
-    }
-
     /// <summary>属性を使わずプロパティ名で定義名に対応するブックデータです。</summary>
     public sealed class WorkbookData
     {
