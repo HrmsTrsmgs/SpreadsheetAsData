@@ -20,7 +20,7 @@ static class GeneratedCodeInspection
     /// <param name="sources">観測するC#ソースコード。</param>
     /// <returns>生成コードを観測するためのテスト用オブジェクト。</returns>
     internal static GeneratedCode SyntaxFrom(IEnumerable<string> sources) =>
-        new(() => [.. sources]);
+        new(sources);
 
     /// <summary>
     /// テスト内で直接用意した生成済みソースコードを構文として観測します。
@@ -145,23 +145,19 @@ static class GeneratedCodeInspection
 /// <summary>
 /// 生成されたC#ソースコード全体を、コード生成テスト向けの語彙で観測します。
 /// </summary>
-sealed class GeneratedCode(Func<string[]> getSources)
+sealed class GeneratedCode(IEnumerable<string> sources)
 {
     /// <summary>
-    /// 生成ソースの取得を一度だけに固定するためのキャッシュです。
+    /// 最初の構文検査で型宣言を抽出し、この生成結果への問い合わせで再利用します。
     /// </summary>
-    string[]? sources;
-
-    /// <summary>
-    /// 観測対象のC#ソースコードを取得します。
-    /// </summary>
-    internal string[] Sources => sources ??= getSources();
+    readonly Lazy<TypeDeclarationSyntax[]> typeDeclarations =
+        new(() => [.. sources.TypeDeclarations()]);
 
     /// <summary>
     /// 生成ソースに含まれる型名を取得します。
     /// </summary>
     internal string[] TypeNames =>
-        [.. from type in Sources.TypeDeclarations()
+        [.. from type in typeDeclarations.Value
             select type.Identifier.ValueText];
 
     /// <summary>
@@ -170,8 +166,7 @@ sealed class GeneratedCode(Func<string[]> getSources)
     /// <param name="name">観測する生成型名。</param>
     /// <returns>指定した生成型を観測するためのテスト用オブジェクト。</returns>
     internal GeneratedType GeneratedType(string name) =>
-        new(Sources.TypeDeclaration(name));
-
+        new(typeDeclarations.Value.Single(it => it.Identifier.ValueText == name));
 }
 
 /// <summary>

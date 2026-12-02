@@ -67,9 +67,9 @@ public sealed class テスト補助のテスト
         }
     }
 
-    /// <summary>TypeNamesは生成ソースに含まれる型名を返します。</summary>
+    /// <summary>TypeNamesは複数の生成ソースに含まれる型名を宣言順に返します。</summary>
     [Fact]
-    public void TypeNamesは生成ソースに含まれる型名を返します()
+    public void TypeNamesは複数の生成ソースに含まれる型名を宣言順に返します()
     {
         GeneratedCodeInspection
             .SyntaxFrom(
@@ -83,9 +83,57 @@ public sealed class テスト補助のテスト
                 public class SalesDataSheet
                 {
                 }
-                """)
-            .TypeNames
-            .Should().BeEquivalentTo("BasicStructureBook", "SalesDataSheet");
+                """,
+                "namespace Generated; public class SalesDetailTable { }")
+            .TypeNames.Should().Equal("BasicStructureBook", "SalesDataSheet", "SalesDetailTable");
+    }
+
+    /// <summary>最初の構文検査で、その時点のソースを参照します。</summary>
+    [Fact]
+    public void 最初の構文検査でその時点のソースを参照します()
+    {
+        var sources = new List<string>();
+        var tested = GeneratedCodeInspection.SyntaxFrom(sources);
+        sources.Add("class SalesDetailTable { }");
+
+        tested.TypeNames.Should().Equal("SalesDetailTable");
+    }
+
+    /// <summary>同じ生成結果への型宣言の問い合わせは、一つの構文木を再利用します。</summary>
+    [Fact]
+    public void 同じ生成結果への型宣言の問い合わせは構文木を再利用します()
+    {
+        var tested = GeneratedCodeInspection.SyntaxFrom(
+            "class Customers { public int Id { get; } } class Products { public int Id { get; } }");
+        var customersSyntaxTree = tested.GeneratedType("Customers").Property("Id").SyntaxTree;
+
+        tested.GeneratedType("Products").Property("Id").SyntaxTree.Should().BeSameAs(customersSyntaxTree);
+    }
+
+    /// <summary>別の生成結果に同名の型があっても、それぞれの宣言を参照します。</summary>
+    [Fact]
+    public void 別の生成結果に同名の型があってもそれぞれの宣言を参照します()
+    {
+        var first = GeneratedCodeInspection.SyntaxFrom("namespace First; class SalesDetailTable { }");
+        var second = GeneratedCodeInspection.SyntaxFrom("namespace Second; class SalesDetailTable { }");
+
+        first.GeneratedType("SalesDetailTable").NamespaceName.Should().Be("First");
+        second.GeneratedType("SalesDetailTable").NamespaceName.Should().Be("Second");
+    }
+
+    /// <summary>指定名の宣言が一意に決まらない場合は例外になります。</summary>
+    [Theory]
+    [InlineData("Missing")]
+    [InlineData("SalesDetailTable")]
+    public void 指定名の宣言が一意に決まらない場合は例外になります(string typeName)
+    {
+        var tested = GeneratedCodeInspection.SyntaxFrom(
+            "namespace First; class SalesDetailTable { }",
+            "namespace Second; class SalesDetailTable { }");
+
+        var find = () => tested.GeneratedType(typeName);
+
+        find.Should().Throw<InvalidOperationException>();
     }
 
     /// <summary>GeneratedTypeは指定した名前の生成型を返します。</summary>
