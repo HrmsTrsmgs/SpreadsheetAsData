@@ -52,9 +52,15 @@ class CellRange
   end
 
   def column_names
-    column_name_range.map do |column|
-      sheet.cell_value(column + upper_left_cell.row_num.to_s).to_sym
-    end
+    columns_with_headings.map(&:last)
+  end
+
+  def column_name_for(table_column_name) # :nodoc:
+    column = columns_with_headings.find { |_, heading| heading.to_s == table_column_name.to_s }
+    # Keep the error previously raised by DataRow for an unknown heading.
+    raise TypeError, "nil can't be coerced into Integer" unless column
+
+    column.first
   end
 
   def to_s
@@ -71,6 +77,12 @@ private
 
   def row_has_data?(row_num)
     column_name_range.any? { |column_name| !sheet.blank?(column_name + row_num.to_s) }
+  end
+
+  def columns_with_headings
+    column_name_range.map do |column|
+      [column, sheet.cell_value(column + upper_left_cell.row_num.to_s).to_sym]
+    end
   end
 
   def column_name_range

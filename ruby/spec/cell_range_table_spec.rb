@@ -120,4 +120,38 @@ describe CellRange do
       subject.column_names.should == [:int, :float, :string]
     end
   end
+
+  describe '#column_name_for' do
+    let(:editable_sheet) do
+      test_files.open_book(test_files.copy(TestFile::TABLE_WITHOUT_BLANK_NUMBERS)).Sheet3
+    end
+
+    it 'B列から始まる範囲で文字列とシンボルの見出しを列記号に対応付ける' do
+      range = sheet3.B1_C3
+
+      expect(range.column_name_for('float')).to eq('B')
+      expect(range.column_name_for(:string)).to eq('C')
+    end
+
+    it '同じ見出しが複数ある場合は最初の列記号を返す' do
+      editable_sheet.cell('C1').value = 'float'
+
+      expect(editable_sheet.B1_C3.column_name_for(:float)).to eq('B')
+    end
+
+    it '取得済みの範囲でも変更された見出しを読み取る' do
+      range = editable_sheet.B1_C3
+      expect(range.column_name_for(:float)).to eq('B')
+
+      editable_sheet.cell('B1').value = 'decimal'
+
+      expect(range.column_name_for(:decimal)).to eq('B')
+    end
+
+    it '最初の見出しに一致しても後続の見出しを読み取る' do
+      editable_sheet.cell('C1').value = 123
+
+      expect { editable_sheet.B1_C3.column_name_for(:float) }.to raise_error(NoMethodError)
+    end
+  end
 end

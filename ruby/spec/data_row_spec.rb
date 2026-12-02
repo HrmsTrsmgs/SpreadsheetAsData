@@ -16,6 +16,10 @@ describe DataRow do
       subject.cell_value(:float).should == 1.1
       subject.cell_value(:string).should == 'あいうえお'
     end
+
+    it '存在しない見出しには従来の型エラーを返す' do
+      expect { subject.cell_value(:unknown) }.to raise_error(TypeError, "nil can't be coerced into Integer")
+    end
   end
 
   describe '#カラム名' do
