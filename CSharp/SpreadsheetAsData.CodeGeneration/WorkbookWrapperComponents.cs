@@ -220,7 +220,7 @@ static class WorkbookWrapperComponents
         {
         {{JoinLines([
             .. from item in BookDataDefinedNames(book)
-               select BookDataDefinedNamePropertyDeclaration(item.Definition, item.IsSingleCell, options),
+               select BookDataDefinedNamePropertyDeclaration(book, item.Definition, item.IsSingleCell, options),
             .. from table in book.Tables
                select BookDataTablePropertyDeclaration(table, options)
         ])}}
@@ -277,6 +277,7 @@ static class WorkbookWrapperComponents
     /// ブックデータ型に、定義名が表す値のプロパティを生成します。
     /// </summary>
     internal static string BookDataDefinedNamePropertyDeclaration(
+        Workbook book,
         DefinedName definedName,
         bool isSingleCell,
         CodeGenerationOptions options)
@@ -299,6 +300,7 @@ static class WorkbookWrapperComponents
                 /// {{XmlCommentText(scopeDescription)}}定義名「{{XmlCommentText(definedName.Name)}}」が表す{{rangeDescription}}の値を取得または設定します。
                 /// </summary>
                 {{BookDataDefinedNameAttribute(
+                    book,
                     definedName,
                     propertyName,
                     options)}}public {{propertyTypeName}} {{propertyName}} { get; set; }{{(isSingleCell ? PropertyInitializer(propertyTypeName) : " = [];")}}
@@ -313,6 +315,7 @@ static class WorkbookWrapperComponents
     /// 自動名前変換では対応できない定義名の属性を生成します。
     /// </summary>
     static string BookDataDefinedNameAttribute(
+        Workbook book,
         DefinedName definedName,
         string propertyName,
         CodeGenerationOptions options)
@@ -328,7 +331,7 @@ static class WorkbookWrapperComponents
                 ? ""
                 : $", WorksheetName = {StringLiteral(definedName.Worksheet.Name)}";
 
-        return $"[{ReferencedAttributeName(definedName.Range.TopLeftCell.Book, options)}({StringLiteral(definedName.Name)}{worksheetArgument})]{Environment.NewLine}    ";
+        return $"[{ReferencedAttributeName(book, options)}({StringLiteral(definedName.Name)}{worksheetArgument})]{Environment.NewLine}    ";
     }
 
     /// <summary>
