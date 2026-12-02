@@ -65,15 +65,11 @@ static class TableValueConversion
         object? sourceValue,
         out TypedValue converted)
     {
-        if (sourceValue is null or "")
-        {
-            converted = new BlankValue();
-            return true;
-        }
-
         converted =
             sourceValue switch
             {
+                null or "" => new BlankValue(),
+                BlankValue blank => blank,
                 int number => (double)number,
                 double number => number,
                 DateTime dateTime => dateTime,

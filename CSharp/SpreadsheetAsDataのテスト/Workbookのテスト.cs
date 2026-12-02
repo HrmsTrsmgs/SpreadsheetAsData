@@ -1189,6 +1189,37 @@ public class Workbookのテスト : IDisposable
         tested.Read<SingleCellRangeData>().Values.Single().Single().Should().Be("一セル");
     }
 
+    /// <summary>定義名に空白を書き戻す場合と数値に変換して書く場合を、保存後に区別します。</summary>
+    /// <param name="convertToNumber">明示的に数値へ変換して書く場合はtrue。</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void 定義名の空白は明示的に数値化した場合だけ数値として保存します(bool convertToNumber)
+    {
+        using var book = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
+        book.Cell["book_cell"].Value = null;
+        var data = book.Read<SingleDefinedCellData>();
+        var blank = (BlankValue)data.Value;
+        data.Value = convertToNumber ? (object)(double)blank : blank;
+
+        book.Replace(data);
+        using var saved = new MemoryStream();
+        book.SaveAs(saved);
+
+        saved.Position = 0;
+        using var reopened = Workbook.Open(saved);
+        reopened.Read<SingleDefinedCellData>().Value.Should()
+            .Be(convertToNumber ? (object)0d : new BlankValue());
+    }
+
+    /// <summary>単一セルを参照する定義名に対応するデータです。</summary>
+    public sealed class SingleDefinedCellData
+    {
+        /// <summary>定義名のセル値を、読み取った型のまま保持します。</summary>
+        [SpreadsheetName("book_cell")]
+        public object Value { get; set; } = new BlankValue();
+    }
+
     /// <summary>Readはプロパティ名と同じExcelテーブルから行データを読み込みます。</summary>
     [Fact]
     public void Readはプロパティ名と同じExcelテーブルから行データを読み込みます()

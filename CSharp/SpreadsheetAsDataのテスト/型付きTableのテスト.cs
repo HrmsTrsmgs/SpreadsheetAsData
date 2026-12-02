@@ -292,6 +292,29 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Equal(1.5, new BlankValue(), 3.5);
     }
 
+    /// <summary>数値と空白を含むテーブルを読み書きして保存した後も、値の種類を維持します。</summary>
+    /// <param name="convertToNumber">空白を明示的に数値化して書く場合はtrue。</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Replaceはテーブルの空白と数値の0を区別して保存します(bool convertToNumber)
+    {
+        using var book = OpenEditableBook();
+        var table = book.ReadTable<ObjectNumericRow>("空白数値マッピング");
+        var rows = table.ToArray();
+        var blank = (BlankValue)rows[1].Value;
+        rows[1].Value = convertToNumber ? (object)(double)blank : blank;
+
+        table.Replace(rows);
+        using var saved = new MemoryStream();
+        book.SaveAs(saved);
+
+        saved.Position = 0;
+        using var reopened = Workbook.Open(saved);
+        reopened.ReadTable<ObjectNumericRow>("空白数値マッピング").Select(it => it.Value)
+            .Should().Equal(0d, convertToNumber ? (object)0d : new BlankValue());
+    }
+
     /// <summary>Replaceは文字列プロパティの空文字列を空白セルとして書き込みます。</summary>
     [Fact]
     public void Replaceは文字列プロパティの空文字列を空白セルとして書き込みます()
@@ -696,6 +719,14 @@ public sealed class 型付きTableのテスト : IDisposable
         /// <summary>Excel上の「数値」に対応付けるプロパティです。</summary>
         [SpreadsheetName("数値")]
         public int Value { get; set; }
+    }
+
+    /// <summary>数値列を読み取った型のまま保持する行です。</summary>
+    public sealed class ObjectNumericRow
+    {
+        /// <summary>Excel上の「数値」列の値です。</summary>
+        [SpreadsheetName("数値")]
+        public object Value { get; set; } = new BlankValue();
     }
 
     /// <summary>データ行のないテーブルの二つの列に対応する型です。</summary>

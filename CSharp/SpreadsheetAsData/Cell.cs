@@ -70,6 +70,7 @@ public class Cell
         return value switch
         {
             null => new BlankValue(),
+            BlankValue blank => blank,
             string text => text,
             bool boolean => boolean,
             DateTime dateTime => dateTime,
@@ -78,7 +79,6 @@ public class Cell
 
         static double ToNumber(object value)
         {
-            // 明示的に渡された BlankValue も従来どおり数値へ変換します。
             dynamic input = value;
             return (double)input;
         }

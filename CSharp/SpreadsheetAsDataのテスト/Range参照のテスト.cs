@@ -334,6 +334,33 @@ public class Range参照のテスト : IDisposable
         (sheet.Cells["B2"].Value as object).Should().BeOfType<BlankValue>();
     }
 
+    /// <summary>範囲や定義名で取得した空白と、明示的に変換した数値の0を区別して保存します。</summary>
+    /// <param name="useDefinedName">定義名で範囲を取得する場合はtrue。</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Valuesは空白の書き戻しと数値の0を区別して保存します(bool useDefinedName)
+    {
+        var range = useDefinedName ? book.Range["book_cell"] : sheet2.Range["F33:F33"];
+        range.TopLeftCell.Value = null;
+        var blank = (BlankValue)range.Values.Single().Single()!;
+
+        range.Values = [[blank]];
+        using var blankFile = new MemoryStream();
+        book.SaveAs(blankFile);
+
+        range.Values = [[(double)blank]];
+        using var zeroFile = new MemoryStream();
+        book.SaveAs(zeroFile);
+
+        blankFile.Position = 0;
+        zeroFile.Position = 0;
+        using var blankBook = Workbook.Open(blankFile);
+        using var zeroBook = Workbook.Open(zeroFile);
+        ((object)blankBook.Sheets["Sheet2"].Cells["F33"].Value).Should().BeOfType<BlankValue>();
+        ((object)zeroBook.Sheets["Sheet2"].Cells["F33"].Value).Should().Be(0d);
+    }
+
     /// <summary>行だけ足りない入力と、後続行の列だけ足りない入力を用意します。</summary>
     public static TheoryData<string, string[][]> 寸法が足りない範囲入力 =>
         new()
