@@ -126,7 +126,7 @@ public class Cell
                     string text => (CellValues.String, text),
                     bool boolean => (CellValues.Boolean, boolean ? "1" : "0"),
                     double number => (CellValues.Number, number.ToString(CultureInfo.InvariantCulture)),
-                    DateTime dateTime => (CellValues.Number, dateTime.ToOADate().ToString(CultureInfo.InvariantCulture))
+                    DateTime dateTime => (CellValues.Number, FormatDateSerial(dateTime))
                 };
 
             AttachToWorksheet();
@@ -135,6 +135,16 @@ public class Cell
             Xml.DataType = encoded.DataType is CellValues type ? new(type) : null;
             Xml.CellValue = encoded.Text is null ? null : new(encoded.Text);
         }
+    }
+
+    /// <summary>このブックが1904日付システムでシリアル値を表すかを取得します。</summary>
+    bool Uses1904DateSystem => Book.WorkbookXml.WorkbookProperties?.Date1904?.Value ?? false;
+
+    /// <summary>ブックの日付システムに従って日時をシリアル値で表します。</summary>
+    string FormatDateSerial(DateTime dateTime)
+    {
+        var offset = Uses1904DateSystem ? Date1904EpochOffset.TotalDays : 0;
+        return (dateTime.ToOADate() - offset).ToString(CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -167,7 +177,7 @@ public class Cell
             _ => null
         };
 
-        var date1904 = Book.WorkbookXml.WorkbookProperties?.Date1904?.Value ?? false;
+        var date1904 = Uses1904DateSystem;
         return ExcelDateClassification.IsDateSerialValue(
             text,
             Xml.DataType?.Value,

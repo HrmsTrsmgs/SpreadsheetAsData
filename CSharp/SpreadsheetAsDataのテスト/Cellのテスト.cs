@@ -134,6 +134,24 @@ public class Cellのテスト : IDisposable
         (book.Cell["EpochSample"].Value as object).Should().Be(new DateTime(2030, 12, 1, 10, 30, 0));
     }
 
+    /// <summary>1904日付システムで日時を書き換えて保存しても、再読込時の暦日時がずれないことを確認します。</summary>
+    [Fact]
+    public void Valueプロパティは1904日付システムで設定した日時を保存後も保持します()
+    {
+        using var book = Workbook.Open(@"TestData\CellDates1904.xlsx");
+        using var destination = new MemoryStream();
+        var expectedDate = new DateTime(2030, 12, 1, 10, 30, 0);
+
+        book.Cell["EpochSample"].Value = expectedDate;
+        book.SaveAs(destination);
+
+        destination.Position = 0;
+        using var reopened = Workbook.Open(destination);
+        var tested = reopened.Cell["EpochSample"];
+        tested.TypedValue.Value.Should().Be(expectedDate);
+        (tested.Xml.CellValue?.Text).Should().Be("46356.4375");
+    }
+
     /// <summary>1900日付システムなら範囲内にある2957004も、1904日付システムでは数値として返す。</summary>
     [Fact]
     public void Valueプロパティは1904日付システムの上限を超えたセルを数値として読み込みます()
