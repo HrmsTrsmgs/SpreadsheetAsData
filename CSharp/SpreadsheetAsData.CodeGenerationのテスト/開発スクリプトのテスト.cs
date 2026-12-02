@@ -167,6 +167,19 @@ public sealed class 変更ファイル正規化スクリプトのテスト
         File.ReadAllBytes(filePath).Take(3).Should().Equal("tex"u8.ToArray());
     }
 
+    /// <summary>末尾の空白だけの行を最初の正規化で除きます。</summary>
+    [Fact]
+    public async Task 末尾の空白だけの行を一回で除きます()
+    {
+        using var repository = new 一時スクリプトリポジトリ();
+        var filePath = Path.Combine(repository.DirectoryPath, "notes.md");
+        File.WriteAllText(filePath, "first\n \t\nlast\n \t\n");
+
+        (await repository.RunNormalizer("notes.md")).ExitCode.Should().Be(0);
+
+        File.ReadAllText(filePath).Should().Be("first\r\n\r\nlast\r\n");
+    }
+
     /// <summary>正規化済みのファイルは再実行しても変わりません。</summary>
     [Fact]
     public async Task 正規化済みのファイルは再実行しても変わりません()

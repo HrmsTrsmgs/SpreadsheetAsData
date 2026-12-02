@@ -110,7 +110,11 @@ function Get-TextFilePolicy {
 function ConvertTo-NormalizedText {
     param([string]$Text)
 
-    $lines = $Text -split "\r\n|\n|\r"
+    $lines = @(
+        foreach ($line in ($Text -split "\r\n|\n|\r")) {
+            $line.TrimEnd()
+        }
+    )
 
     while ($lines.Count -gt 0 -and $lines[$lines.Count - 1] -eq "") {
         if ($lines.Count -eq 1) {
@@ -125,12 +129,7 @@ function ConvertTo-NormalizedText {
         return ""
     }
 
-    $normalizedLines =
-        foreach ($line in $lines) {
-            $line.TrimEnd()
-        }
-
-    return ($normalizedLines -join "`r`n") + "`r`n"
+    return ($lines -join "`r`n") + "`r`n"
 }
 
 if (-not $Check -and -not $Path) {
