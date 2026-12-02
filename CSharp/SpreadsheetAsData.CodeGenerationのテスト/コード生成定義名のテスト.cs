@@ -1,5 +1,7 @@
-﻿using DocumentFormat.OpenXml.Packaging;
+﻿using System.Reflection;
+using System.Runtime.CompilerServices;
 using AwesomeAssertions;
+using DocumentFormat.OpenXml.Packaging;
 using Marimo.SpreadsheetAsData;
 using Marimo.SpreadsheetAsData.CodeGeneration.Test.テスト補助;
 using Xunit;
@@ -51,64 +53,34 @@ public sealed class コード生成定義名のテスト : IDisposable
                 "SalesDetail", "ProductList");
     }
 
-    /// <summary>ブックスコープの単一セル定義名をBookの値プロパティとして生成します。</summary>
-    [Fact]
-    public void ブックスコープの単一セル定義名をBookの値プロパティとして生成します()
+    /// <summary>定義名に対応する生成プロパティの型と、セル値のdynamic指定を確認します。</summary>
+    /// <param name="typeName">定義名を公開する生成型の名前。</param>
+    /// <param name="propertyName">定義名に対応するプロパティの名前。</param>
+    /// <param name="propertyType">リフレクションで取得するプロパティの型。</param>
+    /// <param name="dynamicFlags">型の各位置でdynamicを使うかを示すフラグ。</param>
+    [Theory]
+    [InlineData("定義名Book", "MainCell", typeof(object), new[] { true })]
+    [InlineData("定義名Book", "MainRange", typeof(IEnumerable<IEnumerable<object>>), new[] { false, false, true })]
+    [InlineData("SalesDataSheet", "LocalCell", typeof(object), new[] { true })]
+    [InlineData("SalesDataSheet", "LocalRange", typeof(IEnumerable<IEnumerable<object>>), new[] { false, false, true })]
+    public void 生成されたBookとSheetの定義名の値はdynamicとして利用できます(
+        string typeName,
+        string propertyName,
+        Type propertyType,
+        bool[] dynamicFlags)
     {
         var tested =
-            GeneratedCodeInspection
-                .AssemblyFrom(
+            GeneratedCodeInspection.AssemblyFrom(
                     GeneratedCodeInspection.GenerateSources(DefinedNamesExcelFilePath))
-                .GeneratedType("定義名Book")
-                .GetProperty("MainCell");
+                .GeneratedType(typeName)
+                .GetProperty(propertyName);
 
         tested.Should().NotBeNull();
-        tested.PropertyType.Should().Be<object>();
-    }
+        tested.PropertyType.Should().Be(propertyType);
 
-    /// <summary>ブックスコープの複数セル定義名をBookの値プロパティとして生成します。</summary>
-    [Fact]
-    public void ブックスコープの複数セル定義名をBookの値プロパティとして生成します()
-    {
-        var tested =
-            GeneratedCodeInspection
-                .AssemblyFrom(
-                    GeneratedCodeInspection.GenerateSources(DefinedNamesExcelFilePath))
-                .GeneratedType("定義名Book")
-                .GetProperty("MainRange");
-
-        tested.Should().NotBeNull();
-        tested.PropertyType.Should().Be<IEnumerable<IEnumerable<object?>>>();
-    }
-
-    /// <summary>シートローカルの単一セル定義名をSheetの値プロパティとして生成します。</summary>
-    [Fact]
-    public void シートローカルの単一セル定義名をSheetの値プロパティとして生成します()
-    {
-        var tested =
-            GeneratedCodeInspection
-                .AssemblyFrom(
-                    GeneratedCodeInspection.GenerateSources(DefinedNamesExcelFilePath))
-                .GeneratedType("SalesDataSheet")
-                .GetProperty("LocalCell");
-
-        tested.Should().NotBeNull();
-        tested.PropertyType.Should().Be<object>();
-    }
-
-    /// <summary>シートローカルの複数セル定義名をSheetの値プロパティとして生成します。</summary>
-    [Fact]
-    public void シートローカルの複数セル定義名をSheetの値プロパティとして生成します()
-    {
-        var tested =
-            GeneratedCodeInspection
-                .AssemblyFrom(
-                    GeneratedCodeInspection.GenerateSources(DefinedNamesExcelFilePath))
-                .GeneratedType("SalesDataSheet")
-                .GetProperty("LocalRange");
-
-        tested.Should().NotBeNull();
-        tested.PropertyType.Should().Be<IEnumerable<IEnumerable<object?>>>();
+        var dynamicAttribute = tested.GetCustomAttribute<DynamicAttribute>();
+        dynamicAttribute.Should().NotBeNull();
+        dynamicAttribute.TransformFlags.Should().Equal(dynamicFlags);
     }
 
     /// <summary>ブックスコープとシートローカルで同じ定義名を区別して生成します。</summary>

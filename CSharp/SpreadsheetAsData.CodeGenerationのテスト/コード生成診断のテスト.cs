@@ -565,8 +565,8 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateSources(ColumnNameCollisionExcelFilePath)
-            .TypeDeclarations()
-            .Should().NotContain(it => it.Identifier.ValueText.Contains("CustomerId2"));
+            .TypeDeclaration("CollisionColumns")
+            .PropertyNames.Should().Equal("CustomerId", "CustomerId");
     }
 
     /// <summary>無効名はシートとテーブルと定義名の順に報告し列の無効名はBookの衝突の後に報告します。</summary>

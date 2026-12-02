@@ -293,95 +293,34 @@ public sealed class コード生成型構造のテスト
         tested.SetMethod.IsPublic.Should().BeTrue();
     }
 
-    /// <summary>生成されたBook型は別ファイルのpartial定義と共にコンパイルできます。</summary>
-    [Fact]
-    public void 生成されたBook型は別ファイルのpartial定義と共にコンパイルできます()
+    /// <summary>生成された型と利用者のpartial宣言が同じ型を構成することを確認します。</summary>
+    /// <param name="typeName">利用者がpartial宣言を追加する生成型の名前。</param>
+    /// <param name="workbookMember">生成された型から使えるメンバーの名前。</param>
+    [Theory]
+    [InlineData("BasicStructureBook", "SalesData")]
+    [InlineData("SalesDataSheet", "SalesDetail")]
+    [InlineData("SalesDetailTable", "Range")]
+    [InlineData("SalesDetail", "CustomerId")]
+    public void 生成された型は別ファイルのpartial定義と共にコンパイルできます(
+        string typeName,
+        string workbookMember)
     {
-        GeneratedSourceCompiler
-            .Compile(
+        var tested =
+            GeneratedSourceCompiler.Compile(
                 [
-                    .. GeneratedCodeInspection.GenerateSources(
-                        BasicStructureExcelFilePath),
-                    """
+                    .. GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath),
+                    $$"""
                     namespace Generated;
 
-                    public partial class BasicStructureBook
+                    public partial class {{typeName}}
                     {
                         public bool AddedByUser => true;
                     }
                     """
-                ])
-            .GeneratedType("BasicStructureBook")
-            .GetProperty("AddedByUser")
-            .Should().NotBeNull();
-    }
+                ]).GeneratedType(typeName);
 
-    /// <summary>生成されたSheet型は別ファイルのpartial定義と共にコンパイルできます。</summary>
-    [Fact]
-    public void 生成されたSheet型は別ファイルのpartial定義と共にコンパイルできます()
-    {
-        GeneratedSourceCompiler
-            .Compile(
-                [
-                    .. GeneratedCodeInspection.GenerateSources(
-                        BasicStructureExcelFilePath),
-                    """
-                    namespace Generated;
-
-                    public partial class SalesDataSheet
-                    {
-                        public bool AddedByUser => true;
-                    }
-                    """
-                ])
-            .GeneratedType("SalesDataSheet")
-            .GetProperty("AddedByUser")
-            .Should().NotBeNull();
-    }
-
-    /// <summary>生成されたTable型は別ファイルのpartial定義と共にコンパイルできます。</summary>
-    [Fact]
-    public void 生成されたTable型は別ファイルのpartial定義と共にコンパイルできます()
-    {
-        GeneratedSourceCompiler
-            .Compile(
-                [
-                    .. GeneratedCodeInspection.GenerateSources(
-                        BasicStructureExcelFilePath),
-                    """
-                    namespace Generated;
-
-                    public partial class SalesDetailTable
-                    {
-                        public bool AddedByUser => true;
-                    }
-                    """
-                ])
-            .GeneratedType("SalesDetailTable")
-            .GetProperty("AddedByUser")
-            .Should().NotBeNull();
-    }
-
-    /// <summary>生成された行データ型は別ファイルのpartial定義と共にコンパイルできます。</summary>
-    [Fact]
-    public void 生成された行データ型は別ファイルのpartial定義と共にコンパイルできます()
-    {
-        GeneratedSourceCompiler
-            .Compile(
-                [
-                    .. GeneratedCodeInspection.GenerateSources(
-                        BasicStructureExcelFilePath),
-                    """
-                    namespace Generated;
-
-                    public partial class SalesDetail
-                    {
-                        public bool AddedByUser => true;
-                    }
-                    """
-                ])
-            .GeneratedType("SalesDetail")
-            .GetProperty("AddedByUser")
-            .Should().NotBeNull();
+        var members = tested.GetMembers().Select(it => it.Name);
+        members.Should().Contain("AddedByUser");
+        members.Should().Contain(workbookMember);
     }
 }
