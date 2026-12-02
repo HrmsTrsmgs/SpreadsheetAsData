@@ -244,61 +244,6 @@ public sealed class コード生成型付きTableのテスト : IDisposable
             options => options.WithStrictOrdering());
     }
 
-    /// <summary>生成されたBook型のReplaceは既定でテーブル欠落時にどの書き込み先も変更しません。</summary>
-    [Fact]
-    public void 生成されたBook型のReplaceは既定でテーブル欠落時にどの書き込み先も変更しません()
-    {
-        var generatedAssembly = GeneratedCodeInspection.AssemblyFrom(
-            GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath));
-        var bookType = generatedAssembly.GeneratedType("BasicStructureBook");
-        using var tested = bookType.InvokeStaticMethod<Workbook>(
-            "Open", temporaryFiles.Copy(BasicStructureExcelFilePath));
-        IEnumerable<ReadTableComparison> rows = [new() { CustomerId = 1, Amount = 99.5, Description = "更新" }];
-
-        var replace = () => tested.Replace(new { SalesDetail = rows, 存在しないテーブル = rows });
-
-        replace.Should().Throw<Exception>();
-        tested.Tables["sales_detail"].Rows.Select(it => it["Amount"].Value).Should().Equal(10.5d, 20.5d);
-    }
-
-    /// <summary>生成されたBook型のReplaceは既定で列欠落時にどの書き込み先も変更しません。</summary>
-    [Fact]
-    public void 生成されたBook型のReplaceは既定で列欠落時にどの書き込み先も変更しません()
-    {
-        var generatedAssembly = GeneratedCodeInspection.AssemblyFrom(
-            GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath));
-        var bookType = generatedAssembly.GeneratedType("BasicStructureBook");
-        using var tested = bookType.InvokeStaticMethod<Workbook>(
-            "Open", temporaryFiles.Copy(BasicStructureExcelFilePath));
-        IEnumerable<ReadTableComparison> salesRows = [new() { CustomerId = 1, Amount = 99.5, Description = "更新" }];
-        IEnumerable<MissingColumnRow> productRows = [new() { 存在しない列 = 5 }];
-
-        var replace = () => tested.Replace(new { SalesDetail = salesRows, ProductList = productRows });
-
-        var mappingFailure = replace.Should().ThrowExactly<TargetInvocationException>().Which
-            .InnerException.Should().BeOfType<TableMappingException>().Which;
-        mappingFailure.TableName.Should().Be("ProductList");
-        mappingFailure.ColumnName.Should().Be("存在しない列");
-        tested.Tables["sales_detail"].Rows.Select(it => it["Amount"].Value).Should().Equal(10.5d, 20.5d);
-    }
-
-    /// <summary>生成されたBook型のReplaceは既定で定義名欠落時にどの書き込み先も変更しません。</summary>
-    [Fact]
-    public void 生成されたBook型のReplaceは既定で定義名欠落時にどの書き込み先も変更しません()
-    {
-        var generatedAssembly = GeneratedCodeInspection.AssemblyFrom(
-            GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath));
-        var bookType = generatedAssembly.GeneratedType("BasicStructureBook");
-        using var tested = bookType.InvokeStaticMethod<Workbook>(
-            "Open", temporaryFiles.Copy(BasicStructureExcelFilePath));
-        IEnumerable<ReadTableComparison> rows = [new() { CustomerId = 1, Amount = 99.5, Description = "更新" }];
-
-        var replace = () => tested.Replace(new { SalesDetail = rows, 存在しない定義名 = "新しい値" });
-
-        replace.Should().Throw<Exception>();
-        tested.Tables["sales_detail"].Rows.Select(it => it["Amount"].Value).Should().Equal(10.5d, 20.5d);
-    }
-
     /// <summary>生成されたBook型のReplaceはOpenで欠落を許すと存在しないテーブルを飛ばします。</summary>
     [Fact]
     public void 生成されたBook型のReplaceはOpenで欠落を許すと存在しないテーブルを飛ばします()
@@ -312,12 +257,15 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         using var tested = bookType.InvokeStaticMethod<Workbook>("Open", filePath, allowMissingTargets);
 
         dynamic data = CreateBookDataWithSalesDetail(generatedAssembly, (1, 99.5, "更新"));
-        data.ProductList = (dynamic)CreateProductRows(generatedAssembly.GeneratedType("ProductList"), (1, "product-a"));
+        data.ProductList = (dynamic)CreateProductRows(generatedAssembly.GeneratedType("ProductList"), (9, "書き込まない値"));
 
         dynamic bookAccessor = tested;
         bookAccessor.Replace(data);
 
         tested.Tables["sales_detail"].Rows.Select(it => it["Amount"].Value).Should().Equal(99.5d, 20.5d);
+        var untouched = tested.Tables["OtherProducts"].Rows.Single();
+        untouched["Id"].TypedValue.Value.Should().Be(1d);
+        untouched["Name"].TypedValue.Value.Should().Be("product-a");
     }
 
     /// <summary>生成されたBook型のReplaceはOpenで欠落を許すと存在する列に書き込みます。</summary>
@@ -477,13 +425,6 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         RequiredProperty(rowType, "Description").SetValue(row, source.Description);
 
         return row;
-    }
-
-    /// <summary>Excelに存在しない列を指定する行型です。</summary>
-    sealed class MissingColumnRow
-    {
-        /// <summary>列が見つからないときの振る舞いを検証するための項目です。</summary>
-        public int 存在しない列 { get; set; }
     }
 
     /// <summary>生成された行と同じ明細を手書きの型で読み、結果を比較するための行型です。</summary>

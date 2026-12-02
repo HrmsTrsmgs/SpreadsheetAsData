@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
 using AwesomeAssertions;
 using Marimo.SpreadsheetAsData;
 using Marimo.SpreadsheetAsData.Test.テスト補助;
@@ -1286,6 +1287,80 @@ public class Workbookのテスト : IDisposable
             .Should().Equal(4d, 5d, 6d);
     }
 
+    /// <summary>欠落を許さないReplaceでは表の不足が見つかると、対応する表への書き込みも始めません。</summary>
+    [Fact]
+    public void Replaceは厳格な設定でテーブルが欠落すると部分更新しません()
+    {
+        using var tested = new StrictReplaceWorkbook(temporaryFiles.Copy("テーブル.xlsx"));
+        IEnumerable<TestMappedRow> rows = [ReplacementRow()];
+
+        var replace = () => tested.Replace(new { 型付き行マッピング = rows, 存在しないテーブル = rows });
+
+        replace.Should().Throw<Exception>();
+        AssertMappedRowsUnchanged(tested);
+    }
+
+    /// <summary>欠落を許さないReplaceで列が不足すると、列の情報を返し、既存の表の値を保ちます。</summary>
+    [Fact]
+    public void Replaceは厳格な設定で列が欠落すると部分更新しません()
+    {
+        using var tested = new StrictReplaceWorkbook(temporaryFiles.Copy("テーブル.xlsx"));
+        IEnumerable<TestMappedRow> rows = [ReplacementRow()];
+        IEnumerable<MissingColumnRow> missingColumns = [new() { 存在しない列 = 5 }];
+
+        var replace = () => tested.Replace(new { 型付き行マッピング = rows, 別テーブル列検証 = missingColumns });
+
+        var mappingFailure = replace.Should().ThrowExactly<TargetInvocationException>().Which
+            .InnerException.Should().BeOfType<TableMappingException>().Which;
+        mappingFailure.TableName.Should().Be("別テーブル列検証");
+        mappingFailure.ColumnName.Should().Be("存在しない列");
+        AssertMappedRowsUnchanged(tested);
+    }
+
+    /// <summary>欠落を許さないReplaceでは定義名の不足が見つかると、対応する表への書き込みも始めません。</summary>
+    [Fact]
+    public void Replaceは厳格な設定で定義名が欠落すると部分更新しません()
+    {
+        using var tested = new StrictReplaceWorkbook(temporaryFiles.Copy("テーブル.xlsx"));
+        IEnumerable<TestMappedRow> rows = [ReplacementRow()];
+
+        var replace = () => tested.Replace(new { 型付き行マッピング = rows, 存在しない定義名 = "新しい値" });
+
+        replace.Should().Throw<Exception>();
+        AssertMappedRowsUnchanged(tested);
+    }
+
+    /// <summary>書き込みが始まった場合に区別できるよう、対応するすべての列に元と違う値を設定します。</summary>
+    static TestMappedRow ReplacementRow() =>
+        new() { IntegerValue = 11, FloatingPointValue = 99.5, TextValue = "更新" };
+
+    /// <summary>他の書き込み先に問題があるとき、更新対象の先頭行と後続行の全列が保持されることを確認します。</summary>
+    static void AssertMappedRowsUnchanged(Workbook book)
+    {
+        var rows =
+            from row in book.Tables["型付き行マッピング"].Rows
+            select (row["数値"].TypedValue.Value, row["数値2"].TypedValue.Value,
+                row["文字列"].TypedValue.Value, row["真偽値"].TypedValue.Value);
+
+        rows.Should().Equal(
+            (4.4, 1d, "さしすせそ", false),
+            (5.5, 2d, "たちつてと", true),
+            (6.6, 3d, "なにぬねの", false));
+    }
+
+    /// <summary>型生成を経ずに、欠落を許さないWorkbookの公開Replaceを検証するためのブックです。</summary>
+    /// <param name="filePath">編集する一時ブックのパス。</param>
+    sealed class StrictReplaceWorkbook(string filePath) : Workbook(filePath, allowMissingTargets: false)
+    {
+    }
+
+    /// <summary>Excelに存在しない列を指定する行型です。</summary>
+    sealed class MissingColumnRow
+    {
+        /// <summary>列が見つからないときの振る舞いを検証するための項目です。</summary>
+        public int 存在しない列 { get; set; }
+    }
+
     /// <summary>Replaceは既定で欠落したテーブルを飛ばします。</summary>
     [Fact]
     public void Replaceは既定で欠落したテーブルを飛ばします()
@@ -1411,6 +1486,8 @@ public class Workbookのテスト : IDisposable
     public void Replaceは所属シートが存在しない定義名を既定で飛ばします()
     {
         using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
+        var sameNameOnOtherSheet = tested.Sheets["Sheet2"].Cells["E25"];
+        sameNameOnOtherSheet.Value = "維持する値";
 
         tested.Replace(new MissingNameScopeData
         {
@@ -1419,6 +1496,7 @@ public class Workbookのテスト : IDisposable
         });
 
         (tested.Cell["CustomerName"].Value as object).Should().Be("佐藤花子");
+        sameNameOnOtherSheet.TypedValue.Value.Should().Be("維持する値");
     }
 
     /// <summary>Replaceは同じプロパティに複数のテーブルが対応すると失敗します。</summary>
