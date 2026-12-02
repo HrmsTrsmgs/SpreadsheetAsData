@@ -38,70 +38,80 @@ describe CellRange do
   end
 
   describe '#where' do
-    describe 'で整数列に対して' do
-      it '値を指定してデータの検索ができています。' do
-        result = subject.where(int: 5)
-        result.size.should == 2
-        result.should be_all{ |row| row.int == 5 }
-      end
-      it '範囲を指定してデータの検索ができています。' do
-        result = subject.where(int: 2..4)
-        result.size.should == 3
-        result.should be_all{ |row| 2 <= row.int && row.int <= 4 }
-      end
-      it '複数の要素を指定してデータの検索ができています。' do
-        result = subject.where(int: [1, 3, 5])
-        result.size.should == 4
-        result.should be_all{ |row| [1, 3, 5].include? row.int }
-      end
-
-      it '複数の条件を指定してデータの検索ができています。' do
-        result = subject.where(int: 5, float: 6.6)
-        result.size.should == 1
-        result.first.int.should == 5
-        result.first.float.should == 6.6
-      end
+    def row_values(rows)
+      rows.map { |row| [row.int, row.float, row.string] }
     end
-    describe 'で実数列に対して' do
-      it '値を指定してデータの検索ができています。' do
-        result = subject.where(float: 6.6)
-        result.size.should == 2
-        result.should be_all{ |row| row.float == 6.6 }
-      end
-      it '範囲を指定してデータの検索ができています。' do
-        result = subject.where(float: 2..5)
-        result.size.should == 3
-        result.should be_all{ |row| 2 <= row.float && row.float <= 5 }
-      end
-      it '複数の要素を指定してデータの検索ができています。' do
-        result = subject.where(float: [1.1, 3.3, 6.6])
-        result.size.should == 4
-        result.should be_all{ |row| [1.1, 3.3, 6.6].include? row.float }
-      end
+
+    it '整数が5の異なる2行だけを返す' do
+      result = subject.where(int: 5)
+
+      expect(row_values(result)).to match_array([[5, 5.5, 'う'], [5, 6.6, 'え']])
+    end
+
+    it '整数が2から4までの3行を返す' do
+      result = subject.where(int: 2..4)
+
+      expect(row_values(result)).to match_array([[4, 4.4, 'か'], [2, 2.2, 'き'], [3, 3.3, 'く']])
+    end
+
+    it '指定した整数のいずれかを持つ4行を返す' do
+      result = subject.where(int: [1, 3, 5])
+
+      expect(row_values(result)).to match_array([[3, 3.3, 'く'], [1, 1.1, 'こ'], [5, 5.5, 'う'], [5, 6.6, 'え']])
+    end
+
+    it '整数と実数の条件を両方満たす1行を返す' do
+      result = subject.where(int: 5, float: 6.6)
+
+      expect(row_values(result)).to match_array([[5, 6.6, 'え']])
+    end
+
+    it '実数が6.6の異なる2行だけを返す' do
+      result = subject.where(float: 6.6)
+
+      expect(row_values(result)).to match_array([[6, 6.6, 'あ'], [5, 6.6, 'え']])
+    end
+
+    it '実数が2から5までの3行を返す' do
+      result = subject.where(float: 2..5)
+
+      expect(row_values(result)).to match_array([[4, 4.4, 'か'], [2, 2.2, 'き'], [3, 3.3, 'く']])
+    end
+
+    it '指定した実数のいずれかを持つ4行を返す' do
+      result = subject.where(float: [1.1, 3.3, 6.6])
+
+      expect(row_values(result)).to match_array([[3, 3.3, 'く'], [1, 1.1, 'こ'], [6, 6.6, 'あ'], [5, 6.6, 'え']])
     end
   end
 
   describe '#order' do
-    it 'で並べ替えができます。' do
-      subject.order('float').map{|row| row.float }.should == subject.all.map{|row| row.float }.sort
-      subject.order('string').map{|row| row.string }.should == subject.all.map{|row| row.string }.sort
+    ['float', 'float asc', 'float ASC'].each do |order|
+      it "#{order} の指定で実数列の値を昇順で返す" do
+        expect(subject.order(order).map(&:float)).to eq(
+          [1.1, 2.2, 3.3, 4.4, 5.5, 6.6, 6.6, 7.7, 8.8, 9.9, 11.0]
+        )
+      end
     end
 
-     it 'でaskを指定して並べ替えができます。' do
-      subject.order('float asc').map{|row| row.float }.should == subject.all.map{|row| row.float }.sort
-      subject.order('string asc').map{|row| row.string }.should == subject.all.map{|row| row.string }.sort
+    ['string', 'string asc', 'string ASC'].each do |order|
+      it "#{order} の指定で文字列の値を昇順で返す" do
+        expect(subject.order(order).map(&:string)).to eq(%w[あ い う え お か き く け こ さ])
+      end
     end
-    it 'でaskの指定は大文字でもできます。' do
-      subject.order('float ASC').map{|row| row.float }.should == subject.all.map{|row| row.float }.sort
-      subject.order('string ASC').map{|row| row.string }.should == subject.all.map{|row| row.string }.sort
+
+    ['float desc', 'float DESC'].each do |order|
+      it "#{order} の指定で実数列の値を降順で返す" do
+        expect(subject.order(order).map(&:float)).to eq(
+          [11.0, 9.9, 8.8, 7.7, 6.6, 6.6, 5.5, 4.4, 3.3, 2.2, 1.1]
+        )
+      end
     end
-    it 'で逆順に並べ替えができます。' do
-      subject.order('float desc').map{|row| row.float }.should == subject.all.map{|row| row.float }.sort.reverse
-      subject.order('string desc').map{|row| row.string }.should == subject.all.map{|row| row.string }.sort.reverse
-    end
-    it 'でdescの指定は大文字でもできます。' do
-      subject.order('float DESC').map{|row| row.float }.should == subject.all.map{|row| row.float }.sort.reverse
-      subject.order('string DESC').map{|row| row.string }.should == subject.all.map{|row| row.string }.sort.reverse
+
+    ['string desc', 'string DESC'].each do |order|
+      it "#{order} の指定で文字列の値を降順で返す" do
+        expect(subject.order(order).map(&:string)).to eq(%w[さ こ け く き か お え う い あ])
+      end
     end
   end
 
