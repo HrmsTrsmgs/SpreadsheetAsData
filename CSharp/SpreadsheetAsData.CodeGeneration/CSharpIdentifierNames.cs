@@ -20,8 +20,9 @@ static class CSharpIdentifierNames
                 var start = self.StartsWith('@') ? 1 : 0;
                 return start < self.Length
                     && !IsCSharpKeyword(self)
-                    && Enumerable.Range(start, self.Length - start)
-                        .All(index => IsAllowedCharacter(self[index], isFirst: index == start));
+                    && CSharpIdentifier.IsIdentifierStartCharacter(self[start])
+                    && Enumerable.Range(start + 1, self.Length - start - 1)
+                        .All(index => CSharpIdentifier.IsIdentifierPartCharacter(self[index]));
             }
         }
 
@@ -34,22 +35,6 @@ static class CSharpIdentifierNames
                 where char.GetUnicodeCategory(character) != UnicodeCategory.Format
                 select character);
     }
-
-    /// <summary>
-    /// 生成名の診断では、_ 以外の連結用句読点と書式文字・数字・結合記号は後続でのみ受理します。
-    /// </summary>
-    static bool IsAllowedCharacter(char character, bool isFirst) =>
-        char.GetUnicodeCategory(character) switch
-        {
-            UnicodeCategory.UppercaseLetter or UnicodeCategory.LowercaseLetter
-                or UnicodeCategory.TitlecaseLetter or UnicodeCategory.ModifierLetter
-                or UnicodeCategory.OtherLetter or UnicodeCategory.LetterNumber
-                => true,
-            UnicodeCategory.ConnectorPunctuation => !isFirst || character == '_',
-            UnicodeCategory.Format or UnicodeCategory.DecimalDigitNumber or UnicodeCategory.NonSpacingMark
-                or UnicodeCategory.SpacingCombiningMark => !isFirst,
-            _ => false
-        };
 
     /// <summary>識別子として使う際にエスケープを要するC#の予約語かどうかを判定します。</summary>
     static bool IsCSharpKeyword(string name) =>

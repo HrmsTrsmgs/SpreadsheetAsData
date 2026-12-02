@@ -292,6 +292,39 @@ public sealed class CSharp識別子生成のテスト
             .Should().Be(identifierBody);
     }
 
+    /// <summary>非ASCII名の先頭のアンダースコアと、後続で使える連結用句読点・結合記号を保持します。</summary>
+    /// <param name="excelName">変換しても変わらないExcel上の名前。</param>
+    [Theory]
+    [InlineData("_商品")]
+    [InlineData("商品\u203F明細")]
+    [InlineData("商品\u0301明細")]
+    [InlineData("商品\u0903明細")]
+    public void 非ASCII名は許可された位置の識別子構成文字を保持します(string excelName)
+    {
+        excelName.ToCSharpIdentifier().Should().Be(excelName);
+    }
+
+    /// <summary>生成名でアンダースコアを先頭または途中に使用できます。</summary>
+    /// <param name="identifier">アンダースコアを含む生成名。</param>
+    [Theory]
+    [InlineData("_Sales")]
+    [InlineData("Sales_Data")]
+    public void 生成名は先頭と途中のアンダースコアを受け付けます(string identifier)
+    {
+        identifier.IsValidGeneratedIdentifier.Should().BeTrue();
+    }
+
+    /// <summary>生成名で連結用句読点・数字・非空白結合記号を後続に使用できます。</summary>
+    /// <param name="identifier">後続で使える識別子構成文字を含む生成名。</param>
+    [Theory]
+    [InlineData("Sales\u203FData")]
+    [InlineData("Sales2Data")]
+    [InlineData("Sales\u0301Data")]
+    public void 生成名は許可された後続文字を受け付けます(string identifier)
+    {
+        identifier.IsValidGeneratedIdentifier.Should().BeTrue();
+    }
+
     /// <summary>CSharpキーワードと同じExcel名はキーワードでない識別子へ変換します。</summary>
     [Fact]
     public void CSharpキーワードと同じExcel名はキーワードでない識別子へ変換します()

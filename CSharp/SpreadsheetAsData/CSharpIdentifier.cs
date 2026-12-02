@@ -39,9 +39,9 @@ public static class CSharpIdentifier
             : $"_{identifier}";
 
     /// <summary>
-    /// C#識別子の開始文字として使用できるUnicodeカテゴリかどうかを判定します。
+    /// C#識別子の先頭に使用できる文字かどうかを判定します。
     /// </summary>
-    static bool IsIdentifierStartCharacter(char character) =>
+    internal static bool IsIdentifierStartCharacter(char character) =>
         character == '_'
             || char.GetUnicodeCategory(character) is
                 UnicodeCategory.UppercaseLetter
@@ -62,9 +62,9 @@ public static class CSharpIdentifier
                 : '_');
 
     /// <summary>
-    /// C#識別子の2文字目以降で使用できるUnicodeカテゴリかどうかを判定します。
+    /// C#識別子の2文字目以降に使用できる文字かどうかを判定します。
     /// </summary>
-    static bool IsIdentifierPartCharacter(char character) =>
+    internal static bool IsIdentifierPartCharacter(char character) =>
         IsIdentifierStartCharacter(character)
             || char.GetUnicodeCategory(character) is
                 UnicodeCategory.DecimalDigitNumber
