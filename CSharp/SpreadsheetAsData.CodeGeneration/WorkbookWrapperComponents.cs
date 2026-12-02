@@ -1,6 +1,7 @@
 ﻿using Marimo.SpreadsheetAsData;
 using static Marimo.SpreadsheetAsData.CodeGeneration.GeneratedTypeNames;
 using static Marimo.SpreadsheetAsData.CodeGeneration.PropertyTypeInference;
+using static Marimo.SpreadsheetAsData.CodeGeneration.WorkbookMemberSources;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration;
 
@@ -430,8 +431,7 @@ static class WorkbookWrapperComponents
                select item.IsSingleCell
                    ? SheetCellDefinedNamePropertyDeclaration(sheet, item.Definition, options)
                    : SheetCellRangeDefinedNamePropertyDeclaration(sheet, item.Definition, options),
-            .. from table in sheet.Book.Tables
-               where table.Worksheet.Name == sheet.Name
+            .. from table in SheetTables(sheet)
                select SheetTablePropertyDeclaration(table, options)
         ])}}
         }
@@ -526,22 +526,6 @@ static class WorkbookWrapperComponents
         propertyTypeName == "string"
             ? " = \"\";"
             : "";
-
-    /// <summary>
-    /// ブック全体から参照できる定義名だけを選びます。
-    /// </summary>
-    static IEnumerable<DefinedName> BookScopedDefinedNames(Workbook book) =>
-        from definedName in book.DefinedNames
-        where definedName.Worksheet == null
-        select definedName;
-
-    /// <summary>
-    /// 指定ワークシートだけで参照できる定義名を選びます。
-    /// </summary>
-    static IEnumerable<DefinedName> SheetScopedDefinedNames(Worksheet sheet) =>
-        from definedName in sheet.Book.DefinedNames
-        where definedName.Worksheet?.Name == sheet.Name
-        select definedName;
 
     /// <summary>
     /// 生成する読み書きプロパティのために、定義名が単一セルを指すかどうかを判定します。

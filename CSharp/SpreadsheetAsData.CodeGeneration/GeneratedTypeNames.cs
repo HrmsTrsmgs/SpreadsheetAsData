@@ -1,4 +1,5 @@
 ﻿using Marimo.SpreadsheetAsData;
+using static Marimo.SpreadsheetAsData.CodeGeneration.WorkbookMemberSources;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration;
 
@@ -51,8 +52,8 @@ static class GeneratedTypeNames
             book.Tables.Any(table => options.GeneratedName(table.Name).IdentifierValue == shortName)
                 || usedAsExpression && (
                     book.Sheets.Values.Any(sheet => options.GeneratedName(sheet.Name).IdentifierValue == shortName)
-                    || book.DefinedNames.Any(name => name.Worksheet is null
-                        && options.BookDefinedName(name).IdentifierValue == shortName));
+                    || BookScopedDefinedNames(book).Any(name =>
+                        options.BookDefinedName(name).IdentifierValue == shortName));
         return !isHidden
             ? shortName
         : typeName.Contains('.')
