@@ -12,7 +12,7 @@ Excelをインストールせずに、C#からExcelファイル（`.xlsx`）を�
 | 名前で表やセルにアクセスする | [テーブルを直接読む](#excelテーブルを直接読む)ほか、[定義名やセル番地から範囲を取得する](#定義名とセル範囲を読む)方法もあります。 |
 | データを更新して保存する | [セル・セル範囲・既存のテーブル行を書き換える](#書き込みと保存)ことができます。 |
 
-通常は、実行時APIとコード生成をまとめた [NuGetパッケージ Marimo.SpreadsheetAsData](https://www.nuget.org/packages/Marimo.SpreadsheetAsData/0.4.0) を利用します。このREADMEの例は0.4.0向けです。0.3.0から更新する場合は[移行案内](#040への更新)を、対応している操作は[現行公開版の範囲](docs/public-release-scope.md)を参照してください。
+通常は、実行時APIとコード生成をまとめた [NuGetパッケージ Marimo.SpreadsheetAsData](https://www.nuget.org/packages/Marimo.SpreadsheetAsData/0.5.0) を利用します。このREADMEの例は0.5.0向けです。0.4.0以前から更新する場合は[移行案内](#050への更新)を、対応している操作は[現行公開版の範囲](docs/public-release-scope.md)を参照してください。
 
 ## デモ動画
 
@@ -24,12 +24,12 @@ Visual StudioでプロジェクトとExcelファイルを追加し、生成し�
 
 サンプルの [sales_report.xlsx](SampleData/sales_report.xlsx) からC#の型を生成し、`sales_summary` シートにある `sales_detail` テーブルの商品名、数量、単価を表示します。
 
-NuGetで公開されている0.4.0を使うには、.NET 10 SDKまたはVisual Studio 2026（MSBuild 18.0以降）が必要です。リポジトリの最新ソースからビルドしたパッケージを使う場合は、[ローカルでパッケージを生成する手順](#ローカルでパッケージを生成する)を参照してください。
+0.5.0は .NET 11を対象にしています。ビルド時のコード生成にはMSBuild 18.12以降が必要です（.NET 11 SDK、または .NET 11に対応したVisual Studio）。
 
 ### Visual Studioから使う
 
-1. Visual Studioで、.NET 10を対象にした `SpreadsheetTutorial` というコンソールアプリを作成する。
-2. ［NuGet パッケージの管理］から `Marimo.SpreadsheetAsData` 0.4.0を追加する。
+1. Visual Studioで、.NET 11を対象にした `SpreadsheetTutorial` というコンソールアプリを作成する。
+2. ［NuGet パッケージの管理］から `Marimo.SpreadsheetAsData` 0.5.0を追加する。
 3. プロジェクト内に `SampleData` フォルダーを作り、`sales_report.xlsx` を追加する。
 4. 追加した `sales_report.xlsx` のプロパティで、［ビルド アクション］を `SpreadsheetAsData` に変更する。
 5. `Program.cs` を次のコードに置き換え、アプリを実行する。
@@ -56,9 +56,9 @@ foreach (var sale in book.SalesDetail)
 
 ```powershell
 $salesReport = (Resolve-Path .\SampleData\sales_report.xlsx).Path
-dotnet new console -n SpreadsheetTutorial -f net10.0
+dotnet new console -n SpreadsheetTutorial -f net11.0
 cd .\SpreadsheetTutorial
-dotnet add package Marimo.SpreadsheetAsData --version 0.4.0
+dotnet add package Marimo.SpreadsheetAsData --version 0.5.0
 mkdir SampleData
 Copy-Item $salesReport .\SampleData\sales_report.xlsx
 ```
@@ -441,6 +441,15 @@ dotnet format .\CSharp\SpreadsheetAsData.slnx --verify-no-changes --no-restore -
 
 ## NuGetパッケージ
 
+### 0.5.0への更新
+
+アプリの対象フレームワークを `net11.0` へ変更し、参照するパッケージを0.5.0へ揃えてからC#コードを再生成してください。.NET 10のアプリでは0.4.0を使用してください。
+
+* 対応する日時書式のセルやStrict Open XML形式の日時セルを `DateTime` として読み取ります。日時だけを含むテーブル列からは `DateTime` のプロパティを生成します。以前は数値として扱っていた列が、再生成後は日時型になる場合があります。
+* 既知の制約: 1904日付システムのブックでは `DateTime` を書き込まないでください。保存時に書き込んだ値の起点が補正されず、日付が1462日ずれます。
+* 生成Bookは、既定では生成元に必要な項目が欠けているブックを拒否します。欠落を許容して開く必要がある場合は `Open(path, allowMissingTargets: true)` またはStream版を使ってください。詳しくは[生成Bookの利用](docs/typed-reading.md#生成bookの利用)を参照してください。
+* 定義名の数値・文字列・真偽値の定数と、外部単一セル参照に保存された値を読み取れます。数式の計算や外部ファイルの更新は行いません。
+
 ### 0.4.0への更新
 
 0.4.0は、0.3.0からの名前変更を含む更新です。参照している各パッケージを0.4.0へ揃え、次の変更を反映してください。
@@ -481,11 +490,7 @@ dotnet format .\CSharp\SpreadsheetAsData.slnx --verify-no-changes --no-restore -
 * `Marimo.SpreadsheetAsData.CodeGeneration`: `.xlsx` から型付き読み書きコードを生成するAPI
 * `Marimo.SpreadsheetAsData.Build`: Visual StudioとMSBuildからコード生成を起動するビルドタスク
 
-NuGetで公開されている0.4.0は .NET 10を対象にしています。ビルド時のコード生成はMSBuild 18.0以降で利用できます。
-
 #### ローカルでパッケージを生成する
-
-最新ソースから作るパッケージは .NET 11を対象とし、コード生成にはMSBuild 18.12以降が必要です。こちらをチュートリアルで使う場合は、アプリの対象も .NET 11にします。
 
 このリポジトリのルートで次のコマンドを実行します。
 
@@ -497,7 +502,7 @@ dotnet pack .\CSharp\SpreadsheetAsData.slnx -c Release -o .\artifacts\nupkg
 NuGet.orgへ公開する前にローカルで別プロジェクトから確認する場合は、検証先プロジェクトに `PackageReference` を追加します。NuGet.orgが有効な通常のNuGet設定に、ローカルパッケージ出力先を追加して復元します。
 
 ```xml
-<PackageReference Include="Marimo.SpreadsheetAsData" Version="0.4.0" />
+<PackageReference Include="Marimo.SpreadsheetAsData" Version="0.5.0" />
 ```
 
 ```powershell
@@ -505,10 +510,10 @@ $localFeed = (Resolve-Path .\artifacts\nupkg).Path
 dotnet restore .\YourProject.csproj "-p:RestoreAdditionalProjectSources=$localFeed"
 ```
 
-0.4.0をNuGetから取得できる場合は、利用するプロジェクトのフォルダーで次のコマンドを実行します。
+NuGetから取得する場合は、利用するプロジェクトのフォルダーで次のコマンドを実行します。
 
 ```powershell
-dotnet add package Marimo.SpreadsheetAsData --version 0.4.0
+dotnet add package Marimo.SpreadsheetAsData --version 0.5.0
 ```
 
 ## サンプル
