@@ -97,9 +97,7 @@ public class CellRange
             var rows = value.Select(it => it.ToArray()).ToArray();
             if (rows.Length != RowCount || rows.Any(row => row.Length != ColumnCount))
             {
-#pragma warning disable CA2208 // 寸法が合わない場合も従来の例外メッセージとParamNameを保ちます。
                 throw new ArgumentException();
-#pragma warning restore CA2208
             }
 
             foreach (var (cell, cellValue) in
