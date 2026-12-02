@@ -180,6 +180,27 @@ public sealed class 変更ファイル正規化スクリプトのテスト
         File.ReadAllText(filePath).Should().Be("first\r\n\r\nlast\r\n");
     }
 
+    /// <summary>Shift_JISで書かれたRubyテストのバイトを保持します。</summary>
+    [Fact]
+    public async Task Shift_JISのRubyテストを保存したままUTF8ファイルを正規化します()
+    {
+        using var repository = new 一時スクリプトリポジトリ();
+        const string shiftJisPath = "ruby/spec/work_book_Shift_JIS_spec.rb";
+        var filePath = Path.Combine(repository.DirectoryPath, shiftJisPath);
+        Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
+        byte[] shiftJisText = [.. "# coding:Shift_JIS\n# "u8, 0x82, 0xA0, 0x0A];
+        File.WriteAllBytes(filePath, shiftJisText);
+        var notesPath = Path.Combine(repository.DirectoryPath, "notes.md");
+        File.WriteAllText(notesPath, "日本語 \n");
+
+        var tested = await repository.RunNormalizer(shiftJisPath, "notes.md");
+
+        using var scope = new AssertionScope();
+        tested.ExitCode.Should().Be(0, tested.Output);
+        File.ReadAllBytes(filePath).Should().Equal(shiftJisText);
+        File.ReadAllText(notesPath).Should().Be("日本語\r\n");
+    }
+
     /// <summary>正規化済みのファイルは再実行しても変わりません。</summary>
     [Fact]
     public async Task 正規化済みのファイルは再実行しても変わりません()
