@@ -269,8 +269,8 @@ MSBuild連携では、対象Excelファイルをプロジェクト内の相対�
 そのBookの `Save()` は実行先のコピーへ保存し、プロジェクト内の生成元ファイルは変更しません。
 生成Book型を別プロジェクトから使う場合は、利用側アプリの実行先に同じ相対パスでExcelファイルを配置するか、`Open(path)` で明示的に開いてください。
 
-生成Bookの `Open(path)` と `Open(stream)` は、既定で生成元との構造を照合します。
-`Open(path, allowMissingTargets: true)` または `Open(stream, allowMissingTargets: true)` を指定すると、存在しないシート、テーブル、列、定義名を許容します。同名テーブルが別シートにある場合や、単一セルの定義名が複数セルを参照する場合は `InvalidDataException` が発生します。
+生成Bookの `Open(path)` と `Open(stream)` は、既定で生成元との構造を照合します。必要なExcelテーブルはブック全体から名前で探します。元のテーブルが同じ名前と必要な列を保って別のシートに移動しても、ほかの構造条件を満たしていれば開けます。同じ名前のテーブルが複数あると、名前だけでは対象を一意に特定できません。
+`Open(path, allowMissingTargets: true)` または `Open(stream, allowMissingTargets: true)` を指定すると、存在しないシート、テーブル、列、定義名を許容します。単一セルの定義名が複数セルを参照する場合は `InvalidDataException` が発生します。
 この指定で開いた生成Bookの `Replace(data)` は、書き込み先テーブルまたは列が存在しない場合に、それらへの書き込みを飛ばします。定義名が不足する場合、置換時にその書き込みは許容されません。
 `Read()` はこの指定による欠落許容を引き継がず、必要な要素がなければその操作で失敗します。
 
