@@ -276,6 +276,7 @@ public sealed class コード生成名前設定のテスト
                 .Select(it => it.ToArray())
                 .ToArray();
 
+        rows.Should().HaveCount(2);
         rows[0].Should().Equal("main", "range");
         rows[1].Should().Equal(100d, 200d);
     }
@@ -376,6 +377,7 @@ public sealed class コード生成名前設定のテスト
                 .Select(it => it.ToArray())
                 .ToArray();
 
+        rows.Should().HaveCount(2);
         rows[0].Should().Equal(1d, 10.5d);
         rows[1].Should().Equal(2d, 20.5d);
     }

@@ -200,6 +200,7 @@ public sealed class コード生成定義名のテスト : IDisposable
                 .Select(it => it.ToArray())
                 .ToArray();
 
+        rows.Should().HaveCount(2);
         rows[0].Should().Equal("changed", "values");
         rows[1].Should().Equal(300d, 400d);
     }
@@ -307,6 +308,7 @@ public sealed class コード生成定義名のテスト : IDisposable
                 .Select(it => it.ToArray())
                 .ToArray();
 
+        rows.Should().HaveCount(2);
         rows[0].Should().Equal(3d, 30.5d);
         rows[1].Should().Equal(4d, 40.5d);
     }

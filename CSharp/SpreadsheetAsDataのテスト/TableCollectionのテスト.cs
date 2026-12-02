@@ -30,7 +30,14 @@ public class TableCollectionのテスト : IDisposable
     [Fact]
     public void Tablesはブック内のExcelテーブルを列挙します()
     {
-        book.Tables.Should().HaveCount(9);
+        string[] expectedNames =
+            [
+                "プロパティ名マッピング", "型付き行マッピング", "別テーブル列検証",
+                "空行マッピング", "左下空テーブル", "中央空テーブル", "右下空テーブル",
+                "別シート行列挙", "空白数値マッピング"
+            ];
+
+        book.Tables.Select(it => it.Name).Should().BeEquivalentTo(expectedNames);
     }
 
     /// <summary>Tablesは名前からExcelテーブルを取得します。</summary>

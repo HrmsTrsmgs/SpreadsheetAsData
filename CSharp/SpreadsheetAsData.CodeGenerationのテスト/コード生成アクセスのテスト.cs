@@ -765,6 +765,7 @@ public sealed class コード生成アクセスのテスト
                 .Select(it => it.ToArray())
                 .ToArray();
 
+        rows.Should().HaveCount(2);
         rows[0].Should().Equal(1d, 10.5d);
         rows[1].Should().Equal(2d, 20.5d);
     }
