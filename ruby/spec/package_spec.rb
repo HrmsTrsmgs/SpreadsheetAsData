@@ -29,6 +29,26 @@ describe Package do
       end
     end
 
+    it 'は同じブックを二度開いて片方を閉じても残りのパッケージを読めます。' do
+      first = test_files.open_package(package_path)
+      second = test_files.open_package(package_path)
+
+      second.close
+
+      expect(first.part('xl/workbook.xml').xml_document.root.name).to eq('workbook')
+    end
+
+    it 'は従来の展開先にある既存ファイルを保持します。' do
+      old_directory = File.join(File.dirname(copy_path), "tmp_#{File.basename(copy_path)}")
+      FileUtils.mkdir(old_directory)
+      marker = File.join(old_directory, 'existing.txt')
+      File.write(marker, 'existing')
+
+      Package.open(copy_path) { }
+
+      expect(File.read(marker)).to eq('existing')
+    end
+
     it 'はファイルを束縛します。' do
       test_files.open_package(copy_path)
       expect { File.delete(copy_path) }.to raise_error Errno::EACCES

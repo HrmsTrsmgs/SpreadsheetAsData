@@ -1,4 +1,5 @@
 require 'fileutils'
+require 'tmpdir'
 
 require 'zip'
 require 'rexml/document'
@@ -28,8 +29,13 @@ class Package
     @file_path = file_path
     @initialized_parts = []
     @parts = {}
-    unzip_file
-    @file = File.open(slashed_file_path)
+    @extraction_directory = Dir.mktmpdir('spreadsheet-as-data')
+    begin
+      unzip_file
+      @file = File.open(slashed_file_path)
+    ensure
+      remove_extraction_directory unless @file
+    end
   end
 
   # ファイルの操作を終了し、ファイルを開放します。
@@ -44,7 +50,7 @@ class Package
       File.delete(slashed_file_path)
       zip_file
     end
-    FileUtils.remove_entry(unziped_dir_path) if Dir.exist?(unziped_dir_path)
+    remove_extraction_directory
     @closed = true
   end
 
@@ -113,7 +119,11 @@ class Package
 
   # 編集用に解凍されたフォルダのパスを取得します。
   def unziped_dir_path
-    File.dirname(slashed_file_path) + "/tmp_" + File.basename(slashed_file_path) + "/"
+    File.join(@extraction_directory, '')
+  end
+
+  def remove_extraction_directory
+    FileUtils.remove_entry(@extraction_directory)
   end
 
   # Ruby上でファイルパスとして認識される、スラッシュ区切りのファイルパスを取得します。
