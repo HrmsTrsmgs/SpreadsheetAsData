@@ -4,6 +4,7 @@
 
 進行役は選んだ進行手順とモデル方針、委任された工程担当は同じ側の [工程共通](tdd/common.md) と担当工程だけを読む。共通Skillと参照版を混用しない。レビュー・コミット・段階停止の詳細は進行手順に集約する。
 
+- [テスト記述・Skip解除](tdd/test-writing.md)
 - [Red](tdd/red.md)
 - [Green](tdd/green.md)
 - [Refactor](tdd/refactor.md)
