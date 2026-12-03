@@ -469,6 +469,50 @@ public class Cellのテスト : IDisposable
             .Should().Be(value ?? new BlankValue());
     }
 
+    /// <summary>数式セルに固定値を代入すると、SaveAsで保存した計算チェーンにそのセルの参照が残りません。</summary>
+    [Fact]
+    public void 数式セルに固定値を代入してSaveAsすると計算チェーンに参照が残りません()
+    {
+        const string cellReference = "A1";
+        var sourcePath = CopyWithCalculationChain(cellReference);
+        var savedPath = temporaryFiles.NewFilePath();
+
+        using (var book = Workbook.Open(sourcePath))
+        {
+            book.Sheets["Sheet1"].Cells[cellReference].Value = 17d;
+            book.SaveAs(savedPath);
+        }
+
+        ReadCalculationChainCellReferences(savedPath).Should().NotContain(cellReference);
+    }
+
+    /// <summary>保存済みのブックの計算チェーンにあるセル参照を読み取ります。</summary>
+    /// <param name="filePath">保存済みのExcelファイルのパス。</param>
+    /// <returns>計算チェーンにあるセル参照。計算チェーンがない場合は空の配列。</returns>
+    static string?[] ReadCalculationChainCellReferences(string filePath)
+    {
+        using var document = Packaging.SpreadsheetDocument.Open(filePath, false);
+        var workbookPart = document.WorkbookPart ?? throw new InvalidDataException();
+        var calculationChain = workbookPart.CalculationChainPart?.CalculationChain;
+        return calculationChain?.Elements<Spreadsheet.CalculationCell>()
+            .Select(it => it.CellReference?.Value)
+            .ToArray() ?? [];
+    }
+
+    /// <summary>数式セルの参照を計算チェーンに追加した一時コピーを作成します。</summary>
+    /// <param name="cellReference">数式セルのA1参照。</param>
+    /// <returns>計算チェーンを追加した一時ファイルのパス。</returns>
+    string CopyWithCalculationChain(string cellReference)
+    {
+        var filePath = temporaryFiles.Copy("数式セル.xlsx");
+        using var document = Packaging.SpreadsheetDocument.Open(filePath, true);
+        var workbookPart = document.WorkbookPart ?? throw new InvalidOperationException();
+        var chainPart = workbookPart.AddNewPart<Packaging.CalculationChainPart>();
+        chainPart.CalculationChain =
+            new(new Spreadsheet.CalculationCell { CellReference = cellReference, SheetId = 1 });
+        return filePath;
+    }
+
     /// <summary>Valueプロパティに対応しない値を代入して例外が発生しても数式を保持します。</summary>
     [Fact]
     public void Valueプロパティに対応しない値を代入して例外が発生しても数式を保持します()

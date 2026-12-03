@@ -130,10 +130,24 @@ public class Cell
                 };
 
             AttachToWorksheet();
+            if (Xml.CellFormula is not null)
+            {
+                InvalidateCalculationChain();
+            }
+
             Xml.CellFormula = null;
             (Book.WorkbookXml.CalculationProperties ??= new()).FullCalculationOnLoad = true;
             Xml.DataType = encoded.DataType is CellValues type ? new(type) : null;
             Xml.CellValue = encoded.Text is null ? null : new(encoded.Text);
+        }
+    }
+
+    /// <summary>数式が変わるため、既存の計算チェーンを無効化します。</summary>
+    void InvalidateCalculationChain()
+    {
+        if (Book.WorkbookPart.CalculationChainPart is { } calculationChainPart)
+        {
+            Book.WorkbookPart.DeletePart(calculationChainPart);
         }
     }
 
