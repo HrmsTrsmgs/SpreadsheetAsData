@@ -400,7 +400,7 @@ Excelのセルやテーブルを、C#から使いやすいAPIで扱うことを�
 * [プロジェクト概要](docs/project-overview.md)
 * [設計方針](docs/design.md)
 * [現行公開版の範囲](docs/public-release-scope.md)
-* [ロードマップ](docs/roadmap.md)
+* [開発計画の管理先と未決事項](docs/roadmap.md)
 * [型付き読み書き](docs/typed-reading.md)
 
 ## ビルドとテスト

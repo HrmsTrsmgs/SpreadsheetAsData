@@ -43,6 +43,7 @@
 | --- | --- |
 | 確定仕様・利用例 | 既存の機能文書・テストの該当箇所 |
 | 判断理由・不採用案 | [docs/design.md](docs/design.md) |
+| 合意した製品要件・実施予定・完了条件 | GitHub Project #1 の対象作業。既存Issueがあればその本文を使う |
 | 未確定仕様・候補 | [docs/roadmap.md](docs/roadmap.md)、具体化済みの保留仕様はSkipテスト |
 | 進捗・検証結果・レビュー待ち・次の着手点 | GitHub Projectの対象作業 |
 

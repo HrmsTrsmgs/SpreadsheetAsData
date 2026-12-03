@@ -4,66 +4,23 @@
 
 SpreadsheetAsDataは、ExcelファイルをExcelアプリケーションの操作対象ではなく、構造化されたデータソースとして扱うためのライブラリです。
 
-Open XML SDKを内部実装として使用しますが、利用側コードからはOOXMLの要素構造を意識せず、ワークブック、ワークシート、定義名、テーブル、行、列、セルをコレクションに近い形で扱えるAPIを目指します。
+C#版はOpen XML SDKを内部実装として使います。利用側コードからはOOXMLの要素構造を意識せず、ワークブック、ワークシート、定義名、テーブル、行、列、セルをコレクションに近い形で扱えます。
 
 ExcelのオブジェクトモデルやVBAのAPIをC#上へ再現することは目的としません。
 
-## 中心となる利用方法
+## C#版でできること
 
-SpreadsheetAsDataでは、次の操作を中心に据えます。
+[READMEのチュートリアル](../README.md#最初のチュートリアル)は、サンプルのExcelをVisual StudioまたはCLIで登録して、生成した型で読み取る例です。操作ごとの契約や境界例は、次の説明とテストから確認できます。
 
-1. `.xlsx`ファイルを開く
-2. 定義名からセルまたは範囲を取得する
-3. Excelテーブルを名前で取得する
-4. テーブル行を列名で参照する
-5. テーブル行を利用者定義型へ変換する
-6. セル、セル範囲、既存のテーブル行を書き換えて保存する
-7. `.xlsx`から型付き読み書きコードを生成する
+| 操作 | 利用方法 | 実装・テスト |
+| --- | --- | --- |
+| ブックを開き、セルを読み書きして保存する | [セル](../README.md#ワークシートとセルを読む)、[保存](../README.md#書き込みと保存) | [Workbook](../CSharp/SpreadsheetAsData/Workbook.cs)・[保存のテスト](../CSharp/SpreadsheetAsDataのテスト/Workbookのテスト.cs) |
+| 定義名からセルや範囲、定数を読む | [定義名の利用例](../README.md#定義名とセル範囲を読む)、[公開版の契約](public-release-scope.md#定義名) | [DefinedName](../CSharp/SpreadsheetAsData/DefinedName.cs)・[定義名のテスト](../CSharp/SpreadsheetAsDataのテスト/DefinedNameのテスト.cs) |
+| 列名でデータにアクセスし、型付きの行を読み書きする | [列名での参照](typed-reading.md#1-excelテーブルを列名で扱う)、[型付き行](typed-reading.md#2-利用者定義型へ対応付けて読み書きする) | [Table](../CSharp/SpreadsheetAsData/Table.cs)・[型付きTableのテスト](../CSharp/SpreadsheetAsDataのテスト/型付きTableのテスト.cs) |
+| ブック全体を型付きデータへ対応付ける | [データオブジェクト](typed-reading.md#3-ブック全体をデータオブジェクトへ対応付ける) | [Workbook](../CSharp/SpreadsheetAsData/Workbook.cs)・[読み書きのテスト](../CSharp/SpreadsheetAsDataのテスト/Workbookのテスト.cs) |
+| Excelからブック・シート・行の読み書き用C#コードを生成する | [型付きコード生成](typed-reading.md#4-xlsx-から型付き読み書きコードを生成する) | [コード生成](../CSharp/SpreadsheetAsData.CodeGeneration/)・[生成型の利用テスト](../CSharp/SpreadsheetAsData.CodeGenerationのテスト/コード生成アクセスのテスト.cs) |
 
-例えば、列の位置を直接指定するのではなく、次のように列名を使って読み取れることを目指します。
-
-```csharp
-using var book = Workbook.Open("orders.xlsx");
-
-var orders = book.Tables["Orders"];
-
-foreach (var row in orders.Rows)
-{
-    Console.WriteLine(row["ProductName"].Value);
-    Console.WriteLine(row["Quantity"].Value);
-}
-```
-
-さらに、テーブル行を利用者定義型へ変換して列挙できるようにします。
-
-```csharp
-var orders = book.ReadTable<Order>("Orders");
-
-foreach (var order in orders)
-{
-    Console.WriteLine(order.ProductName);
-}
-```
-
-型付きコードを生成すると、ブック、シート、テーブル、行データを表す型を使用して、文字列指定を減らした読み書きもできます。
-
-```csharp
-using var book = new OrdersBook();
-
-foreach (var order in book.Orders)
-{
-    Console.WriteLine(order.ProductName);
-}
-
-var updatedOrders = book.Orders.ToArray();
-updatedOrders[0].Quantity = 3;
-
-book.Orders.Replace(updatedOrders);
-book.Save();
-```
-
-現行のコード生成は、読み取りと書き戻しに使用するC#ソース文字列を生成するAPIとして実装しています。
-Visual StudioとMSBuildからの生成には `Marimo.SpreadsheetAsData`、生成APIを直接使う場合は `Marimo.SpreadsheetAsData.CodeGeneration` を利用します。
+テストが使うブックの構造は[テストデータの仕様](../TestData/README.md)で確認できます。配布済みの機能は[現行公開版の範囲](public-release-scope.md)、判断の理由は[設計方針](design.md)を参照してください。
 
 ## プロジェクトの経緯
 
@@ -73,12 +30,4 @@ Visual StudioとMSBuildからの生成には `Marimo.SpreadsheetAsData`、生成
 
 2026年の再整備では、AI支援を利用して既存コードの調査、環境更新、テスト基盤の移行、ドキュメント整備を進め、環境更新だけで終了する循環を初めて抜けました。
 
-現在は、定義名、Excelテーブル、列名による読み取りと書き込み、オブジェクトマッピング、型付きコード生成の基本機能を実装しています。
-今後は、基本APIの整理を続けながら、未対応のデータ型やテーブル構造の変更を必要性に応じて追加します。
-
-## 開発の優先順位
-
-基本的な読み取りと書き込みでは、定義名とExcelテーブルを構造化されたデータとして扱えることを優先します。
-
-セル値とセル範囲、既存のテーブル行は書き換えて保存できます。
-行の追加や削除、テーブル範囲の拡張、数式、書式などは、実際の利用上の必要性を確認してから対応します。
+利用者に必要なデータ操作を優先する方針は変えていません。合意した開発計画と、まだ採否が決まっていない候補は[開発計画の管理先](roadmap.md)からたどれます。

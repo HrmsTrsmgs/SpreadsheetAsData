@@ -6,7 +6,8 @@ SpreadsheetAsDataの設計上の判断や、再利用できる調査結果を探
 | --- | --- |
 | レビューで確認した問題、判断の根拠、対応状況 | [レビュー指摘](refactoring-review.md) |
 | 現在の設計と、その設計を選んだ理由 | [設計](../docs/design.md) |
-| 今後の機能や未確定の候補 | [ロードマップ](../docs/roadmap.md) |
+| 合意した要件・実施予定・完了条件 | GitHub Project #1 の対象作業。[管理先の案内](../docs/roadmap.md#計画の管理先) |
+| 未確定の仕様や検討候補 | [未決事項](../docs/roadmap.md#未決事項) |
 
 ライブラリの使い方は[リポジトリのREADME](../README.md)から確認できます。
 
