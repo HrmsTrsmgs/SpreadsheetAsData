@@ -6,31 +6,16 @@ using Xunit;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
 
-/// <summary>生成したテーブル型を実際に開き、明細の列挙・置換と元テーブルの構造へのアクセスを検証します。</summary>
-public sealed class コード生成型付きTableのテスト : IDisposable
+public sealed partial class WorkbookWrapperGeneratorのテスト
 {
-    /// <summary>「BasicStructure」ブックを生成器の入力として使うためのパスです。</summary>
-    const string BasicStructureExcelFilePath = @"TestData\コード生成\BasicStructure.xlsx";
     /// <summary>日時列と数値列の生成と実データの読み書きを確認するブックです。</summary>
     const string DateTimeExcelFilePath = @"TestData\DateTimeTable.xlsx";
-
-    /// <summary>元のテストデータを変更せず、書き込みや保存を確認するための作業ファイルを管理します。</summary>
-    readonly TemporaryExcelFiles temporaryFiles = new();
-
-    /// <summary>このテストで確保した一時ファイルを片付けます。</summary>
-    public void Dispose()
-    {
-        temporaryFiles.Dispose();
-        GC.SuppressFinalize(this);
-    }
 
     /// <summary>生成されたTableはPOCOをExcel上の順序で列挙します。</summary>
     [Fact]
     public void 生成されたTableはPOCOをExcel上の順序で列挙します()
     {
-        using var book =
-            GeneratedCodeInspection.CompileAssembly(BasicStructureExcelFilePath)
-                .GeneratedInstance<Workbook>("BasicStructureBook");
+        using var book = ArrangeBasicStructureBook();
 
         dynamic bookAccessor = book;
         IEnumerable<object> salesDetail = bookAccessor.SalesDetail;
@@ -48,9 +33,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
     [Fact]
     public void 生成されたTableをTableとして扱うと非型付き行を利用できます()
     {
-        using var book =
-            GeneratedCodeInspection.CompileAssembly(BasicStructureExcelFilePath)
-                .GeneratedInstance<Workbook>("BasicStructureBook");
+        using var book = ArrangeBasicStructureBook();
 
         dynamic bookAccessor = book;
         Table tested = bookAccessor.SalesDetail;
@@ -78,9 +61,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
     [Fact]
     public void 生成されたTableは日時列の値をDateTimeとして読み込みます()
     {
-        using var book =
-            GeneratedCodeInspection.CompileAssembly(DateTimeExcelFilePath)
-                .GeneratedInstance<Workbook>("DateTimeTableBook");
+        using var book = ArrangeGeneratedDateTimeBook();
         dynamic bookAccessor = book;
         IEnumerable<object> rows = bookAccessor.SalesDetail;
 
@@ -91,10 +72,9 @@ public sealed class コード生成型付きTableのテスト : IDisposable
     [Fact]
     public void 生成されたTableのReplaceで日時を書き込んで保存できます()
     {
-        var filePath = temporaryFiles.Copy(DateTimeExcelFilePath);
-        var assembly = GeneratedCodeInspection.CompileAssembly(DateTimeExcelFilePath);
         var startedAt = new DateTime(2026, 12, 1, 14, 30, 45);
-        using (var book = assembly.GeneratedInstance<Workbook>("DateTimeTableBook", filePath))
+        string filePath;
+        using (var book = ArrangeFor生成されたTableのReplaceで日時を書き込んで保存できます(out filePath))
         {
             dynamic bookAccessor = book;
             dynamic tableAccessor = bookAccessor.SalesDetail;
@@ -109,21 +89,23 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         (savedBook.Tables["sales_detail"].Rows.First()["StartedAt"].Value as object).Should().Be(startedAt);
     }
 
+    /// <summary>日時列を持つ生成Bookで、保存に使う一時コピーを開きます。</summary>
+    Workbook ArrangeFor生成されたTableのReplaceで日時を書き込んで保存できます(out string filePath)
+    {
+        filePath = temporaryFiles.Copy(DateTimeExcelFilePath);
+        return ArrangeGeneratedDateTimeBook(filePath);
+    }
+
     /// <summary>生成されたTableは混在列の値を元の型のまま読み込みます。</summary>
     [Fact]
     public void 生成されたTableは混在列の値を元の型のまま読み込みます()
     {
-        var excelFilePath = temporaryFiles.Copy(BasicStructureExcelFilePath);
-        using (var book = Workbook.Open(excelFilePath))
-        {
-            book.Tables["sales_detail"].Rows.First()["Description"].Value = 1d;
-            book.Save();
-        }
+        var excelFilePath = ArrangeEditedSource(
+            BasicStructureExcelFilePath,
+            book => book.Tables["sales_detail"].Rows.First()["Description"].Value = 1d);
 
         using var sourceBook = Workbook.Open(excelFilePath);
-        var tested =
-            GeneratedCodeInspection.CompileAssembly(excelFilePath)
-                .GeneratedInstance<IEnumerable<object>>("SalesDetailTable", sourceBook.Tables["sales_detail"]);
+        var tested = ArrangeGeneratedSalesDetailTable(sourceBook, excelFilePath);
 
         tested.Select(it => PropertyValue(it, "Description")).Should().Equal(1d, "b");
     }
@@ -134,9 +116,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
     {
         const string excelFilePath = @"TestData\コード生成\改行列名.xlsx";
         using var sourceBook = Workbook.Open(excelFilePath, validate: true);
-        var tested =
-            GeneratedCodeInspection.CompileAssembly(excelFilePath)
-                .GeneratedInstance<IEnumerable<object>>("SalesDetailTable", sourceBook.Tables["sales_detail"]);
+        var tested = ArrangeGeneratedSalesDetailTable(sourceBook, excelFilePath);
 
         tested.Select(it => PropertyValue(it, "Customer_id")).Should().Equal(1, 2);
     }
@@ -145,9 +125,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
     [Fact]
     public void 生成されたTable型からTableの構造情報を使用できます()
     {
-        using var book =
-            GeneratedCodeInspection.CompileAssembly(BasicStructureExcelFilePath)
-                .GeneratedInstance<Workbook>("BasicStructureBook");
+        using var book = ArrangeBasicStructureBook();
 
         dynamic bookAccessor = book;
         Table tested = bookAccessor.SalesDetail;
@@ -164,9 +142,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
     {
         (object? CustomerId, object? Amount, object? Description)[] generatedRows;
 
-        using (var generatedWorkbook =
-            GeneratedCodeInspection.CompileAssembly(BasicStructureExcelFilePath)
-                .GeneratedInstance<Workbook>("BasicStructureBook"))
+        using (var generatedWorkbook = ArrangeBasicStructureBook())
         {
             dynamic bookAccessor = generatedWorkbook;
             IEnumerable<object> salesDetail = bookAccessor.SalesDetail;
@@ -184,9 +160,7 @@ public sealed class コード生成型付きTableのテスト : IDisposable
     [Fact]
     public void 生成されたBookのReadは生成されたTableと同じ行データを返します()
     {
-        using var book =
-            GeneratedCodeInspection.CompileAssembly(BasicStructureExcelFilePath)
-                .GeneratedInstance<Workbook>("BasicStructureBook");
+        using var book = ArrangeBasicStructureBook();
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         IEnumerable<object> tested = dataAccessor.SalesDetail;
@@ -203,14 +177,8 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         var generatedAssembly =
             GeneratedCodeInspection.CompileAssembly(BasicStructureExcelFilePath);
         var rowType = generatedAssembly.GeneratedType("SalesDetail");
-        using var tested =
-            generatedAssembly.GeneratedInstance<Workbook>(
-                "BasicStructureBook",
-                temporaryFiles.Copy(BasicStructureExcelFilePath));
-        using var tableBook =
-            generatedAssembly.GeneratedInstance<Workbook>(
-                "BasicStructureBook",
-                temporaryFiles.Copy(BasicStructureExcelFilePath));
+        using var tested = ArrangeEditableBasicStructureBook(generatedAssembly);
+        using var tableBook = ArrangeEditableBasicStructureBook(generatedAssembly);
         dynamic bookAccessor = tested;
         dynamic tableBookAccessor = tableBook;
         dynamic dataAccessor = bookAccessor.Read();
@@ -300,26 +268,9 @@ public sealed class コード生成型付きTableのテスト : IDisposable
         var generatedAssembly =
             GeneratedCodeInspection.CompileAssembly(BasicStructureExcelFilePath);
         var rowType = generatedAssembly.GeneratedType("SalesDetail");
-        ReadTableComparison[] replacement =
-            [
-                new()
-                {
-                    CustomerId = 10,
-                    Amount = 1.5,
-                    Description = "first"
-                },
-                new()
-                {
-                    CustomerId = 20,
-                    Amount = 2.5,
-                    Description = "second"
-                }
-            ];
+        var replacement = ArrangeFor生成されたTableのReplaceは手書きPOCOのReplaceと同じセル値を保存します();
 
-        using (var tested =
-            generatedAssembly.GeneratedInstance<Workbook>(
-                       "BasicStructureBook",
-                       filePath))
+        using (var tested = generatedAssembly.GeneratedInstance<Workbook>("BasicStructureBook", filePath))
         {
             dynamic bookAccessor = tested;
             dynamic generatedRows =
@@ -339,6 +290,13 @@ public sealed class コード生成型付きTableのテスト : IDisposable
             handWrittenBook.Tables["sales_detail"].Range.Values,
             options => options.WithStrictOrdering());
     }
+
+    /// <summary>両方のReplaceへ渡す、値の異なる明細行を用意します。</summary>
+    static ReadTableComparison[] ArrangeFor生成されたTableのReplaceは手書きPOCOのReplaceと同じセル値を保存します() =>
+        [
+            new() { CustomerId = 10, Amount = 1.5, Description = "first" },
+            new() { CustomerId = 20, Amount = 2.5, Description = "second" }
+        ];
 
     /// <summary>生成された行から顧客ID、金額、説明を取り出し、手書きの行型と比較できる形にします。</summary>
     static (object? CustomerId, object? Amount, object? Description) ReadGeneratedRow(object row) =>
@@ -434,5 +392,23 @@ public sealed class コード生成型付きTableのテスト : IDisposable
 
         /// <summary>明細の説明文です。</summary>
         public string Description { get; set; } = "";
+    }
+
+    /// <summary>元のExcelを編集しないよう、既に生成したBook型で一時コピーを開きます。</summary>
+    Workbook ArrangeEditableBasicStructureBook(Assembly generatedAssembly) =>
+        generatedAssembly.GeneratedInstance<Workbook>("BasicStructureBook", temporaryFiles.Copy(BasicStructureExcelFilePath));
+
+    /// <summary>指定したブックから生成されたテーブル型を、同じブックのテーブルに結び付けます。</summary>
+    static IEnumerable<object> ArrangeGeneratedSalesDetailTable(Workbook sourceBook, string excelFilePath) =>
+        GeneratedCodeInspection.CompileAssembly(excelFilePath)
+            .GeneratedInstance<IEnumerable<object>>("SalesDetailTable", sourceBook.Tables["sales_detail"]);
+
+    /// <summary>日時列を持つExcelからBook型を生成し、既定の入力か指定されたファイルを開きます。</summary>
+    static Workbook ArrangeGeneratedDateTimeBook(string? openedFilePath = null)
+    {
+        var assembly = GeneratedCodeInspection.CompileAssembly(DateTimeExcelFilePath);
+        return openedFilePath is null
+            ? assembly.GeneratedInstance<Workbook>("DateTimeTableBook")
+            : assembly.GeneratedInstance<Workbook>("DateTimeTableBook", openedFilePath);
     }
 }

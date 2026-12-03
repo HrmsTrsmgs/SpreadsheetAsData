@@ -3,8 +3,7 @@ using Xunit;
 
 namespace Marimo.SpreadsheetAsData.Test;
 
-/// <summary>時刻書式とセルの値の種類が日時への変換に与える影響を検証します。</summary>
-public sealed class Cellの日時書式のテスト
+public partial class Cellのテスト
 {
     /// <summary>明示された書式コードを組み込みIDの既定書式より優先します。</summary>
     [Fact]
@@ -35,26 +34,12 @@ public sealed class Cellの日時書式のテスト
 
         book.Cell["BuiltInTime"].TypedValue.Value.Should().Be(46356.4375);
     }
-}
 
-/// <summary>シリアル値を日時または数値として読み取る書式の違いを検証します。</summary>
-public sealed class Cellの数値書式のテスト : IDisposable
-{
-    /// <summary>書式を比較するセルを含む入力ブックです。</summary>
-    readonly Workbook book;
+    /// <summary>書式を比較するテストでのみ開く入力ブックです。</summary>
+    Workbook? numberFormatBook;
 
-    /// <summary>各ケースで読み取るセルを含むシートです。</summary>
-    readonly Worksheet tested;
-
-    /// <summary>比較する書式を持つセルのシートを開きます。</summary>
-    public Cellの数値書式のテスト()
-    {
-        book = Workbook.Open(@"TestData\セルの数値書式.xlsx");
-        tested = book.Sheets["書式"];
-    }
-
-    /// <summary>テストで開いたブックを閉じます。</summary>
-    public void Dispose() => book.Dispose();
+    /// <summary>同じシリアル値が異なる書式で保存されているセルを含むシートです。</summary>
+    Worksheet 書式シート => (numberFormatBook ??= Workbook.Open(@"TestData\セルの数値書式.xlsx")).Sheets["書式"];
 
     /// <summary>異なるユーザー定義の日時書式で、同じ数値を同じ日時として読み取ります。</summary>
     /// <param name="address">日時書式を持つセルの参照。</param>
@@ -64,7 +49,7 @@ public sealed class Cellの数値書式のテスト : IDisposable
     [InlineData("A3")] // hh:mm:ss.000
     public void Valueプロパティは異なるユーザー定義日時書式も日時として読み込みます(string address)
     {
-        (tested.Cells[address].Value as object).Should().Be(new DateTime(2026, 11, 30, 9, 15, 20));
+        (書式シート.Cells[address].Value as object).Should().Be(new DateTime(2026, 11, 30, 9, 15, 20));
     }
 
     /// <summary>引用、色、区切りなどを含む数値書式で元の数値を読み取ります。</summary>
@@ -76,7 +61,7 @@ public sealed class Cellの数値書式のテスト : IDisposable
     [InlineData("A7")] // 0.00;-0.00;0.00;@
     public void Valueプロパティは装飾付きのユーザー定義数値書式を数値として読み込みます(string address)
     {
-        (tested.Cells[address].Value as object).Should().Be(46356.38564814815);
+        (書式シート.Cells[address].Value as object).Should().Be(46356.38564814815);
     }
 
     /// <summary>組み込み書式IDの異なる日付セルを同じ日時として読み取ります。</summary>
@@ -88,13 +73,13 @@ public sealed class Cellの数値書式のテスト : IDisposable
     [InlineData("A11")] // 書式ID 17
     public void Valueプロパティは組み込み日付書式のシリアル値を日時として読み込みます(string address)
     {
-        (tested.Cells[address].Value as object).Should().Be(new DateTime(2026, 11, 30, 10, 30, 0));
+        (書式シート.Cells[address].Value as object).Should().Be(new DateTime(2026, 11, 30, 10, 30, 0));
     }
 
     /// <summary>組み込み数値書式ID 2を持つセルはシリアル値を数値として読み取ります。</summary>
     [Fact]
     public void Valueプロパティは組み込み数値書式の値を数値として読み込みます()
     {
-        (tested.Cells["A12"].Value as object).Should().Be(46356.4375);
+        (書式シート.Cells["A12"].Value as object).Should().Be(46356.4375);
     }
 }

@@ -14,7 +14,7 @@ public sealed class TemporaryExcelFilePathsのテスト
     [Fact]
     public void 予約は同じディレクトリにファイルを作成せず異なるExcelファイルパスを返します()
     {
-        using var tested = new TemporaryExcelFilePaths(DirectoryName);
+        using var tested = Arrange();
         var filePath = tested.Reserve();
 
         Path.GetDirectoryName(filePath).Should().Be(Path.Combine(Path.GetTempPath(), DirectoryName));
@@ -27,19 +27,27 @@ public sealed class TemporaryExcelFilePathsのテスト
     [Fact]
     public void 破棄時は自身の予約から作成されたファイルだけを削除します()
     {
-        using var other = new TemporaryExcelFilePaths(DirectoryName);
-        var otherFilePath = other.Reserve();
-        File.WriteAllText(otherFilePath, string.Empty);
-
+        using var other = Arrange();
+        var otherFilePath = ArrangeReservedFile(other);
         string filePath;
-        using (var tested = new TemporaryExcelFilePaths(DirectoryName))
+        using (var tested = Arrange())
         {
             tested.Reserve();
-            filePath = tested.Reserve();
-            File.WriteAllText(filePath, string.Empty);
+            filePath = ArrangeReservedFile(tested);
         }
 
         File.Exists(filePath).Should().BeFalse();
         File.Exists(otherFilePath).Should().BeTrue();
+    }
+
+    /// <summary>既定の一時ディレクトリ名を使うパスの管理対象を用意します。</summary>
+    static TemporaryExcelFilePaths Arrange() => new(DirectoryName);
+
+    /// <summary>管理対象でパスを予約し、破棄時に削除できるファイルを作ります。</summary>
+    static string ArrangeReservedFile(TemporaryExcelFilePaths paths)
+    {
+        var filePath = paths.Reserve();
+        File.WriteAllText(filePath, string.Empty);
+        return filePath;
     }
 }

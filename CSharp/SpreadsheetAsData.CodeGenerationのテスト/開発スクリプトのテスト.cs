@@ -7,8 +7,14 @@ using Xunit;
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
 
 /// <summary>Pages出力の再生成、危険な出力先の拒否、生成失敗時の既存ファイルの保全を検証します。</summary>
-public sealed class GitHubPages生成スクリプトのテスト
+public sealed class GitHubPages生成スクリプトのテスト : IDisposable
 {
+    /// <summary>Pagesが参照する文書を持つ、テストごとに分離した入力です。</summary>
+    readonly 一時スクリプトリポジトリ repository = ArrangePagesRepository();
+
+    /// <summary>生成物を含む一時リポジトリを後片付けします。</summary>
+    public void Dispose() => repository.Dispose();
+
     /// <summary>末尾の区切り文字の有無によらずリポジトリルートへの出力を内容変更前に拒否します。</summary>
     /// <param name="withTrailingSeparator">出力先の末尾にディレクトリ区切りを付けるかどうか。</param>
     [Theory]
@@ -16,8 +22,7 @@ public sealed class GitHubPages生成スクリプトのテスト
     [InlineData(true)]
     public async Task 末尾の区切り文字の有無によらずリポジトリルートへの出力を内容変更前に拒否します(bool withTrailingSeparator)
     {
-        using var repository = CreatePagesRepository();
-        var markerPath = WriteExistingFile(repository.DirectoryPath, "keep.txt", "keep");
+        var markerPath = ArrangeExistingFile(repository.DirectoryPath, "keep.txt", "keep");
 
         var outputPath =
             withTrailingSeparator
@@ -39,9 +44,8 @@ public sealed class GitHubPages生成スクリプトのテスト
     [Fact]
     public async Task ドキュメント生成でdotnetが失敗した場合は既存の出力を残して原因を報告します()
     {
-        using var repository = CreatePagesRepository();
         var outputPath = PagesOutputPath(repository);
-        var markerPath = WriteExistingFile(outputPath, "keep.txt", "keep");
+        var markerPath = ArrangeExistingFile(outputPath, "keep.txt", "keep");
 
         var tested = await repository.RunPages(outputPath, dotnetExitCode: 17);
 
@@ -54,9 +58,8 @@ public sealed class GitHubPages生成スクリプトのテスト
     [Fact]
     public async Task 生成物用の出力先は既存内容を置き換えて再生成できます()
     {
-        using var repository = CreatePagesRepository();
         var outputPath = PagesOutputPath(repository);
-        var stalePath = WriteExistingFile(outputPath, "stale.txt", "old");
+        var stalePath = ArrangeExistingFile(outputPath, "stale.txt", "old");
 
         var tested = await repository.RunPages(outputPath);
 
@@ -68,7 +71,7 @@ public sealed class GitHubPages生成スクリプトのテスト
 
     /// <summary>Pagesが参照する文書を用意した、テスト専用の一時リポジトリを作ります。</summary>
     /// <returns>呼び出し側で破棄するリポジトリ。</returns>
-    static 一時スクリプトリポジトリ CreatePagesRepository()
+    static 一時スクリプトリポジトリ ArrangePagesRepository()
     {
         var repository = new 一時スクリプトリポジトリ();
         try
@@ -94,7 +97,7 @@ public sealed class GitHubPages生成スクリプトのテスト
     /// <param name="fileName">既存ファイルの名前。</param>
     /// <param name="content">既存ファイルの内容。</param>
     /// <returns>実行後の状態を確認するためのファイルパス。</returns>
-    static string WriteExistingFile(string directory, string fileName, string content)
+    static string ArrangeExistingFile(string directory, string fileName, string content)
     {
         Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, fileName);
@@ -104,17 +107,20 @@ public sealed class GitHubPages生成スクリプトのテスト
 }
 
 /// <summary>正規化の対象として指定したファイルだけが変更されることを検証します。</summary>
-public sealed class 変更ファイル正規化スクリプトのテスト
+public sealed class 変更ファイル正規化スクリプトのテスト : IDisposable
 {
+    /// <summary>テストに使うファイルとスクリプトを分離した作業先です。</summary>
+    readonly 一時スクリプトリポジトリ repository = new();
+
+    /// <summary>一時リポジトリに作成したファイルを片付けます。</summary>
+    public void Dispose() => repository.Dispose();
+
     /// <summary>指定したファイルだけを正規化します。</summary>
     [Fact]
     public async Task 指定したファイルだけを正規化します()
     {
-        using var repository = new 一時スクリプトリポジトリ();
-        var selectedPath = Path.Combine(repository.DirectoryPath, "Selected [notes].md");
-        var unrelatedPath = Path.Combine(repository.DirectoryPath, "Unrelated.md");
-        File.WriteAllText(selectedPath, "selected \n");
-        File.WriteAllText(unrelatedPath, "unrelated \n");
+        var selectedPath = ArrangeTextFile("Selected [notes].md", "selected \n");
+        var unrelatedPath = ArrangeTextFile("Unrelated.md", "unrelated \n");
 
         var tested = await repository.RunNormalizer("Selected [notes].md");
 
@@ -129,9 +135,7 @@ public sealed class 変更ファイル正規化スクリプトのテスト
     [Fact]
     public async Task 対象を指定しなければファイルを変更しません()
     {
-        using var repository = new 一時スクリプトリポジトリ();
-        var filePath = Path.Combine(repository.DirectoryPath, "Unrelated.md");
-        File.WriteAllText(filePath, "unrelated \n");
+        var filePath = ArrangeTextFile("Unrelated.md", "unrelated \n");
 
         var tested = await repository.RunNormalizer();
 
@@ -145,9 +149,7 @@ public sealed class 変更ファイル正規化スクリプトのテスト
     [Fact]
     public async Task BOMなしのCSharpファイルにUTF8のBOMを付加します()
     {
-        using var repository = new 一時スクリプトリポジトリ();
-        var filePath = Path.Combine(repository.DirectoryPath, "Sample.cs");
-        File.WriteAllText(filePath, "class Sample {}\n", new UTF8Encoding(false));
+        var filePath = ArrangeTextFile("Sample.cs", "class Sample {}\n", withBom: false);
 
         (await repository.RunNormalizer("Sample.cs")).ExitCode.Should().Be(0);
 
@@ -158,9 +160,7 @@ public sealed class 変更ファイル正規化スクリプトのテスト
     [Fact]
     public async Task MarkdownファイルからUTF8のBOMを除きます()
     {
-        using var repository = new 一時スクリプトリポジトリ();
-        var filePath = Path.Combine(repository.DirectoryPath, "notes.md");
-        File.WriteAllText(filePath, "text\n", new UTF8Encoding(true));
+        var filePath = ArrangeTextFile("notes.md", "text\n", withBom: true);
 
         (await repository.RunNormalizer("notes.md")).ExitCode.Should().Be(0);
 
@@ -171,9 +171,7 @@ public sealed class 変更ファイル正規化スクリプトのテスト
     [Fact]
     public async Task 末尾の空白だけの行を一回で除きます()
     {
-        using var repository = new 一時スクリプトリポジトリ();
-        var filePath = Path.Combine(repository.DirectoryPath, "notes.md");
-        File.WriteAllText(filePath, "first\n \t\nlast\n \t\n");
+        var filePath = ArrangeTextFile("notes.md", "first\n \t\nlast\n \t\n");
 
         (await repository.RunNormalizer("notes.md")).ExitCode.Should().Be(0);
 
@@ -184,14 +182,10 @@ public sealed class 変更ファイル正規化スクリプトのテスト
     [Fact]
     public async Task Shift_JISのRubyテストを保存したままUTF8ファイルを正規化します()
     {
-        using var repository = new 一時スクリプトリポジトリ();
         const string shiftJisPath = "ruby/spec/work_book_Shift_JIS_spec.rb";
-        var filePath = Path.Combine(repository.DirectoryPath, shiftJisPath);
-        Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
         byte[] shiftJisText = [.. "# coding:Shift_JIS\n# "u8, 0x82, 0xA0, 0x0A];
-        File.WriteAllBytes(filePath, shiftJisText);
-        var notesPath = Path.Combine(repository.DirectoryPath, "notes.md");
-        File.WriteAllText(notesPath, "日本語 \n");
+        var filePath = ArrangeForShift_JISのRubyテストを保存したままUTF8ファイルを正規化します(shiftJisPath, shiftJisText);
+        var notesPath = ArrangeTextFile("notes.md", "日本語 \n");
 
         var tested = await repository.RunNormalizer(shiftJisPath, "notes.md");
 
@@ -201,13 +195,20 @@ public sealed class 変更ファイル正規化スクリプトのテスト
         File.ReadAllText(notesPath).Should().Be("日本語\r\n");
     }
 
+    /// <summary>Ruby specの相対パスに、検証する既存バイト列を配置します。</summary>
+    string ArrangeForShift_JISのRubyテストを保存したままUTF8ファイルを正規化します(string relativePath, byte[] content)
+    {
+        var filePath = Path.Combine(repository.DirectoryPath, relativePath);
+        Directory.CreateDirectory(Path.GetDirectoryName(filePath.AsSpan()).ToString());
+        File.WriteAllBytes(filePath, content);
+        return filePath;
+    }
+
     /// <summary>正規化済みのファイルは再実行しても変わりません。</summary>
     [Fact]
     public async Task 正規化済みのファイルは再実行しても変わりません()
     {
-        using var repository = new 一時スクリプトリポジトリ();
-        var filePath = Path.Combine(repository.DirectoryPath, "Sample.cs");
-        File.WriteAllText(filePath, "class Sample {}\n", new UTF8Encoding(false));
+        var filePath = ArrangeTextFile("Sample.cs", "class Sample {}\n");
         (await repository.RunNormalizer("Sample.cs")).ExitCode.Should().Be(0);
         var normalized = File.ReadAllBytes(filePath);
 
@@ -216,16 +217,29 @@ public sealed class 変更ファイル正規化スクリプトのテスト
         normalized.Take(3).Should().Equal(0xEF, 0xBB, 0xBF);
         File.ReadAllBytes(filePath).Should().Equal(normalized);
     }
+
+    /// <summary>指定したUTF-8の入力ファイルを一時リポジトリに配置します。</summary>
+    string ArrangeTextFile(string fileName, string content, bool withBom = false)
+    {
+        var filePath = Path.Combine(repository.DirectoryPath, fileName);
+        File.WriteAllText(filePath, content, new UTF8Encoding(withBom));
+        return filePath;
+    }
 }
 
 /// <summary>開発環境の前提検査と依存の復元順序を確認します。</summary>
-public sealed class 開発環境初期化スクリプトのテスト
+public sealed class 開発環境初期化スクリプトのテスト : IDisposable
 {
+    /// <summary>テストに使うファイルとスクリプトを分離した作業先です。</summary>
+    readonly 一時スクリプトリポジトリ repository = new();
+
+    /// <summary>一時リポジトリに作成したファイルを片付けます。</summary>
+    public void Dispose() => repository.Dispose();
+
     /// <summary>前提検査の終了コードを返し、依存の復元には進みません。</summary>
     [Fact]
     public async Task 前提検査が失敗した場合は復元せず同じ終了コードを返します()
     {
-        using var repository = new 一時スクリプトリポジトリ();
 
         var tested = await repository.RunEnvironmentInitialization(checkExitCode: 17);
 
@@ -237,7 +251,6 @@ public sealed class 開発環境初期化スクリプトのテスト
     [Fact]
     public async Task 前提検査に成功した場合はツールとソリューションを順に復元します()
     {
-        using var repository = new 一時スクリプトリポジトリ();
         var solution = Path.Combine(repository.DirectoryPath, "CSharp", "SpreadsheetAsData.slnx");
 
         var tested = await repository.RunEnvironmentInitialization(checkExitCode: 0);

@@ -7,10 +7,6 @@ describe Cell do
   let(:sheet) { book.いろいろなデータ }
   subject { sheet.cell(:A1) }
 
-  let(:written_book) { test_files.open_book(test_files.copy('Book1.xlsx')) }
-  let(:written_sheet) { written_book.いろいろなデータ }
-  let(:written_cell) { written_sheet.cell(:A1) }
-
   describe '#sheet' do
     it 'で所属するシートが取得できます。' do
       subject.sheet.should equal sheet
@@ -44,6 +40,11 @@ describe Cell do
   end
 
   describe '#value=' do
+    let(:written_cell) do
+      book = test_files.open_book(test_files.copy('Book1.xlsx'))
+      book.いろいろなデータ.cell(:A1)
+    end
+
     it 'が数値を設定できます。' do
       written_cell.value = 3.3
       written_cell.value.should == 3.3

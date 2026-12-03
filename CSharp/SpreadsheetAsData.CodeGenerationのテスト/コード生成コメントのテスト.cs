@@ -6,20 +6,14 @@ using Xunit;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
 
-/// <summary>生成型とそのプロパティのXMLコメントが、対応するExcel上の対象と利用できる操作を説明するかを検証します。</summary>
-public sealed class コード生成コメントのテスト
+public sealed partial class WorkbookWrapperGeneratorのテスト
 {
-    /// <summary>「BasicStructure」ブックを生成器の入力として使うためのパスです。</summary>
-    const string BasicStructureExcelFilePath = @"TestData\コード生成\BasicStructure.xlsx";
-    /// <summary>生成メンバー名が衝突しない定義名のブックです。</summary>
-    const string DefinedNamesExcelFilePath = @"TestData\コード生成\衝突なし\定義名.xlsx";
-
     /// <summary>ファイル名にアンパサンドがあるときも、XMLコメントが有効で元の名前を表示します。</summary>
     [Fact]
     public void Excelファイル名にアンパサンドを含む生成コメントを正しく解釈できます()
     {
-        using var input = MSBuild連携テストプロジェクト.Create();
-        var excelFilePath = input.AddBasicStructureExcel("Workbook&Name.xlsx");
+        using var input = ArrangeForExcelファイル名にアンパサンドを含む生成コメントを正しく解釈できます(
+            "Workbook&Name.xlsx", out var excelFilePath);
         var sources = GeneratedCodeInspection.GenerateSources(excelFilePath);
         var cancellationToken = TestContext.Current.CancellationToken;
         var tested =
@@ -32,6 +26,23 @@ public sealed class コード生成コメントのテスト
         var summaries = sources.TypeDeclarations().Select(it => it.SummaryText()).ToArray();
         summaries.Should().Contain("Excelブック「Workbook&Name」を型付きで表します。");
         summaries.Should().Contain("Excelブック「Workbook&Name」のデータを表します。");
+    }
+
+    /// <summary>既定のExcelを指定された名前で一時プロジェクトに用意します。</summary>
+    static MSBuild連携テストプロジェクト ArrangeForExcelファイル名にアンパサンドを含む生成コメントを正しく解釈できます(
+        string fileName, out string excelFilePath)
+    {
+        var input = MSBuild連携テストプロジェクト.Create();
+        try
+        {
+            excelFilePath = input.AddBasicStructureExcel(fileName);
+            return input;
+        }
+        catch
+        {
+            input.Dispose();
+            throw;
+        }
     }
 
     /// <summary>生成型のXMLコメントが、型の対象を説明することを確認します。</summary>

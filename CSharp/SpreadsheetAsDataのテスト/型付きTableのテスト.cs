@@ -30,9 +30,6 @@ public sealed class 型付きTableのテスト : IDisposable
     /// <summary>元のテストデータを変更せず、書き込みや保存を確認するための作業ファイルを管理します。</summary>
     readonly TemporaryExcelFiles temporaryFiles = new();
 
-    /// <summary>保存や再読込を前提としない編集に使う一時コピーを開きます。呼び出し側で閉じます。</summary>
-    Workbook OpenEditableBook() => Workbook.Open(temporaryFiles.Copy(TableFileName));
-
     /// <summary>ブックを閉じてから、このテストで使った一時ファイルを削除します。</summary>
     public void Dispose()
     {
@@ -84,9 +81,9 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void 型付きTableのReplaceでDateTimeプロパティを書き込んで保存できます()
     {
-        var filePath = temporaryFiles.Copy("DateTimeTable.xlsx");
         var startedAt = new DateTime(2026, 12, 1, 14, 30, 45);
-        using (var dateTimeBook = Workbook.Open(filePath))
+        string filePath;
+        using (var dateTimeBook = ArrangeEditableBook(out filePath, "DateTimeTable.xlsx"))
         {
             dateTimeBook.ReadTable<DateTimeRow>(DateTimeTableName).Replace([new() { StartedAt = startedAt }]);
             dateTimeBook.Save();
@@ -120,7 +117,7 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void Replaceはstaticプロパティを列へ書き込みません()
     {
-        using var book = OpenEditableBook();
+        using var book = ArrangeEditableBook();
         RowWithStaticProperty.文字列 = "shared";
 
         book.ReadTable<RowWithStaticProperty>(MappingTableName)
@@ -145,7 +142,7 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void 型付きTableは空白セルをstringプロパティの空文字列として読み込みます()
     {
-        using var book = OpenEditableBook();
+        using var book = ArrangeEditableBook();
         book.Tables[MappingTableName].Rows.First()["文字列"].Value = null;
 
         book.ReadTable<StringOnlyRow>(MappingTableName)
@@ -231,32 +228,14 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void Replaceは属性で指定した列の値を置き換えます()
     {
-        var filePath = temporaryFiles.Copy(TableFileName);
-
-        using (var book = Workbook.Open(filePath))
+        string filePath;
+        using (var book = ArrangeEditableBook(out filePath))
         {
             book.ReadTable<TestMappedRow>(MappingTableName)
-                .Replace(
-                    [
-                        new()
-                        {
-                            IntegerValue = 10,
-                            FloatingPointValue = 1.5,
-                            TextValue = "first"
-                        },
-                        new()
-                        {
-                            IntegerValue = 20,
-                            FloatingPointValue = 2.5,
-                            TextValue = "second"
-                        },
-                        new()
-                        {
-                            IntegerValue = 30,
-                            FloatingPointValue = 3.5,
-                            TextValue = "third"
-                        }
-                    ]);
+                .Replace(ArrangeForReplaceは属性で指定した列の値を置き換えます(
+                    (10, 1.5, "first"),
+                    (20, 2.5, "second"),
+                    (30, 3.5, "third")));
             book.Save();
         }
 
@@ -273,24 +252,37 @@ public sealed class 型付きTableのテスト : IDisposable
                 (30d, 3.5, "third"));
     }
 
+    /// <summary>属性で列を特定する行データを、指定した三列の値から用意します。</summary>
+    static TestMappedRow[] ArrangeForReplaceは属性で指定した列の値を置き換えます(
+        params (int Integer, double FloatingPoint, string Text)[] values) =>
+        [
+            .. from value in values
+            select new TestMappedRow
+            {
+                IntegerValue = value.Integer,
+                FloatingPointValue = value.FloatingPoint,
+                TextValue = value.Text
+            }
+        ];
+
     /// <summary>Replaceはnullableなdoubleの値とnullを数値と空白として書き込みます。</summary>
     [Fact]
     public void Replaceはnullableなdoubleの値とnullを数値と空白として書き込みます()
     {
-        using var book = OpenEditableBook();
+        using var book = ArrangeEditableBook();
 
         book.ReadTable<NullableDoubleRow>(MappingTableName)
-            .Replace(
-                [
-                    new NullableDoubleRow { FloatingPointValue = 1.5 },
-                    new NullableDoubleRow { FloatingPointValue = null },
-                    new NullableDoubleRow { FloatingPointValue = 3.5 }
-                ]);
+            .Replace(ArrangeForReplaceはnullableなdoubleの値とnullを数値と空白として書き込みます(1.5, null, 3.5));
 
         book.Tables[MappingTableName].Rows
             .Select(it => it["数値"].Value as object)
             .Should().Equal(1.5, new BlankValue(), 3.5);
     }
+
+    /// <summary>指定された数値またはnullを小数列の置換用行データにします。</summary>
+    static NullableDoubleRow[] ArrangeForReplaceはnullableなdoubleの値とnullを数値と空白として書き込みます(
+        params double?[] values) =>
+        [.. values.Select(it => new NullableDoubleRow { FloatingPointValue = it })];
 
     /// <summary>数値と空白を含むテーブルを読み書きして保存した後も、値の種類を維持します。</summary>
     /// <param name="convertToNumber">空白を明示的に数値化して書く場合はtrue。</param>
@@ -299,7 +291,7 @@ public sealed class 型付きTableのテスト : IDisposable
     [InlineData(true)]
     public void Replaceはテーブルの空白と数値の0を区別して保存します(bool convertToNumber)
     {
-        using var book = OpenEditableBook();
+        using var book = ArrangeEditableBook();
         var table = book.ReadTable<ObjectNumericRow>("空白数値マッピング");
         var rows = table.ToArray();
         var blank = (BlankValue)rows[1].Value;
@@ -319,43 +311,32 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void Replaceは文字列プロパティの空文字列を空白セルとして書き込みます()
     {
-        using var book = OpenEditableBook();
+        using var book = ArrangeEditableBook();
 
         book.ReadTable<StringOnlyRow>(MappingTableName)
-            .Replace(
-                [
-                    new StringOnlyRow { TextValue = "" },
-                    new StringOnlyRow { TextValue = " " },
-                    new StringOnlyRow { TextValue = "text" }
-                ]);
+            .Replace(ArrangeForReplaceは文字列プロパティの空文字列を空白セルとして書き込みます("", " ", "text"));
 
         book.Tables[MappingTableName].Rows
             .Select(it => it["文字列"].Value as object)
             .Should().Equal(new BlankValue(), " ", "text");
     }
 
+    /// <summary>指定された文字列を文字列列の置換用行データにします。</summary>
+    static StringOnlyRow[] ArrangeForReplaceは文字列プロパティの空文字列を空白セルとして書き込みます(
+        params string[] values) =>
+        [.. values.Select(it => new StringOnlyRow { TextValue = it })];
+
     /// <summary>Replaceは属性がないプロパティ名を列名として使用します。</summary>
     [Fact]
     public void Replaceは属性がないプロパティ名を列名として使用します()
     {
-        var filePath = temporaryFiles.Copy(TableFileName);
-
-        using (var book = Workbook.Open(filePath))
+        string filePath;
+        using (var book = ArrangeEditableBook(out filePath))
         {
             book.ReadTable<PropertyNameMappedRow>(PropertyNameMappingTableName)
-                .Replace(
-                    [
-                        new()
-                        {
-                            @float = 10.1,
-                            @string = "first"
-                        },
-                        new()
-                        {
-                            @float = 20.2,
-                            @string = "second"
-                        }
-                    ]);
+                .Replace(ArrangeForReplaceは属性がないプロパティ名を列名として使用します(
+                    (@float: 10.1, @string: "first"),
+                    (@float: 20.2, @string: "second")));
             book.Save();
         }
 
@@ -366,16 +347,20 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Equal((10.1, "first"), (20.2, "second"));
     }
 
+    /// <summary>属性なしで列名と同じプロパティを持つ行データを用意します。</summary>
+    static PropertyNameMappedRow[] ArrangeForReplaceは属性がないプロパティ名を列名として使用します(
+        params (double @float, string @string)[] values) =>
+        [.. values.Select(it => new PropertyNameMappedRow { @float = it.@float, @string = it.@string })];
+
     /// <summary>Replaceは書き込み元に対応プロパティがない列を変更しません。</summary>
     [Fact]
     public void Replaceは書き込み元に対応プロパティがない列を変更しません()
     {
-        var filePath = temporaryFiles.Copy(TableFileName);
-
-        using (var book = Workbook.Open(filePath))
+        string filePath;
+        using (var book = ArrangeEditableBook(out filePath))
         {
             book.ReadTable<IntegerOnlyRow>(MappingTableName)
-                .Replace(置換用の整数行());
+                .Replace(ArrangeReplacementIntegerRows());
             book.Save();
         }
 
@@ -389,12 +374,11 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void Replaceはワークシート上の順序でデータ行を置き換えます()
     {
-        var filePath = temporaryFiles.Copy(TableFileName);
-
-        using (var book = Workbook.Open(filePath))
+        string filePath;
+        using (var book = ArrangeEditableBook(out filePath))
         {
             book.ReadTable<IntegerOnlyRow>(MappingTableName)
-                .Replace(置換用の整数行());
+                .Replace(ArrangeReplacementIntegerRows());
             book.Save();
         }
 
@@ -406,19 +390,11 @@ public sealed class 型付きTableのテスト : IDisposable
             .Should().Equal(10d, 20d, 30d);
     }
 
-    /// <summary>同じ三行の整数値で、置換の対象列と行順を別々に確認します。</summary>
-    static IntegerOnlyRow[] 置換用の整数行() =>
-        [
-            new() { IntegerValue = 10 },
-            new() { IntegerValue = 20 },
-            new() { IntegerValue = 30 }
-        ];
-
     /// <summary>Replaceは属性を付けたプロパティにpublicなgetterがない場合に<see cref="TableMappingException"/> が報告されることを確認します。</summary>
     [Fact]
     public void Replaceは属性を付けたプロパティにpublicなgetterがない場合に失敗します()
     {
-        using var book = OpenEditableBook();
+        using var book = ArrangeEditableBook();
 
         var table = book.ReadTable<WritableAttributedPropertyWithoutPublicGetterRow>(MappingTableName);
         var action = () => table.Replace([new WritableAttributedPropertyWithoutPublicGetterRow()]);
@@ -430,9 +406,8 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void Replaceは属性のない書き込み専用プロパティを無視します()
     {
-        var filePath = temporaryFiles.Copy(TableFileName);
-
-        using (var book = Workbook.Open(filePath))
+        string filePath;
+        using (var book = ArrangeEditableBook(out filePath))
         {
             book.ReadTable<WritableRowWithWriteOnlyProperty>(MappingTableName)
                 .Replace([new WritableRowWithWriteOnlyProperty { IntegerValue = 10 }]);
@@ -449,7 +424,7 @@ public sealed class 型付きTableのテスト : IDisposable
     [Fact]
     public void Replaceはセル値へ変換できないプロパティ型の場合に失敗します()
     {
-        using var book = OpenEditableBook();
+        using var book = ArrangeEditableBook();
 
         var table = book.ReadTable<WritableUnsupportedValueRow>(MappingTableName);
         var action = () => table.Replace([new WritableUnsupportedValueRow { Value = Guid.Empty }]);
@@ -780,4 +755,25 @@ public sealed class 型付きTableのテスト : IDisposable
         [SpreadsheetName("数値2")]
         public int Value { get; set; } = value;
     }
+
+    /// <summary>既定のテーブルを含む一時コピーを開きます。呼び出し元で閉じます。</summary>
+    Workbook ArrangeEditableBook() => ArrangeEditableBook(out _);
+
+    /// <summary>元のExcelファイルから編集先を分離するため、一時コピーを開きます。</summary>
+    /// <param name="filePath">保存後に確認できる一時コピーのパス。</param>
+    /// <param name="fileName">編集するテーブルがあるExcelファイル名。</param>
+    /// <returns>呼び出し元で閉じる、編集可能なブック。</returns>
+    Workbook ArrangeEditableBook(out string filePath, string fileName = TableFileName)
+    {
+        filePath = temporaryFiles.Copy(fileName);
+        return Workbook.Open(filePath);
+    }
+
+    /// <summary>同じ三行の整数値で、置換の対象列と行順を別々に確認します。</summary>
+    static IntegerOnlyRow[] ArrangeReplacementIntegerRows() =>
+        [
+            new() { IntegerValue = 10 },
+            new() { IntegerValue = 20 },
+            new() { IntegerValue = 30 }
+        ];
 }

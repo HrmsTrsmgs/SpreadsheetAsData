@@ -22,9 +22,16 @@ public class Workbookのテスト : IDisposable
     /// <summary>ファイルロックの確認で最初に使うときだけ、一時コピーを作ります。</summary>
     string FileLockPath => fileLockPath ??= temporaryFiles.Copy("Book1.xlsx");
 
-    /// <summary>このテストで使った一時ファイルを削除します。</summary>
+    /// <summary>シートを読み取るテストでだけ保持する既定のブックです。</summary>
+    Workbook? defaultBook;
+
+    /// <summary>3シートを持つ既定のブックを必要になったときに開きます。</summary>
+    Workbook DefaultBook => defaultBook ??= Workbook.Open(@"TestData\Book1.xlsx");
+
+    /// <summary>ブックを閉じ、テストで使った一時ファイルを削除します。</summary>
     public void Dispose()
     {
+        defaultBook?.Dispose();
         temporaryFiles.Dispose();
         GC.SuppressFinalize(this);
     }
@@ -59,8 +66,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Save後も元ファイルへの他からの書き込みを禁止します()
     {
-        var filePath = temporaryFiles.Copy("Book1.xlsx");
-        using var tested = Workbook.Open(filePath);
+        using var tested = ArrangeEditableBook(out var filePath);
         tested.Sheets["いろいろなデータ"].Cell["A1"].Value = 9.9;
         tested.Save();
 
@@ -71,9 +77,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void 同じファイルを二つのWorkbookで開いている間は保存できず片方を閉じれば保存できます()
     {
-        var filePath = temporaryFiles.Copy("Book1.xlsx");
-        var originalBytes = File.ReadAllBytes(filePath);
-        using var tested = Workbook.Open(filePath);
+        using var tested = ArrangeEditableBookWithOriginalBytes(out var filePath, out var originalBytes);
         tested.Sheets["いろいろなデータ"].Cell["A1"].Value = 9.9;
 
         using (var other = Workbook.Open(filePath))
@@ -93,8 +97,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Saveは既存の読み取りハンドルを変更せず元ファイルを切り替えます()
     {
-        var filePath = temporaryFiles.Copy("Book1.xlsx");
-        using var tested = Workbook.Open(filePath);
+        using var tested = ArrangeEditableBook(out var filePath);
         using var reader = File.Open(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         var originalBytes = File.ReadAllBytes(filePath);
 
@@ -109,9 +112,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Save失敗時は元ファイルと書き込み禁止を維持し原因を除けば再保存できます()
     {
-        var filePath = temporaryFiles.Copy("Book1.xlsx");
-        var originalBytes = File.ReadAllBytes(filePath);
-        using var tested = Workbook.Open(filePath);
+        using var tested = ArrangeEditableBookWithOriginalBytes(out var filePath, out var originalBytes);
         tested.Sheets["いろいろなデータ"].Cell["A1"].Value = 9.9;
 
         using (var reader = File.Open(filePath, FileMode.Open, FileAccess.Read, FileShare.Read))
@@ -147,30 +148,11 @@ public class Workbookのテスト : IDisposable
         return contents.ToArray();
     }
 
-    /// <summary>セルにXMLへ書き出せない文字を含むブックを用意します。</summary>
-    /// <returns>呼び出し元で破棄する、編集済みのブック。</returns>
-    Workbook OpenWorkbookThatCannotBeSerialized()
-    {
-        var book = Workbook.Open(temporaryFiles.Copy("Book1.xlsx"));
-        try
-        {
-            book.Sheets["いろいろなデータ"].Cell["A1"].Value = "invalid\u0001text";
-            return book;
-        }
-        catch
-        {
-            book.Dispose();
-            throw;
-        }
-    }
-
     /// <summary>OpenはMemoryStream上のブックを開きます。</summary>
     [Fact]
     public void OpenはMemoryStream上のブックを開きます()
     {
-        using var stream =
-            new MemoryStream(
-                File.ReadAllBytes(@"TestData\Book1.xlsx"));
+        using var stream = ArrangeInputStream();
         using var tested = Workbook.Open(stream);
 
         tested.Sheets.Keys
@@ -191,9 +173,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Openは読み取り専用のStream上のブックを開きます()
     {
-        using var stream =
-            new MemoryStream(
-                File.ReadAllBytes(@"TestData\文字列セル.xlsx"), writable: false);
+        using var stream = ArrangeInputStream("文字列セル.xlsx", writable: false);
         using var tested = Workbook.Open(stream);
 
         (tested.Sheets["Sheet1"].Cell["A1"].Value as object).Should().Be("直接文字列");
@@ -203,13 +183,15 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void OpenはシークできないStream上のブックを開きます()
     {
-        using var stream =
-            new NonSeekableReadStream(
-                File.OpenRead(@"TestData\文字列セル.xlsx"));
+        using var stream = ArrangeForOpenはシークできないStream上のブックを開きます();
         using var tested = Workbook.Open(stream);
 
         (tested.Sheets["Sheet1"].Cell["A1"].Value as object).Should().Be("直接文字列");
     }
+
+    /// <summary>既知の文字列セルを含むファイルを、シークできない読み取りストリームとして開きます。</summary>
+    static NonSeekableReadStream ArrangeForOpenはシークできないStream上のブックを開きます() =>
+        new(File.OpenRead(@"TestData\文字列セル.xlsx"));
 
     /// <summary>OpenはStreamの現在位置をブックの先頭として読み込みます。</summary>
     /// <param name="prefixLength">ブックのバイト列の前に付けるデータのバイト数。</param>
@@ -218,10 +200,7 @@ public class Workbookのテスト : IDisposable
     [InlineData(17)]
     public void OpenはStreamの現在位置をブックの先頭として読み込みます(int prefixLength)
     {
-        using var stream =
-            new MemoryStream(
-                [.. new byte[prefixLength], .. File.ReadAllBytes(@"TestData\文字列セル.xlsx")]);
-        stream.Position = prefixLength;
+        using var stream = ArrangePositionedInputStream(new byte[prefixLength], out _);
         using var tested = Workbook.Open(stream);
 
         (tested.Sheets["Sheet1"].Cell["A1"].Value as object).Should().Be("直接文字列");
@@ -245,8 +224,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Openは読み取り不可のStreamを内容を変更せず閉じずに拒否します()
     {
-        var filePath = temporaryFiles.Copy("文字列セル.xlsx");
-        var original = File.ReadAllBytes(filePath);
+        var filePath = ArrangeCopyWithOriginalBytes(out var original, "文字列セル.xlsx");
 
         using (var stream = File.Open(filePath, FileMode.Open, FileAccess.Write))
         {
@@ -277,9 +255,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Openは再圧縮でサイズが増えるブックも固定容量のMemoryStreamで開いて閉じられます()
     {
-        using var stream =
-            new MemoryStream(
-                File.ReadAllBytes(@"TestData\再圧縮でサイズが増えるブック.xlsx"));
+        using var stream = ArrangeInputStream("再圧縮でサイズが増えるブック.xlsx");
 
         var tested =
             () =>
@@ -294,27 +270,27 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void OpenはFileStream上のブックを開きます()
     {
-        using var stream =
-            File.Open(
-                temporaryFiles.Copy("Book1.xlsx"),
-                FileMode.Open,
-                FileAccess.ReadWrite);
+        using var stream = ArrangeForOpenはFileStream上のブックを開きます();
         using var tested = Workbook.Open(stream);
 
         tested.Sheets.Keys
             .Should().Equal("Sheet1", "Sheet2", "いろいろなデータ");
     }
 
+    /// <summary>既定のExcelファイルを一時コピーし、読み書き可能なファイルストリームを用意します。</summary>
+    FileStream ArrangeForOpenはFileStream上のブックを開きます() =>
+        File.Open(temporaryFiles.Copy("Book1.xlsx"), FileMode.Open, FileAccess.ReadWrite);
+
     /// <summary>Openは検証指定を省略した場合不正なOOXMLも開きます。</summary>
     [Fact]
     public void Openは検証指定を省略した場合不正なOOXMLも開きます()
     {
+        var filePath = temporaryFiles.Copy("不正なOOXML.xlsx");
+
         var action =
             () =>
             {
-                using var book =
-                    Workbook.Open(
-                        temporaryFiles.Copy("不正なOOXML.xlsx"));
+                using var book = Workbook.Open(filePath);
             };
 
         action.Should().NotThrow();
@@ -324,13 +300,12 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Openは検証しない場合不正なOOXMLも開きます()
     {
+        var filePath = temporaryFiles.Copy("不正なOOXML.xlsx");
+
         var action =
             () =>
             {
-                using var book =
-                    Workbook.Open(
-                        temporaryFiles.Copy("不正なOOXML.xlsx"),
-                        validate: false);
+                using var book = Workbook.Open(filePath, validate: false);
             };
 
         action.Should().NotThrow();
@@ -340,13 +315,12 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Openは検証する場合正常なOOXMLを開きます()
     {
+        var filePath = temporaryFiles.Copy("文字列セル.xlsx");
+
         var action =
             () =>
             {
-                using var book =
-                    Workbook.Open(
-                        temporaryFiles.Copy("文字列セル.xlsx"),
-                        validate: true);
+                using var book = Workbook.Open(filePath, validate: true);
             };
 
         action.Should().NotThrow();
@@ -374,9 +348,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Disposeは呼び出し側から渡されたStreamを閉じません()
     {
-        using var stream =
-            new MemoryStream(
-                File.ReadAllBytes(@"TestData\Book1.xlsx"));
+        using var stream = ArrangeInputStream();
         var tested = Workbook.Open(stream);
 
         tested.Dispose();
@@ -389,9 +361,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Stream版でも定義名からオブジェクトを読み込みます()
     {
-        using var stream =
-            new MemoryStream(
-                File.ReadAllBytes(@"TestData\定義名.xlsx"));
+        using var stream = ArrangeInputStream("定義名.xlsx");
         using var tested = Workbook.Open(stream);
 
         tested.Read<WorkbookData>()
@@ -406,8 +376,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Stream版のSaveAsは元のStreamを変更せず別ファイルへ保存します()
     {
-        var original = File.ReadAllBytes(@"TestData\定義名.xlsx");
-        using var stream = new MemoryStream([.. original]);
+        using var stream = ArrangeInputStream(out var original, "定義名.xlsx");
         var savedPath = temporaryFiles.NewFilePath();
 
         using (var tested = Workbook.Open(stream))
@@ -435,8 +404,7 @@ public class Workbookのテスト : IDisposable
     [InlineData(false)]
     public void SaveAsは書き込み不可のStreamからも元データを変更せず編集結果を保存します(bool seekable)
     {
-        var original = File.ReadAllBytes(@"TestData\文字列セル.xlsx");
-        using var source = new MemoryStream([.. original], writable: false);
+        using var source = ArrangeInputStream(out var original, "文字列セル.xlsx", writable: false);
         using Stream stream = seekable ? source : new NonSeekableReadStream(source);
         var savedPath = temporaryFiles.NewFilePath();
 
@@ -460,9 +428,7 @@ public class Workbookのテスト : IDisposable
     public void SaveAsは途中位置から開いたStreamの前置データと元ブックを変更せず編集結果を保存します()
     {
         byte[] prefix = [1, 2, 3, 4];
-        byte[] original = [.. prefix, .. File.ReadAllBytes(@"TestData\文字列セル.xlsx")];
-        using var stream = new MemoryStream([.. original]);
-        stream.Position = prefix.Length;
+        using var stream = ArrangePositionedInputStream(prefix, out var original);
         var savedPath = temporaryFiles.NewFilePath();
 
         using (var tested = Workbook.Open(stream))
@@ -484,8 +450,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void SaveAs後に編集して再びSaveAsすると各保存時点の内容を別々に保持します()
     {
-        var original = File.ReadAllBytes(@"TestData\文字列セル.xlsx");
-        using var stream = new MemoryStream([.. original]);
+        using var stream = ArrangeInputStream(out var original, "文字列セル.xlsx");
         var firstPath = temporaryFiles.NewFilePath();
         var secondPath = temporaryFiles.NewFilePath();
 
@@ -510,8 +475,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void SaveAsが保存先を開けず失敗しても元Streamと編集内容を保持して再保存できます()
     {
-        var original = File.ReadAllBytes(@"TestData\文字列セル.xlsx");
-        using var stream = new MemoryStream([.. original]);
+        using var stream = ArrangeInputStream(out var original, "文字列セル.xlsx");
         var blockedPath = temporaryFiles.NewFilePath();
         var savedPath = temporaryFiles.NewFilePath();
 
@@ -543,9 +507,8 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void SaveAsはシリアライズに失敗しても既存の保存先を変更しません()
     {
-        var savedPath = temporaryFiles.Copy("Book1.xlsx");
-        var originalBytes = File.ReadAllBytes(savedPath);
-        using var tested = OpenWorkbookThatCannotBeSerialized();
+        var savedPath = ArrangeCopyWithOriginalBytes(out var originalBytes);
+        using var tested = ArrangeWorkbookThatCannotBeSerialized();
 
         var save = () => tested.SaveAs(savedPath);
 
@@ -558,7 +521,7 @@ public class Workbookのテスト : IDisposable
     public void SaveAsは書き出し中に失敗しても新しい保存先を残しません()
     {
         var savedPath = temporaryFiles.NewFilePath();
-        using var tested = OpenWorkbookThatCannotBeSerialized();
+        using var tested = ArrangeWorkbookThatCannotBeSerialized();
 
         var save = () => tested.SaveAs(savedPath);
 
@@ -570,8 +533,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void DisposeはSaveしていない変更を元のStreamへ書き込みません()
     {
-        var original = File.ReadAllBytes(@"TestData\定義名.xlsx");
-        using var stream = new MemoryStream([.. original]);
+        using var stream = ArrangeInputStream(out var original, "定義名.xlsx");
 
         using (var tested = Workbook.Open(stream))
         {
@@ -588,13 +550,7 @@ public class Workbookのテスト : IDisposable
     [InlineData(false)]
     public void Stream版のSaveは拡張可否によらず元のStreamを変更せずに拒否します(bool expandable)
     {
-        var original = File.ReadAllBytes(@"TestData\定義名.xlsx");
-        using var stream =
-            expandable
-                ? new MemoryStream()
-                : new MemoryStream(new byte[original.Length]);
-        stream.Write(original);
-        stream.Position = 0;
+        using var stream = ArrangeExpandableInputStream(out var original, "定義名.xlsx", expandable);
 
         using (var tested = Workbook.Open(stream))
         {
@@ -657,8 +613,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Saveはブックを閉じる前に元ファイルへ変更を反映します()
     {
-        var filePath = temporaryFiles.Copy("Book1.xlsx");
-        using var tested = Workbook.Open(filePath);
+        using var tested = ArrangeEditableBook(out var filePath);
         tested.Sheets["いろいろなデータ"].Cells["A1"].Value = 9.9;
         tested.Save();
 
@@ -672,8 +627,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Saveは相対パスで開いた後に作業ディレクトリを変更しても元ファイルだけを更新します()
     {
-        using var files = new RelativeSaveFiles();
-        files.PrepareBookCopies();
+        using var files = ArrangeForSaveは相対パスで開いた後に作業ディレクトリを変更しても元ファイルだけを更新します();
         Environment.CurrentDirectory = files.OpenedDirectory;
 
         using (var tested = Workbook.Open("Book1.xlsx"))
@@ -688,6 +642,23 @@ public class Workbookのテスト : IDisposable
 
         (savedBook.Sheets["いろいろなデータ"].Cells["A1"].Value as object).Should().Be(9.9);
         (otherBook.Sheets["いろいろなデータ"].Cells["A1"].Value as object).Should().Be(1.1);
+    }
+
+    /// <summary>作業ディレクトリを切り替えて保存できるよう、両方に同名のブックを用意します。</summary>
+    /// <returns>呼び出し元で破棄する、二つのディレクトリとブックのコピー。</returns>
+    static RelativeSaveFiles ArrangeForSaveは相対パスで開いた後に作業ディレクトリを変更しても元ファイルだけを更新します()
+    {
+        var files = new RelativeSaveFiles();
+        try
+        {
+            files.PrepareBookCopies();
+            return files;
+        }
+        catch
+        {
+            files.Dispose();
+            throw;
+        }
     }
 
     /// <summary>二つの作業ディレクトリと元のカレントディレクトリを所有します。</summary>
@@ -732,8 +703,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void SaveはDispose後に呼び出すとファイルを再束縛せずに失敗します()
     {
-        var filePath = temporaryFiles.Copy("Book1.xlsx");
-        using var tested = Workbook.Open(filePath);
+        using var tested = ArrangeEditableBook(out var filePath);
         tested.Dispose();
 
         var action = () => tested.Save();
@@ -747,8 +717,7 @@ public class Workbookのテスト : IDisposable
     public void SaveAsはDispose後に呼び出すと保存先を変更せずに失敗します()
     {
         var sourcePath = temporaryFiles.Copy("Book1.xlsx");
-        var savedPath = temporaryFiles.Copy("Book1.xlsx");
-        var originalBytes = File.ReadAllBytes(savedPath);
+        var savedPath = ArrangeCopyWithOriginalBytes(out var originalBytes);
         using var tested = Workbook.Open(sourcePath);
         tested.Dispose();
 
@@ -782,8 +751,7 @@ public class Workbookのテスト : IDisposable
     public void SaveAsは既存の読み取りハンドルを変更せず保存先を切り替えます()
     {
         var sourcePath = temporaryFiles.Copy("Book1.xlsx");
-        var savedPath = temporaryFiles.Copy("Book1.xlsx");
-        var originalBytes = File.ReadAllBytes(savedPath);
+        var savedPath = ArrangeCopyWithOriginalBytes(out var originalBytes);
         using var reader = File.Open(savedPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         using var tested = Workbook.Open(sourcePath);
         tested.Sheets["いろいろなデータ"].Cell["A1"].Value = 9.9;
@@ -834,8 +802,7 @@ public class Workbookのテスト : IDisposable
     public void SaveAsは出力Streamの現在位置によらず先頭から文書を保存します()
     {
         using var tested = Workbook.Open(@"TestData\文字列セル.xlsx");
-        using var destination = new MemoryStream();
-        destination.Write([1, 2, 3, 4]);
+        using var destination = ArrangeForSaveAsは出力Streamの現在位置によらず先頭から文書を保存します([1, 2, 3, 4]);
         tested.Sheets["Sheet1"].Cell["A1"].Value = "保存した文字列";
 
         tested.SaveAs(destination);
@@ -845,6 +812,14 @@ public class Workbookのテスト : IDisposable
         destination.Position = 0;
         using var savedBook = Workbook.Open(destination);
         (savedBook.Sheets["Sheet1"].Cell["A1"].Value as object).Should().Be("保存した文字列");
+    }
+
+    /// <summary>出力先に既存データを書き込み、現在位置が先頭以外になるようにします。</summary>
+    static MemoryStream ArrangeForSaveAsは出力Streamの現在位置によらず先頭から文書を保存します(byte[] existingBytes)
+    {
+        var stream = new MemoryStream();
+        stream.Write(existingBytes);
+        return stream;
     }
 
     /// <summary>SaveAsは保存結果より長い出力Streamの古い末尾を残さず読み直せます。</summary>
@@ -871,8 +846,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void SaveAsで別Streamへ保存しても元ファイルは変更しません()
     {
-        var sourcePath = temporaryFiles.Copy("文字列セル.xlsx");
-        var original = File.ReadAllBytes(sourcePath);
+        var sourcePath = ArrangeCopyWithOriginalBytes(out var original, "文字列セル.xlsx");
         using var destination = new MemoryStream();
 
         using (var tested = Workbook.Open(sourcePath))
@@ -890,8 +864,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void SaveAsで別Streamへ保存しても元Streamは変更しません()
     {
-        var original = File.ReadAllBytes(@"TestData\文字列セル.xlsx");
-        using var source = new MemoryStream([.. original]);
+        using var source = ArrangeInputStream(out var original, "文字列セル.xlsx");
         using var destination = new MemoryStream();
 
         using (var tested = Workbook.Open(source))
@@ -967,8 +940,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void SaveAsはStreamへの出力途中の失敗を通知し元ファイルを変更せず出力Streamを閉じません()
     {
-        var sourcePath = temporaryFiles.Copy("文字列セル.xlsx");
-        var original = File.ReadAllBytes(sourcePath);
+        var sourcePath = ArrangeCopyWithOriginalBytes(out var original, "文字列セル.xlsx");
         using var destination = new FailingWriteStream(bytesBeforeFailure: 128);
 
         using (var tested = Workbook.Open(sourcePath))
@@ -991,8 +963,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void SaveAsはStreamへの出力途中の失敗を通知し元Streamを変更せず出力Streamを閉じません()
     {
-        var original = File.ReadAllBytes(@"TestData\文字列セル.xlsx");
-        using var source = new MemoryStream([.. original]);
+        using var source = ArrangeInputStream(out var original, "文字列セル.xlsx");
         using var destination = new FailingWriteStream(bytesBeforeFailure: 128);
 
         using (var tested = Workbook.Open(source))
@@ -1015,10 +986,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void SaveAsは入力と同じStreamへの保存を元の内容を変更せずに拒否します()
     {
-        var original = File.ReadAllBytes(@"TestData\文字列セル.xlsx");
-        using var source = new MemoryStream();
-        source.Write(original);
-        source.Position = 0;
+        using var source = ArrangeExpandableInputStream(out var original, "文字列セル.xlsx");
 
         using (var tested = Workbook.Open(source))
         {
@@ -1149,7 +1117,7 @@ public class Workbookのテスト : IDisposable
     public void ReadはSpreadsheetName属性で指定した複数セル定義名からオブジェクトを読み込みます()
     {
         using var tested = Workbook.Open(@"TestData\定義名.xlsx");
-        SetRangeMarkers(tested.Sheets["Sheet2"]);
+        ArrangeForReadはSpreadsheetName属性で指定した複数セル定義名からオブジェクトを読み込みます(tested.Sheets["Sheet2"]);
         object[][] expected =
             [
                 ["C32", "D32"],
@@ -1168,7 +1136,7 @@ public class Workbookのテスト : IDisposable
     }
 
     /// <summary>行・列の取り違えを検出できる値を直接セルに設定します。</summary>
-    static void SetRangeMarkers(Worksheet sheet)
+    static void ArrangeForReadはSpreadsheetName属性で指定した複数セル定義名からオブジェクトを読み込みます(Worksheet sheet)
     {
         foreach (var row in Enumerable.Range(32, 5))
         {
@@ -1181,7 +1149,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void 二次元のプロパティは単一セルの定義名も一行一列の範囲として読み書きします()
     {
-        using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
+        using var tested = ArrangeEditableBook(out _, "定義名.xlsx");
 
         tested.Replace(new SingleCellRangeData { Values = [["一セル"]] });
 
@@ -1196,7 +1164,7 @@ public class Workbookのテスト : IDisposable
     [InlineData(true)]
     public void 定義名の空白は明示的に数値化した場合だけ数値として保存します(bool convertToNumber)
     {
-        using var book = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
+        using var book = ArrangeEditableBook(out _, "定義名.xlsx");
         book.Cell["book_cell"].Value = null;
         var data = book.Read<SingleDefinedCellData>();
         var blank = (BlankValue)data.Value;
@@ -1248,17 +1216,11 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Replaceはテーブルのnullableプロパティの値とnullを書き込みます()
     {
-        using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
+        using var tested = ArrangeEditableBook(out _, "テーブル.xlsx");
 
-        tested.Replace(
-            new NullableWorkbookTableData
-            {
-                空白数値マッピング =
-                    [
-                        new NullableTableRowData { 数値 = null, 小数 = null, 真偽値 = null },
-                        new NullableTableRowData { 数値 = 10, 小数 = 2.5, 真偽値 = true }
-                    ]
-            });
+        tested.Replace(ArrangeForReplaceはテーブルのnullableプロパティの値とnullを書き込みます(
+            (数値: null, 小数: null, 真偽値: null),
+            (数値: 10, 小数: 2.5, 真偽値: true)));
 
         var rows = tested.Tables["空白数値マッピング"].Rows.ToArray();
         rows.Select(it => it["数値"].Value as object)
@@ -1268,6 +1230,18 @@ public class Workbookのテスト : IDisposable
         rows.Select(it => it["真偽値"].Value as object)
             .Should().Equal(new BlankValue(), true);
     }
+
+    /// <summary>指定した数値・小数・真偽値を、空白を保持できるテーブルの行データにします。</summary>
+    static NullableWorkbookTableData ArrangeForReplaceはテーブルのnullableプロパティの値とnullを書き込みます(
+        params (int? 数値, double? 小数, bool? 真偽値)[] values) =>
+        new()
+        {
+            空白数値マッピング =
+                [
+                    .. from value in values
+                    select new NullableTableRowData { 数値 = value.数値, 小数 = value.小数, 真偽値 = value.真偽値 }
+                ]
+        };
 
     /// <summary>ReadはSpreadsheetName属性で指定したExcelテーブルから行データを読み込みます。</summary>
     [Fact]
@@ -1285,17 +1259,13 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Replaceはプロパティ名と同じExcelテーブルへ行データを書き込みます()
     {
-        using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
+        using var tested = ArrangeEditableBook(out _, "テーブル.xlsx");
 
         tested.Replace(
             new WorkbookTableData
             {
                 型付き行マッピング =
-                    [
-                        new TestMappedRow { IntegerValue = 4 },
-                        new TestMappedRow { IntegerValue = 5 },
-                        new TestMappedRow { IntegerValue = 6 }
-                    ]
+                    ArrangeMappedRows(4, 5, 6)
             });
 
         tested.Tables["型付き行マッピング"].Rows
@@ -1307,8 +1277,8 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Replaceは厳格な設定でテーブルが欠落すると部分更新しません()
     {
-        using var tested = new StrictReplaceWorkbook(temporaryFiles.Copy("テーブル.xlsx"));
-        IEnumerable<TestMappedRow> rows = [ReplacementRow()];
+        using var tested = ArrangeStrictReplaceWorkbook();
+        IEnumerable<TestMappedRow> rows = [ArrangeReplacementRow()];
 
         var replace = () => tested.Replace(new { 型付き行マッピング = rows, 存在しないテーブル = rows });
 
@@ -1320,8 +1290,8 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Replaceは厳格な設定で列が欠落すると部分更新しません()
     {
-        using var tested = new StrictReplaceWorkbook(temporaryFiles.Copy("テーブル.xlsx"));
-        IEnumerable<TestMappedRow> rows = [ReplacementRow()];
+        using var tested = ArrangeStrictReplaceWorkbook();
+        IEnumerable<TestMappedRow> rows = [ArrangeReplacementRow()];
         IEnumerable<MissingColumnRow> missingColumns = [new() { 存在しない列 = 5 }];
 
         var replace = () => tested.Replace(new { 型付き行マッピング = rows, 別テーブル列検証 = missingColumns });
@@ -1337,18 +1307,14 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Replaceは厳格な設定で定義名が欠落すると部分更新しません()
     {
-        using var tested = new StrictReplaceWorkbook(temporaryFiles.Copy("テーブル.xlsx"));
-        IEnumerable<TestMappedRow> rows = [ReplacementRow()];
+        using var tested = ArrangeStrictReplaceWorkbook();
+        IEnumerable<TestMappedRow> rows = [ArrangeReplacementRow()];
 
         var replace = () => tested.Replace(new { 型付き行マッピング = rows, 存在しない定義名 = "新しい値" });
 
         replace.Should().Throw<Exception>();
         AssertMappedRowsUnchanged(tested);
     }
-
-    /// <summary>書き込みが始まった場合に区別できるよう、対応するすべての列に元と違う値を設定します。</summary>
-    static TestMappedRow ReplacementRow() =>
-        new() { IntegerValue = 11, FloatingPointValue = 99.5, TextValue = "更新" };
 
     /// <summary>他の書き込み先に問題があるとき、更新対象の先頭行と後続行の全列が保持されることを確認します。</summary>
     static void AssertMappedRowsUnchanged(Workbook book)
@@ -1381,7 +1347,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Replaceは既定で欠落したテーブルを飛ばします()
     {
-        using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
+        using var tested = ArrangeEditableBook(out _, "テーブル.xlsx");
         IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
 
         tested.Replace(new { 型付き行マッピング = rows, 存在しないテーブル = rows });
@@ -1394,7 +1360,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Replaceは既定で欠落した列を飛ばします()
     {
-        using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
+        using var tested = ArrangeEditableBook(out _, "テーブル.xlsx");
         IEnumerable<PartiallyMappedRow> rows = [new() { 数値2 = 4, 存在しない列 = 5 }];
 
         tested.Replace(new { 型付き行マッピング = rows });
@@ -1407,7 +1373,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Replaceは既定で欠落した定義名を飛ばします()
     {
-        using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
+        using var tested = ArrangeEditableBook(out _, "定義名.xlsx");
 
         tested.Replace(new { CustomerName = "佐藤花子", 存在しない定義名 = "書き込み先なし" });
 
@@ -1418,7 +1384,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Replaceは属性で指定したブック定義名がなければ既定で飛ばします()
     {
-        using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
+        using var tested = ArrangeEditableBook(out _, "定義名.xlsx");
 
         tested.Replace(new MissingWorkbookNameData
         {
@@ -1433,7 +1399,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Replaceは欠落したシートローカル定義名を別スコープの同名で代用しません()
     {
-        using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
+        using var tested = ArrangeEditableBook(out _, "定義名.xlsx");
 
         tested.Replace(new MissingLocalNameData
         {
@@ -1449,7 +1415,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Replaceは入力データに対応するプロパティがない既存列を保持します()
     {
-        using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
+        using var tested = ArrangeEditableBook(out _, "テーブル.xlsx");
         IEnumerable<PartiallyMappedRow> rows = [new() { 数値2 = 4, 存在しない列 = 5 }];
 
         tested.Replace(new { 型付き行マッピング = rows });
@@ -1462,7 +1428,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Replaceは入力データに対応しない既存テーブルを保持します()
     {
-        using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
+        using var tested = ArrangeEditableBook(out _, "テーブル.xlsx");
         IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
 
         tested.Replace(new { 型付き行マッピング = rows, 存在しないテーブル = rows });
@@ -1475,7 +1441,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Replaceは欠落を許しても定義名を書き込み対象のテーブルとして扱いません()
     {
-        using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
+        using var tested = ArrangeEditableBook(out _, "定義名.xlsx");
         IEnumerable<TestMappedRow> rows = [new() { IntegerValue = 4 }];
 
         var replace = () => tested.Replace(new { CustomerName = rows });
@@ -1488,7 +1454,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Replaceは欠落を許してもテーブルを定義名として扱いません()
     {
-        using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
+        using var tested = ArrangeEditableBook(out _, "テーブル.xlsx");
 
         var replace = () => tested.Replace(new { 型付き行マッピング = "定義名に書き込む値" });
 
@@ -1501,7 +1467,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Replaceは所属シートが存在しない定義名を既定で飛ばします()
     {
-        using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
+        using var tested = ArrangeEditableBook(out _, "定義名.xlsx");
         var sameNameOnOtherSheet = tested.Sheets["Sheet2"].Cells["E25"];
         sameNameOnOtherSheet.Value = "維持する値";
 
@@ -1531,17 +1497,13 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void ReplaceはSpreadsheetName属性で指定したExcelテーブルへ行データを書き込みます()
     {
-        using var tested = Workbook.Open(temporaryFiles.Copy("テーブル.xlsx"));
+        using var tested = ArrangeEditableBook(out _, "テーブル.xlsx");
 
         tested.Replace(
             new AttributedWorkbookTableData
             {
                 OrderLines =
-                    [
-                        new TestMappedRow { IntegerValue = 4 },
-                        new TestMappedRow { IntegerValue = 5 },
-                        new TestMappedRow { IntegerValue = 6 }
-                    ]
+                    ArrangeMappedRows(4, 5, 6)
             });
 
         tested.Tables["型付き行マッピング"].Rows
@@ -1553,7 +1515,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Replaceはプロパティ名と同じブックスコープの単一セル定義名へオブジェクトを書き込みます()
     {
-        using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
+        using var tested = ArrangeEditableBook(out _, "定義名.xlsx");
 
         tested.Replace(
             new WorkbookData
@@ -1568,7 +1530,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void ReplaceはSpreadsheetName属性で指定した定義名へオブジェクトを書き込みます()
     {
-        using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
+        using var tested = ArrangeEditableBook(out _, "定義名.xlsx");
 
         tested.Replace(
             new AttributedWorkbookData
@@ -1583,7 +1545,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Replaceはstaticプロパティをセルへ書き込みません()
     {
-        using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
+        using var tested = ArrangeEditableBook(out _, "定義名.xlsx");
 
         tested.Replace(new StaticWorkbookData());
 
@@ -1594,7 +1556,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Replaceは書き込み専用プロパティを無視して読み取り可能なプロパティを書き込みます()
     {
-        using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
+        using var tested = ArrangeEditableBook(out _, "定義名.xlsx");
 
         tested.Replace(new WriteOnlyWorkbookData { Name = "佐藤花子" });
 
@@ -1605,7 +1567,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void ReplaceはSpreadsheetName属性で指定したシートローカルの単一セル定義名へオブジェクトを書き込みます()
     {
-        using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
+        using var tested = ArrangeEditableBook(out _, "定義名.xlsx");
 
         tested.Replace(
             new SheetScopedWorkbookData
@@ -1621,7 +1583,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void Replaceは自動変換したプロパティ名と一致するシートローカル定義名へオブジェクトを書き込みます()
     {
-        using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
+        using var tested = ArrangeEditableBook(out _, "定義名.xlsx");
 
         tested.Replace(
             new ConventionWorkbookData
@@ -1637,7 +1599,7 @@ public class Workbookのテスト : IDisposable
     [Fact]
     public void ReplaceはSpreadsheetName属性で指定した複数セル定義名へオブジェクトを書き込みます()
     {
-        using var tested = Workbook.Open(temporaryFiles.Copy("定義名.xlsx"));
+        using var tested = ArrangeEditableBook(out _, "定義名.xlsx");
         IEnumerable<IEnumerable<object?>> replacement =
             [
                 ["a", "b"],
@@ -1832,104 +1794,43 @@ public class Workbookのテスト : IDisposable
         public IEnumerable<TestMappedRow> OrderLines { get; set; } = [];
     }
 
-}
 
-/// <summary>ブックから番号や名前でワークシートを取得できることを確認します。</summary>
-public sealed class Workbookのシート参照のテスト : IDisposable
-{
-    /// <summary>シートを読み取るテストごとに開く通常のブックです。</summary>
-    readonly Workbook tested = Workbook.Open(@"TestData\Book1.xlsx");
-
-    /// <summary>テストが開いたブックを閉じます。</summary>
-    public void Dispose() => tested.Dispose();
 
     /// <summary>Sheetsでシートが取得できます。</summary>
     [Fact]
     public void Sheetsでシートが取得できます()
     {
-        tested.Sheets.Count.Should().Be(3);
+        DefaultBook.Sheets.Count.Should().Be(3);
     }
 
     /// <summary>Sheetsに数字を指定してシートが取得できます。</summary>
     [Fact]
     public void Sheetsに数字を指定してシートが取得できます()
     {
-        tested.Sheets[0].Name.Should().Be("Sheet1");
+        DefaultBook.Sheets[0].Name.Should().Be("Sheet1");
     }
 
     /// <summary>Sheetsにシート名を指定してシートが取得できます。</summary>
     [Fact]
     public void Sheetsにシート名を指定してシートが取得できます()
     {
-        tested.Sheets["Sheet1"].Name.Should().Be("Sheet1");
+        DefaultBook.Sheets["Sheet1"].Name.Should().Be("Sheet1");
     }
 
     /// <summary>インデクサに数字を指定してシートが取得できます。</summary>
     [Fact]
     public void インデクサに数字を指定してシートが取得できます()
     {
-        tested[0].Name.Should().Be("Sheet1");
+        DefaultBook[0].Name.Should().Be("Sheet1");
     }
 
     /// <summary>インデクサにシート名を指定してシートが取得できます。</summary>
     [Fact]
     public void インデクサにシート名を指定してシートが取得できます()
     {
-        tested["Sheet1"].Name.Should().Be("Sheet1");
+        DefaultBook["Sheet1"].Name.Should().Be("Sheet1");
     }
 
-    /// <summary>名前での存在確認は大文字と小文字を区別します。</summary>
-    [Theory]
-    [InlineData("Sheet1", true)]
-    [InlineData("sheet1", false)]
-    public void ContainsKeyは大文字と小文字を区別します(string name, bool expected)
-    {
-        tested.Sheets.ContainsKey(name).Should().Be(expected);
-    }
-
-    /// <summary>名前が見つからない場合は取得に失敗し、結果はnullです。</summary>
-    [Fact]
-    public void TryGetValueは名前が見つからない場合に失敗します()
-    {
-        tested.Sheets.TryGetValue("sheet1", out var sheet).Should().BeFalse();
-        sheet.Should().BeNull();
-    }
-
-    /// <summary>名前による検索は公開されたValuesの配列で置換されたシートを取得します。</summary>
-    [Fact]
-    public void 名前による検索はValuesの配列の置換を反映します()
-    {
-        var replacement = new Worksheet(tested, "Replacement");
-        ((Worksheet[])tested.Sheets.Values)[0] = replacement;
-
-        tested.Sheets["Replacement"].Should().BeSameAs(replacement);
-    }
-
-    /// <summary>辞書として列挙した場合も、一覧の順序とシートの同一性を保ちます。</summary>
-    [Fact]
-    public void 辞書列挙は一覧の順序とシートの同一性を保ちます()
-    {
-        IReadOnlyDictionary<string, Worksheet> sheets = tested.Sheets;
-        var entries = sheets.ToArray();
-
-        entries.Select(it => it.Key).Should().Equal("Sheet1", "Sheet2", "いろいろなデータ");
-        entries.Select(it => it.Value).Should().Equal(tested.Sheets.Values);
-    }
-
-    /// <summary>辞書列挙は、列挙子を取得する時点で重複を拒否します。</summary>
-    [Fact]
-    public void 辞書列挙は列挙子を取得する時点で重複を拒否します()
-    {
-        IReadOnlyDictionary<string, Worksheet> sheets = tested.Sheets;
-        ((Worksheet[])sheets.Values)[1] = tested.Sheets[0];
-
-        FluentActions.Invoking(() => sheets.GetEnumerator()).Should().Throw<ArgumentException>();
-    }
-}
-
-/// <summary>ブックに保存されたシート名の重複や欠落を拒否する境界を検証します。</summary>
-public sealed class Workbookの不正なシート名のテスト
-{
     /// <summary>重複した名前は一覧を取得した後、名前で一意のシートを求めるときに拒否されます。</summary>
     [Fact]
     public void 名前による取得は重複したシート名を拒否します()
@@ -1948,4 +1849,87 @@ public sealed class Workbookの不正なシート名のテスト
 
         FluentActions.Invoking(() => book.Sheets).Should().Throw<InvalidOperationException>();
     }
+
+    /// <summary>元のテストデータを変更しないよう、Book1の一時コピーを開きます。</summary>
+    /// <param name="filePath">一時コピーのパス。</param>
+    /// <returns>呼び出し元で閉じる、編集可能なブック。</returns>
+    Workbook ArrangeEditableBook(out string filePath, string fileName = "Book1.xlsx")
+    {
+        filePath = temporaryFiles.Copy(fileName);
+        return Workbook.Open(filePath);
+    }
+
+    /// <summary>セルにXMLへ書き出せない文字を含むブックを用意します。</summary>
+    /// <returns>呼び出し元で破棄する、編集済みのブック。</returns>
+    Workbook ArrangeWorkbookThatCannotBeSerialized()
+    {
+        var book = ArrangeEditableBook(out _);
+        try
+        {
+            book.Sheets["いろいろなデータ"].Cell["A1"].Value = "invalid\u0001text";
+            return book;
+        }
+        catch
+        {
+            book.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>指定したExcelファイルの内容を先頭から読み込めるメモリストリームを用意します。</summary>
+    /// <param name="fileName">入力に使うExcelファイル名。</param>
+    /// <param name="writable">入力ストリームへの書き込みを許可するかどうか。</param>
+    /// <returns>呼び出し元で閉じる、Excelの内容を持つストリーム。</returns>
+    static MemoryStream ArrangeInputStream(string fileName = "Book1.xlsx", bool writable = true) =>
+        new(File.ReadAllBytes(Path.Combine("TestData", fileName)), writable);
+
+    /// <summary>書き込みが始まった場合に区別できるよう、対応するすべての列に元と違う値を設定します。</summary>
+    static TestMappedRow ArrangeReplacementRow() =>
+        new() { IntegerValue = 11, FloatingPointValue = 99.5, TextValue = "更新" };
+
+    /// <summary>保存や編集を比較する前に、一時コピーの内容をバイト列として保持します。</summary>
+    string ArrangeCopyWithOriginalBytes(out byte[] originalBytes, string fileName = "Book1.xlsx")
+    {
+        var filePath = temporaryFiles.Copy(fileName);
+        originalBytes = File.ReadAllBytes(filePath);
+        return filePath;
+    }
+
+    /// <summary>編集前の内容を保持した一時コピーを開きます。呼び出し元で閉じます。</summary>
+    Workbook ArrangeEditableBookWithOriginalBytes(out string filePath, out byte[] originalBytes)
+    {
+        filePath = ArrangeCopyWithOriginalBytes(out originalBytes);
+        return Workbook.Open(filePath);
+    }
+
+    /// <summary>固定容量の入力ストリームと、入力内容と比較する独立したバイト列を用意します。</summary>
+    static MemoryStream ArrangeInputStream(out byte[] original, string fileName, bool writable = true)
+    {
+        original = File.ReadAllBytes(Path.Combine("TestData", fileName));
+        return new([.. original], writable);
+    }
+
+    /// <summary>前置データを付けた入力を用意し、ブックの先頭までストリームを進めます。</summary>
+    static MemoryStream ArrangePositionedInputStream(byte[] prefix, out byte[] original)
+    {
+        original = [.. prefix, .. File.ReadAllBytes(@"TestData\文字列セル.xlsx")];
+        return new([.. original]) { Position = prefix.Length };
+    }
+
+    /// <summary>容量の拡張可否を指定して入力ストリームを作り、先頭から読み取れるようにします。</summary>
+    static MemoryStream ArrangeExpandableInputStream(out byte[] original, string fileName, bool expandable = true)
+    {
+        original = File.ReadAllBytes(Path.Combine("TestData", fileName));
+        var stream = expandable ? new MemoryStream() : new MemoryStream(new byte[original.Length]);
+        stream.Write(original);
+        stream.Position = 0;
+        return stream;
+    }
+
+    /// <summary>欠落を許さないReplaceのケースで使う編集可能なテーブルブックです。</summary>
+    StrictReplaceWorkbook ArrangeStrictReplaceWorkbook() => new(temporaryFiles.Copy("テーブル.xlsx"));
+
+    /// <summary>指定した整数列の値を持つ、共通のテーブル行データを用意します。</summary>
+    static TestMappedRow[] ArrangeMappedRows(params int[] integerValues) =>
+        [.. integerValues.Select(it => new TestMappedRow { IntegerValue = it })];
 }

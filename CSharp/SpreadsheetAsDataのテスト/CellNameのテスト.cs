@@ -115,11 +115,8 @@ public class CellNameのテスト
     [Fact]
     public void 指定したセルの位置を一意としてハッシュのキーとして使えます()
     {
-        var set =
-            new HashSet<CellName>
-            {
-                CellName.Parse("A1")
-            };
+        var set = ArrangeFor指定したセルの位置を一意としてハッシュのキーとして使えます();
+
         set.Should().ContainSingle();
         set.Add(CellName.Parse("A1"));
         set.Should().ContainSingle();
@@ -128,6 +125,10 @@ public class CellNameのテスト
         set.Add(CellName.Parse("A2"));
         set.Should().HaveCount(3);
     }
+
+    /// <summary>記録済みのセルと同じ座標や別の座標を追加できるよう、A1を集合に登録します。</summary>
+    static HashSet<CellName> ArrangeFor指定したセルの位置を一意としてハッシュのキーとして使えます() =>
+        [CellName.Parse("A1")];
 
     /// <summary>Parseメソッドに無効なセル名を指定するとFormatExceptionを投げます。</summary>
     [Fact]

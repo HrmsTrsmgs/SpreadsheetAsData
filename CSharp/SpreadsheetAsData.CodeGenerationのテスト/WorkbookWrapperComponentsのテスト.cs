@@ -67,8 +67,18 @@ public sealed class WorkbookWrapperComponentsのテスト : IDisposable
             .Should().Contain("Open(Stream stream)");
     }
 
-    /// <summary>生成元ブックを閉じます。</summary>
-    public void Dispose() => basicBook?.Dispose();
+    /// <summary>定義名の生成にだけ使う入力ブックです。</summary>
+    Workbook? definedNamesBook;
+
+    /// <summary>ブックスコープとシートローカルの定義名を含む生成元ブックです。</summary>
+    Workbook DefinedNamesBook => definedNamesBook ??= Workbook.Open(@"TestData\コード生成\衝突なし\定義名.xlsx");
+
+    /// <summary>テストが開いた生成元ブックを閉じます。</summary>
+    public void Dispose()
+    {
+        basicBook?.Dispose();
+        definedNamesBook?.Dispose();
+    }
 
     /// <summary>SheetPropertyDeclarationはBook型のワークシートプロパティ宣言を生成します。</summary>
     [Fact]
@@ -274,113 +284,12 @@ public sealed class WorkbookWrapperComponentsのテスト : IDisposable
             .Should().Be("");
     }
 
-    /// <summary>ColumnPropertyTypeNameは列値からプロパティ型名を生成します。</summary>
-    /// <param name="columnName">型推論の対象となるExcelテーブルの列名。</param>
-    /// <param name="typeName">列の値から推論されるC#の型名。</param>
-    [Theory]
-    [InlineData("customer_id", "int")]
-    [InlineData("Amount", "double")]
-    [InlineData("Description", "string")]
-    public void ColumnPropertyTypeNameは列値からプロパティ型名を生成します(
-        string columnName,
-        string typeName)
-    {
-        ColumnPropertyTypeName(BasicBook.Tables["sales_detail"].Columns[columnName])
-            .Should().Be(typeName);
-    }
-}
-
-/// <summary>列の値と単一セルの値にそれぞれ適用する型推論を確認します。</summary>
-public sealed class PropertyTypeInferenceのテスト
-{
-    /// <summary>列値の組み合わせからC#のプロパティ型名を推論します。</summary>
-    /// <param name="first">1行目のセル値。</param>
-    /// <param name="second">2行目のセル値。</param>
-    /// <param name="typeName">既存の列型推論で選ぶ型名。</param>
-    [Theory]
-    [InlineData(null, null, "string")]
-    [InlineData("text", null, "string")]
-    [InlineData((double)int.MinValue, (double)int.MaxValue, "int")]
-    [InlineData((double)int.MinValue - 1, 0.0, "double")]
-    [InlineData(0.0, (double)int.MaxValue + 1, "double")]
-    [InlineData(1.0, null, "int?")]
-    [InlineData(1.5, null, "double?")]
-    [InlineData(true, false, "bool")]
-    [InlineData(true, null, "bool?")]
-    [InlineData("text", 1.0, "dynamic")]
-    public void 列の値を組み合わせてプロパティの型名を決めます(
-        object? first,
-        object? second,
-        string typeName)
-    {
-        using var temporaryFiles = new TemporaryExcelFiles();
-        using var book = Workbook.Open(temporaryFiles.Copy(@"TestData\コード生成\BasicStructure.xlsx"));
-        var table = book.Tables["sales_detail"];
-        var column = table.Columns["Amount"];
-        table.Rows.First()[column].TypedValue = ToTypedValue(first);
-        table.Rows.Last()[column].TypedValue = ToTypedValue(second);
-
-        ColumnPropertyTypeName(column).Should().Be(typeName);
-    }
-
-    /// <summary>すべての行が日時の場合は、完全修飾した日時型を選びます。</summary>
-    [Fact]
-    public void 日時だけの列は完全修飾した日時型を選びます()
-    {
-        using var book = Workbook.Open(@"TestData\DateTimeTable.xlsx");
-        var column =
-            (
-                from table in book.Tables
-                from it in table.Columns
-                where it.Name == "StartedAt"
-                select it
-            ).Single();
-
-        ColumnPropertyTypeName(column).Should().Be("global::System.DateTime");
-    }
-
-    /// <summary>単一セルでは実行時の値に対応するC#プロパティ型名を選びます。</summary>
-    /// <param name="value">セルに入る値。</param>
-    /// <param name="typeName">既存の単一セル型推論で選ぶ型名。</param>
-    [Theory]
-    [InlineData("text", "string")]
-    [InlineData(1.0, "double")]
-    [InlineData(true, "bool")]
-    [InlineData(null, "dynamic")]
-    public void 単一セルの値からプロパティの型名を決めます(object? value, string typeName) =>
-        CellValueTypeName(ToTypedValue(value)).Should().Be(typeName);
-
-    /// <summary>セル値のテスト入力を、セルへの書き込みとセル型推論で使う値型へ変換します。</summary>
-    static TypedValue ToTypedValue(object? value) =>
-        value switch
-        {
-            string text => text,
-            double number => number,
-            bool boolean => boolean,
-            null => new BlankValue(),
-            _ => throw new ArgumentException("テスト入力に対応するセル値の型がありません。", nameof(value))
-        };
-}
-
-
-/// <summary>定義名から生成するブックとシートのプロパティ宣言を確認します。</summary>
-public sealed class 定義名の生成部品のテスト : IDisposable
-{
-    /// <summary>検証する定義名を含む生成元ブックです。</summary>
-    readonly Workbook definedNamesBook = Workbook.Open(@"TestData\コード生成\衝突なし\定義名.xlsx");
-
-    /// <summary>プロパティの宣言に適用する生成設定です。</summary>
-    readonly CodeGenerationOptions options = new();
-
-    /// <summary>生成元ブックを閉じます。</summary>
-    public void Dispose() => definedNamesBook.Dispose();
-
     /// <summary>BookCellDefinedNamePropertyDeclarationはブックスコープ単一セル定義名プロパティ宣言を生成します。</summary>
     [Fact]
     public void BookCellDefinedNamePropertyDeclarationはブックスコープ単一セル定義名プロパティ宣言を生成します()
     {
         BookCellDefinedNamePropertyDeclaration(
-                definedNamesBook.DefinedNames.Single(it => it.Name == "main_cell"),
+                DefinedNamesBook.DefinedNames.Single(it => it.Name == "main_cell"),
                 options)
             .Should().Be(
                 """
@@ -401,7 +310,7 @@ public sealed class 定義名の生成部品のテスト : IDisposable
     public void BookCellRangeDefinedNamePropertyDeclarationはブックスコープ複数セル定義名プロパティ宣言を生成します()
     {
         BookCellRangeDefinedNamePropertyDeclaration(
-                definedNamesBook.DefinedNames.Single(it => it.Name == "main_range"),
+                DefinedNamesBook.DefinedNames.Single(it => it.Name == "main_range"),
                 options)
             .Should().Be(
                 """
@@ -422,8 +331,8 @@ public sealed class 定義名の生成部品のテスト : IDisposable
     public void SheetCellDefinedNamePropertyDeclarationはシートローカル単一セル定義名プロパティ宣言を生成します()
     {
         SheetCellDefinedNamePropertyDeclaration(
-                definedNamesBook.Sheets["sales_data"],
-                definedNamesBook.DefinedNames.Single(it => it.Name == "local_cell"),
+                DefinedNamesBook.Sheets["sales_data"],
+                DefinedNamesBook.DefinedNames.Single(it => it.Name == "local_cell"),
                 options)
             .Should().Be(
                 """
@@ -444,8 +353,8 @@ public sealed class 定義名の生成部品のテスト : IDisposable
     public void SheetCellRangeDefinedNamePropertyDeclarationはシートローカル複数セル定義名プロパティ宣言を生成します()
     {
         SheetCellRangeDefinedNamePropertyDeclaration(
-                definedNamesBook.Sheets["sales_data"],
-                definedNamesBook.DefinedNames.Single(it => it.Name == "local_range"),
+                DefinedNamesBook.Sheets["sales_data"],
+                DefinedNamesBook.DefinedNames.Single(it => it.Name == "local_range"),
                 options)
             .Should().Be(
                 """
@@ -460,11 +369,7 @@ public sealed class 定義名の生成部品のテスト : IDisposable
                     }
                 """);
     }
-}
 
-/// <summary>文字列と型名からコードの断片を組み立てる操作を検証します。</summary>
-public sealed class コード生成の文字列処理のテスト
-{
     /// <summary>PropertyInitializerはプロパティ型名から初期化子を生成します。</summary>
     /// <param name="propertyTypeName">初期化子を選択する対象のC#型名。</param>
     /// <param name="initializer">生成されたプロパティに期待する初期化子。</param>
@@ -528,4 +433,125 @@ public sealed class コード生成の文字列処理のテスト
     {
         StringLiteral(value).Should().Be(expected);
     }
+}
+
+/// <summary>列の値と単一セルの値にそれぞれ適用する型推論を確認します。</summary>
+public sealed class PropertyTypeInferenceのテスト : IDisposable
+{
+    /// <summary>実際のテーブル列を使うテストでのみ開くブックです。</summary>
+    Workbook? basicBook;
+
+    /// <summary>整数、小数、文字列を含むテーブルを持つ入力ブックです。</summary>
+    Workbook BasicBook => basicBook ??= Workbook.Open(@"TestData\コード生成\BasicStructure.xlsx");
+
+    /// <summary>入力ブックのコピーを管理します。</summary>
+    readonly TemporaryExcelFiles temporaryFiles = new();
+
+    /// <summary>開いたブックを閉じ、一時ファイルを片付けます。</summary>
+    public void Dispose()
+    {
+        basicBook?.Dispose();
+        temporaryFiles.Dispose();
+    }
+
+    /// <summary>ColumnPropertyTypeNameは列値からプロパティ型名を生成します。</summary>
+    /// <param name="columnName">型推論の対象となるExcelテーブルの列名。</param>
+    /// <param name="typeName">列の値から推論されるC#の型名。</param>
+    [Theory]
+    [InlineData("customer_id", "int")]
+    [InlineData("Amount", "double")]
+    [InlineData("Description", "string")]
+    public void ColumnPropertyTypeNameは列値からプロパティ型名を生成します(
+        string columnName,
+        string typeName)
+    {
+        ColumnPropertyTypeName(BasicBook.Tables["sales_detail"].Columns[columnName])
+            .Should().Be(typeName);
+    }
+
+    /// <summary>列値の組み合わせからC#のプロパティ型名を推論します。</summary>
+    /// <param name="first">1行目のセル値。</param>
+    /// <param name="second">2行目のセル値。</param>
+    /// <param name="typeName">既存の列型推論で選ぶ型名。</param>
+    [Theory]
+    [InlineData(null, null, "string")]
+    [InlineData("text", null, "string")]
+    [InlineData((double)int.MinValue, (double)int.MaxValue, "int")]
+    [InlineData((double)int.MinValue - 1, 0.0, "double")]
+    [InlineData(0.0, (double)int.MaxValue + 1, "double")]
+    [InlineData(1.0, null, "int?")]
+    [InlineData(1.5, null, "double?")]
+    [InlineData(true, false, "bool")]
+    [InlineData(true, null, "bool?")]
+    [InlineData("text", 1.0, "dynamic")]
+    public void 列の値を組み合わせてプロパティの型名を決めます(
+        object? first,
+        object? second,
+        string typeName)
+    {
+        using var book = ArrangeFor列の値を組み合わせてプロパティの型名を決めます("Amount", out var column);
+        var rows = column.Table.Rows;
+        rows.First()[column].TypedValue = ToTypedValue(first);
+        rows.Last()[column].TypedValue = ToTypedValue(second);
+
+        ColumnPropertyTypeName(column).Should().Be(typeName);
+    }
+
+    /// <summary>列の値を変更して型を推論できるよう、生成元の一時コピーを開いて明細の列を取得します。</summary>
+    Workbook ArrangeFor列の値を組み合わせてプロパティの型名を決めます(
+        string columnName, out TableColumn column)
+    {
+        var book = Workbook.Open(temporaryFiles.Copy(@"TestData\コード生成\BasicStructure.xlsx"));
+        try
+        {
+            column = book.Tables["sales_detail"].Columns[columnName];
+            return book;
+        }
+        catch
+        {
+            book.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>すべての行が日時の場合は、完全修飾した日時型を選びます。</summary>
+    [Fact]
+    public void 日時だけの列は完全修飾した日時型を選びます()
+    {
+        using var book = Workbook.Open(@"TestData\DateTimeTable.xlsx");
+        var column = ArrangeFor日時だけの列は完全修飾した日時型を選びます(book, "StartedAt");
+
+        ColumnPropertyTypeName(column).Should().Be("global::System.DateTime");
+    }
+
+    /// <summary>日時テーブルのフィクスチャから指定列を取得します。</summary>
+    static TableColumn ArrangeFor日時だけの列は完全修飾した日時型を選びます(Workbook book, string columnName) =>
+        (
+            from table in book.Tables
+            from column in table.Columns
+            where column.Name == columnName
+            select column
+        ).Single();
+
+    /// <summary>単一セルでは実行時の値に対応するC#プロパティ型名を選びます。</summary>
+    /// <param name="value">セルに入る値。</param>
+    /// <param name="typeName">既存の単一セル型推論で選ぶ型名。</param>
+    [Theory]
+    [InlineData("text", "string")]
+    [InlineData(1.0, "double")]
+    [InlineData(true, "bool")]
+    [InlineData(null, "dynamic")]
+    public void 単一セルの値からプロパティの型名を決めます(object? value, string typeName) =>
+        CellValueTypeName(ToTypedValue(value)).Should().Be(typeName);
+
+    /// <summary>セル値のテスト入力を、セルへの書き込みとセル型推論で使う値型へ変換します。</summary>
+    static TypedValue ToTypedValue(object? value) =>
+        value switch
+        {
+            string text => text,
+            double number => number,
+            bool boolean => boolean,
+            null => new BlankValue(),
+            _ => throw new ArgumentException("テスト入力に対応するセル値の型がありません。", nameof(value))
+        };
 }

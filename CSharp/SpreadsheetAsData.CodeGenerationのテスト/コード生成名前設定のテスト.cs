@@ -5,15 +5,12 @@ using Xunit;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
 
-/// <summary>名前辞書の優先順位と、生成名を変更した場合の元のExcel項目との対応を検証します。</summary>
-public sealed class コード生成名前設定のテスト
+public sealed partial class WorkbookWrapperGeneratorのテスト
 {
     /// <summary>「簡易名前置換」ブックを生成器の入力として使うためのパスです。</summary>
     const string SimpleNameMappingsExcelFilePath = @"TestData\コード生成\簡易名前置換.xlsx";
     /// <summary>「文脈付き名前置換」ブックを生成器の入力として使うためのパスです。</summary>
     const string ContextualNameMappingsExcelFilePath = @"TestData\コード生成\文脈付き名前置換.xlsx";
-    /// <summary>「定義名」ブックを生成器の入力として使うためのパスです。</summary>
-    const string DefinedNamesWithoutCollisionsExcelFilePath = @"TestData\コード生成\衝突なし\定義名.xlsx";
 
     /// <summary>書式文字を含む定義名から生成Dataプロパティへ値を読み込みます。</summary>
     [Fact]
@@ -158,7 +155,7 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void NameMappingsで変更した生成DataプロパティへExcelテーブルの行データを読み込みます()
     {
-        using var book = テーブル名を変更したBookを開く(SimpleNameMappingsExcelFilePath);
+        using var book = ArrangeBookWithRenamedTable(SimpleNameMappingsExcelFilePath);
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         IEnumerable<object> rows = dataAccessor.OrderLine;
@@ -172,8 +169,7 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void NameMappingsで変更した生成DataプロパティからExcelテーブルへ書き込みます()
     {
-        using var temporaryFiles = new TemporaryExcelFiles();
-        using var book = テーブル名を変更したBookを開く(temporaryFiles.Copy(SimpleNameMappingsExcelFilePath));
+        using var book = ArrangeBookWithRenamedTable(temporaryFiles.Copy(SimpleNameMappingsExcelFilePath));
         dynamic bookAccessor = book;
         var data = bookAccessor.Read();
         data.OrderLine = Enumerable.ToArray(data.OrderLine);
@@ -192,7 +188,7 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void NameMappingsで変更した生成Dataプロパティへ定義名の値を読み込みます()
     {
-        using var book = 定義名を変更したBookを開く(DefinedNamesWithoutCollisionsExcelFilePath, BookCellMapping);
+        using var book = ArrangeBookWithRenamedDefinedName(DefinedNamesExcelFilePath, BookCellMapping);
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         object? tested = dataAccessor.PrimaryCell;
@@ -204,9 +200,7 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void NameMappingsで変更した生成Dataプロパティから定義名へ書き込みます()
     {
-        using var temporaryFiles = new TemporaryExcelFiles();
-        using var book =
-            定義名を変更したBookを開く(temporaryFiles.Copy(DefinedNamesWithoutCollisionsExcelFilePath), BookCellMapping);
+        using var book = ArrangeEditableBookWithRenamedDefinedName(BookCellMapping);
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         dataAccessor.PrimaryCell = "changed";
@@ -223,7 +217,7 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void NameMappingsで変更した生成Data範囲プロパティへ定義名の値を読み込みます()
     {
-        using var book = 定義名を変更したBookを開く(DefinedNamesWithoutCollisionsExcelFilePath, BookRangeMapping);
+        using var book = ArrangeBookWithRenamedDefinedName(DefinedNamesExcelFilePath, BookRangeMapping);
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         IEnumerable<IEnumerable<object?>> tested = dataAccessor.PrimaryRange;
@@ -241,9 +235,7 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void NameMappingsで変更した生成Data範囲プロパティから定義名へ書き込みます()
     {
-        using var temporaryFiles = new TemporaryExcelFiles();
-        using var book =
-            定義名を変更したBookを開く(temporaryFiles.Copy(DefinedNamesWithoutCollisionsExcelFilePath), BookRangeMapping);
+        using var book = ArrangeEditableBookWithRenamedDefinedName(BookRangeMapping);
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         IEnumerable<IEnumerable<object?>> replacement =
@@ -268,7 +260,7 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void 文脈付きNameMappingsで変更した生成Dataプロパティへシートローカル定義名の値を読み込みます()
     {
-        using var book = 定義名を変更したBookを開く(DefinedNamesWithoutCollisionsExcelFilePath, SheetCellMapping);
+        using var book = ArrangeBookWithRenamedDefinedName(DefinedNamesExcelFilePath, SheetCellMapping);
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         object? tested = dataAccessor.PrimaryLocalCell;
@@ -280,9 +272,7 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void 文脈付きNameMappingsで変更した生成Dataプロパティからシートローカル定義名へ書き込みます()
     {
-        using var temporaryFiles = new TemporaryExcelFiles();
-        using var book =
-            定義名を変更したBookを開く(temporaryFiles.Copy(DefinedNamesWithoutCollisionsExcelFilePath), SheetCellMapping);
+        using var book = ArrangeEditableBookWithRenamedDefinedName(SheetCellMapping);
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         dataAccessor.PrimaryLocalCell = 2d;
@@ -300,7 +290,7 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void 文脈付きNameMappingsで変更した生成Data範囲プロパティへシートローカル定義名の値を読み込みます()
     {
-        using var book = 定義名を変更したBookを開く(DefinedNamesWithoutCollisionsExcelFilePath, SheetRangeMapping);
+        using var book = ArrangeBookWithRenamedDefinedName(DefinedNamesExcelFilePath, SheetRangeMapping);
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         IEnumerable<IEnumerable<object?>> tested = dataAccessor.PrimaryLocalRange;
@@ -318,9 +308,7 @@ public sealed class コード生成名前設定のテスト
     [Fact]
     public void 文脈付きNameMappingsで変更した生成Data範囲プロパティからシートローカル定義名へ書き込みます()
     {
-        using var temporaryFiles = new TemporaryExcelFiles();
-        using var book =
-            定義名を変更したBookを開く(temporaryFiles.Copy(DefinedNamesWithoutCollisionsExcelFilePath), SheetRangeMapping);
+        using var book = ArrangeEditableBookWithRenamedDefinedName(SheetRangeMapping);
         dynamic bookAccessor = book;
         dynamic dataAccessor = bookAccessor.Read();
         IEnumerable<IEnumerable<object?>> replacement =
@@ -341,7 +329,7 @@ public sealed class コード生成名前設定のテスト
     /// <summary>変更したテーブル名で行を読み書きするため、指定したExcelファイルを生成Bookとして開きます。</summary>
     /// <param name="workbookPath">読み書きするExcelファイルのパス。</param>
     /// <returns>生成されたテーブル用プロパティを持つBook。</returns>
-    static Workbook テーブル名を変更したBookを開く(string workbookPath) =>
+    static Workbook ArrangeBookWithRenamedTable(string workbookPath) =>
         GeneratedCodeInspection.CompileAssembly(
             SimpleNameMappingsExcelFilePath,
             options =>
@@ -357,11 +345,15 @@ public sealed class コード生成名前設定のテスト
     /// <param name="workbookPath">読み書きするExcelファイルのパス。</param>
     /// <param name="mapping">元の定義名を表す文脈付きキーと生成プロパティ名。</param>
     /// <returns>変更後の名前で定義名にアクセスできるBook。</returns>
-    static Workbook 定義名を変更したBookを開く(
+    static Workbook ArrangeBookWithRenamedDefinedName(
         string workbookPath,
         (string ScopedKey, string GeneratedName) mapping) =>
         GeneratedCodeInspection.CompileAssembly(
-            DefinedNamesWithoutCollisionsExcelFilePath,
+            DefinedNamesExcelFilePath,
             options => options.NameMappings[mapping.ScopedKey] = mapping.GeneratedName)
             .GeneratedInstance<Workbook>("定義名Book", workbookPath);
+
+    /// <summary>名前を変更した定義名を持つ生成Bookで、元のExcelを残したまま編集できる一時コピーを開きます。</summary>
+    Workbook ArrangeEditableBookWithRenamedDefinedName((string ScopedKey, string GeneratedName) mapping) =>
+        ArrangeBookWithRenamedDefinedName(temporaryFiles.Copy(DefinedNamesExcelFilePath), mapping);
 }

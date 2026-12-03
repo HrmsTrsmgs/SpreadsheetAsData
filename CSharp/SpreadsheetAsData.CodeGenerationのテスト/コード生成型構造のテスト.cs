@@ -4,16 +4,8 @@ using Xunit;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
 
-/// <summary>生成された型の名前、所属、継承関係と、利用側からコンパイルできることを検証します。</summary>
-public sealed class コード生成型構造のテスト
+public sealed partial class WorkbookWrapperGeneratorのテスト
 {
-    /// <summary>「BasicStructure」ブックを生成器の入力として使うためのパスです。</summary>
-    const string BasicStructureExcelFilePath = @"TestData\コード生成\BasicStructure.xlsx";
-    /// <summary>「統合」ブックを生成器の入力として使うためのパスです。</summary>
-    const string IntegratedExcelFilePath = @"TestData\コード生成\統合.xlsx";
-    /// <summary>生成メンバー名が衝突しない定義名のブックです。</summary>
-    const string DefinedNamesExcelFilePath = @"TestData\コード生成\衝突なし\定義名.xlsx";
-
     /// <summary>エスケープ表記や書式文字を含む行データ型が既存の参照先と同名でもコンパイルできます。</summary>
     /// <param name="generatedName">このケースで検証する生成後のC#名。</param>
     /// <param name="identifier">エスケープや書式文字を除いた識別子名。</param>
@@ -265,22 +257,26 @@ public sealed class コード生成型構造のテスト
         string typeName,
         string workbookMember)
     {
-        var tested =
-            GeneratedSourceCompiler.Compile(
-                [
-                    .. GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath),
-                    $$"""
-                    namespace Generated;
+        var sources = ArrangeFor生成された型は別ファイルのpartial定義と共にコンパイルできます(typeName);
 
-                    public partial class {{typeName}}
-                    {
-                        public bool AddedByUser => true;
-                    }
-                    """
-                ]).GeneratedType(typeName);
+        var tested = GeneratedSourceCompiler.Compile(sources).GeneratedType(typeName);
 
         var members = tested.GetMembers().Select(it => it.Name);
         members.Should().Contain("AddedByUser");
         members.Should().Contain(workbookMember);
     }
+
+    /// <summary>生成コードと、同じ型にメンバーを追加する利用者側のpartial宣言を別々のソースとして用意します。</summary>
+    static string[] ArrangeFor生成された型は別ファイルのpartial定義と共にコンパイルできます(string typeName) =>
+        [
+            .. GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath),
+            $$"""
+            namespace Generated;
+
+            public partial class {{typeName}}
+            {
+                public bool AddedByUser => true;
+            }
+            """
+        ];
 }

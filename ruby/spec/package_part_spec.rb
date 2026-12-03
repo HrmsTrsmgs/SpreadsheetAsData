@@ -59,15 +59,21 @@ describe PackagePart do
     end
 
     it 'は同じリレーションをIDとタグのどちらで取得しても同じパートを返します。' do
-      tag = REXML::Element.new('sheet')
-      tag.attributes['r:id'] = 'rId2'
+      tag = arrange_sheet_tag('rId2')
+
       subject.relation(tag).should equal subject.relation('rId2')
     end
 
     it 'はRelation IDを含むタグを受け付け、該当する結果を一つ返します。' do
-      tag = REXML::Element.new('sheet')
-      tag.attributes['r:id'] = 'rId3'
+      tag = arrange_sheet_tag('rId3')
+
       subject.relation(tag).part_uri.should == 'xl/worksheets/sheet3.xml'
+    end
+
+    def arrange_sheet_tag(relation_id)
+      tag = REXML::Element.new('sheet')
+      tag.attributes['r:id'] = relation_id
+      tag
     end
   end
 end

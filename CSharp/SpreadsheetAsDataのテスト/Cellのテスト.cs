@@ -9,7 +9,7 @@ using Spreadsheet = DocumentFormat.OpenXml.Spreadsheet;
 namespace Marimo.SpreadsheetAsData.Test;
 
 /// <summary>ワークシート上のセルの位置、値の型、書き込みと保存後の結果を検証します。</summary>
-public class Cellのテスト : IDisposable
+public partial class Cellのテスト : IDisposable
 {
     /// <summary>「いろいろなデータ」を必要とするテストだけで開く書き込み可能なブックです。</summary>
     Workbook? dataBook;
@@ -25,6 +25,7 @@ public class Cellのテスト : IDisposable
     public void Dispose()
     {
         dataBook?.Dispose();
+        numberFormatBook?.Dispose();
         temporaryFiles.Dispose();
         GC.SuppressFinalize(this);
     }
@@ -167,9 +168,9 @@ public class Cellのテスト : IDisposable
     [Fact]
     public void Valueプロパティで日時を書き込んで保存できます()
     {
-        var filePath = temporaryFiles.Copy("DateTimeTable.xlsx");
         var dateTime = new DateTime(2026, 12, 1, 14, 30, 45);
-        using (var book = Workbook.Open(filePath))
+        string filePath;
+        using (var book = ArrangeEditableBook("DateTimeTable.xlsx", out filePath))
         {
             book.Sheets["SalesData"].Cells["A2"].Value = dateTime;
             book.Save();
@@ -235,9 +236,8 @@ public class Cellのテスト : IDisposable
     [InlineData("B2")]
     public void Valueプロパティは複数runのセルを新しい文字列で置換して保存できます(string cellReference)
     {
-        var filePath = temporaryFiles.Copy("インラインとリッチテキスト.xlsx");
-
-        using (var book = Workbook.Open(filePath))
+        string filePath;
+        using (var book = ArrangeEditableBook("インラインとリッチテキスト.xlsx", out filePath))
         {
             var tested = book.Sheets["Sheet1"].Cells[cellReference];
             tested.Value = "置換後の文字列";
@@ -287,7 +287,7 @@ public class Cellのテスト : IDisposable
         string sheetName,
         string cellReference)
     {
-        using var book = Workbook.Open(temporaryFiles.Copy(excelFileName));
+        using var book = ArrangeEditableBook(excelFileName, out _);
         var tested = book.Sheets[sheetName].Cells[cellReference];
 
         tested.Value = 12.34;
@@ -347,9 +347,8 @@ public class Cellのテスト : IDisposable
     [Fact]
     public void Valueプロパティにnullを指定すると空白セルとして保存します()
     {
-        var filePath = temporaryFiles.Copy("Book1.xlsx");
-
-        using (var book = Workbook.Open(filePath))
+        string filePath;
+        using (var book = ArrangeEditableBook("Book1.xlsx", out filePath))
         {
             book.Sheets["いろいろなデータ"].Cells["A1"].Value = null;
             book.Save();
@@ -370,9 +369,8 @@ public class Cellのテスト : IDisposable
     [InlineData(null)]
     public void Valueプロパティへの代入は数式を削除して指定した値を保存します(object? value)
     {
-        var filePath = temporaryFiles.Copy("数式セル.xlsx");
-
-        using (var book = Workbook.Open(filePath))
+        string filePath;
+        using (var book = ArrangeEditableBook("数式セル.xlsx", out filePath))
         {
             book.Sheets["Sheet1"].Cells["A1"].Value = value;
             book.Save();
@@ -389,9 +387,8 @@ public class Cellのテスト : IDisposable
     [Fact]
     public void Valueプロパティに対応しない値を代入して例外が発生しても数式を保持します()
     {
-        var filePath = temporaryFiles.Copy("数式セル.xlsx");
-
-        using (var book = Workbook.Open(filePath))
+        string filePath;
+        using (var book = ArrangeEditableBook("数式セル.xlsx", out filePath))
         {
             var tested = book.Sheets["Sheet1"].Cells["A1"];
             var action = () => tested.Value = new object();
@@ -415,9 +412,8 @@ public class Cellのテスト : IDisposable
     [Fact]
     public void Valueの変更はExcelで開く際に数式を再計算するよう要求します()
     {
-        var filePath = temporaryFiles.Copy("参照元を持つ数式.xlsx");
-
-        using (var book = Workbook.Open(filePath))
+        string filePath;
+        using (var book = ArrangeEditableBook("参照元を持つ数式.xlsx", out filePath))
         {
             book.Sheets["Sheet1"].Cells["A1"].Value = 30d;
             book.Save();
@@ -439,9 +435,8 @@ public class Cellのテスト : IDisposable
     [Fact]
     public void Valueで参照元を変更しても別セルの数式と保存済みの計算結果を保持します()
     {
-        var filePath = temporaryFiles.Copy("参照元を持つ数式.xlsx");
-
-        using (var book = Workbook.Open(filePath))
+        string filePath;
+        using (var book = ArrangeEditableBook("参照元を持つ数式.xlsx", out filePath))
         {
             book.Sheets["Sheet1"].Cells["A1"].Value = 30d;
 
@@ -458,9 +453,8 @@ public class Cellのテスト : IDisposable
     [Fact]
     public void Valueを読み取るだけではExcelでの再計算を要求しません()
     {
-        var filePath = temporaryFiles.Copy("参照元を持つ数式.xlsx");
-
-        using (var book = Workbook.Open(filePath))
+        string filePath;
+        using (var book = ArrangeEditableBook("参照元を持つ数式.xlsx", out filePath))
         {
             _ = book.Sheets["Sheet1"].Cells["B1"].Value;
             book.Save();
@@ -473,9 +467,8 @@ public class Cellのテスト : IDisposable
     [Fact]
     public void Valueの変更は既存の計算設定を保持して再計算を要求します()
     {
-        var filePath = temporaryFiles.Copy("Book1.xlsx");
-
-        using (var book = Workbook.Open(filePath))
+        string filePath;
+        using (var book = ArrangeEditableBook("Book1.xlsx", out filePath))
         {
             book.Sheets["いろいろなデータ"].Cells["A1"].Value = 30d;
             book.Save();
@@ -537,9 +530,8 @@ public class Cellのテスト : IDisposable
     [InlineData("D4")]
     public void Valueプロパティは未格納のセルへの書き込みも保存します(string cellReference)
     {
-        var filePath = temporaryFiles.Copy("Book1.xlsx");
-
-        using (var book = Workbook.Open(filePath))
+        string filePath;
+        using (var book = ArrangeEditableBook("Book1.xlsx", out filePath))
         {
             book.Sheets["Sheet1"].Cells[cellReference].Value = 42d;
             book.Save();
@@ -579,25 +571,27 @@ public class Cellのテスト : IDisposable
     [Fact]
     public void Valueは行番号属性のない行に新しいセルを追加します()
     {
-        var filePath = temporaryFiles.Copy("行番号属性省略.xlsx");
-        using (var book = Workbook.Open(filePath))
+        string filePath;
+        using (var book = ArrangeEditableBook("行番号属性省略.xlsx", out filePath))
         {
             book.Sheets["Sheet1"].Cells["B1"].Value = 42d;
             book.Save();
         }
 
-        using var document = Packaging.SpreadsheetDocument.Open(filePath, false);
-        document.WorkbookPart.Should().NotBeNull();
-        var worksheet =
-            document.WorkbookPart.WorksheetParts
-                .Single(it => it.Uri.ToString().EndsWith("/sheet1.xml"))
-                .Worksheet;
-        worksheet.Should().NotBeNull();
-        var row = worksheet.Descendants<Spreadsheet.Row>().First();
-
-        row.Elements<Spreadsheet.Cell>().Select(it => it.CellReference?.Value)
-            .Should().Equal("A1", "B1", "C1");
+        ReadSavedFirstRowCellReferences(filePath).Should().Equal("A1", "B1", "C1");
     }
+
+    /// <summary>指定ファイルの最初のシートから、先頭行に記録されたセル参照を順に読み取ります。</summary>
+    static string?[] ReadSavedFirstRowCellReferences(string filePath) =>
+        ReadSavedXml<string?[]>(
+            filePath,
+            part =>
+            {
+                var worksheet = part.WorksheetParts.Single(it => it.Uri.ToString().EndsWith("/sheet1.xml")).Worksheet;
+                worksheet.Should().NotBeNull();
+                var row = worksheet.Descendants<Spreadsheet.Row>().First();
+                return [.. row.Elements<Spreadsheet.Cell>().Select(it => it.CellReference?.Value)];
+            });
 
     /// <summary>ColumnIndexプロパティが列番号を取得できます。</summary>
     [Fact]
@@ -619,5 +613,15 @@ public class Cellのテスト : IDisposable
 
         /// <summary>スコープ開始時のカルチャーに戻します。</summary>
         public void Dispose() => CultureInfo.CurrentCulture = originalCulture;
+    }
+
+    /// <summary>元のExcelファイルを残すため、一時ファイルにコピーしてから開きます。</summary>
+    /// <param name="fileName">テストするExcelファイル名。</param>
+    /// <param name="filePath">保存後の確認に使う一時ファイルのパス。</param>
+    /// <returns>一時ファイルから開いたブック。呼び出し元で閉じます。</returns>
+    Workbook ArrangeEditableBook(string fileName, out string filePath)
+    {
+        filePath = temporaryFiles.Copy(fileName);
+        return Workbook.Open(filePath);
     }
 }

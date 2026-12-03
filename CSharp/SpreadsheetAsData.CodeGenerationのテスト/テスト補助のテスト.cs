@@ -4,24 +4,21 @@ using Xunit;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
 
-/// <summary>生成ソース・コンパイルした型・子プロセスの出力を、テストの期待値と比較するための補助機能を検証します。</summary>
-public sealed class テスト補助のテスト
+/// <summary>PowerShellプロセスを開始し、出力を回収して終了できることを検証します。</summary>
+public sealed class PowerShell実行結果のテスト : IDisposable
 {
+    /// <summary>テスト用スクリプトと子プロセスIDを置く一時プロジェクトです。</summary>
+    readonly MSBuild連携テストプロジェクト project = MSBuild連携テストプロジェクト.Create();
+
+    /// <summary>実行が終わったテストの一時プロジェクトを削除します。</summary>
+    public void Dispose() => project.Dispose();
+
     /// <summary>PowerShell実行結果は大量の標準出力と標準エラーを回収して終了します。</summary>
     [Fact]
     public async Task PowerShell実行結果は大量の標準出力と標準エラーを回収して終了します()
     {
-        using var project = MSBuild連携テストプロジェクト.Create();
-        Directory.CreateDirectory(project.DirectoryPath);
-        var processIdPath = Path.Combine(project.DirectoryPath, "pwsh.pid");
-        var scriptFilePath = Path.Combine(project.DirectoryPath, "LargeOutput.ps1");
-        File.WriteAllText(
-            scriptFilePath,
-            $$"""
-            Set-Content -LiteralPath '{{processIdPath.Replace("'", "''")}}' -Value $PID
-            [Console]::Error.Write('E' * 262144)
-            [Console]::Out.WriteLine('completed')
-            """);
+        var (scriptFilePath, processIdPath) = ArrangeForPowerShell実行結果は大量の標準出力と標準エラーを回収して終了します(
+            errorOutputLength: 262144);
 
         var run = PowerShell実行結果.RunAsync(scriptFilePath, project.DirectoryPath);
         try
@@ -39,6 +36,24 @@ public sealed class テスト補助のテスト
                 StopScriptProcess(processIdPath);
             }
         }
+    }
+
+    /// <summary>標準出力と標準エラーへの書き込みを確認するスクリプトと、停止に使うプロセスIDのパスを用意します。</summary>
+    /// <param name="errorOutputLength">標準エラーへ書き込む文字数。</param>
+    (string ScriptFilePath, string ProcessIdPath) ArrangeForPowerShell実行結果は大量の標準出力と標準エラーを回収して終了します(
+        int errorOutputLength)
+    {
+        Directory.CreateDirectory(project.DirectoryPath);
+        var processIdPath = Path.Combine(project.DirectoryPath, "pwsh.pid");
+        var scriptFilePath = Path.Combine(project.DirectoryPath, "LargeOutput.ps1");
+        File.WriteAllText(
+            scriptFilePath,
+            $$"""
+            Set-Content -LiteralPath '{{processIdPath.Replace("'", "''")}}' -Value $PID
+            [Console]::Error.Write('E' * {{errorOutputLength}})
+            [Console]::Out.WriteLine('completed')
+            """);
+        return (scriptFilePath, processIdPath);
     }
 
     /// <summary>スクリプトが終了していない場合、そのスクリプトが記録した子プロセスを停止します。</summary>
@@ -66,7 +81,11 @@ public sealed class テスト補助のテスト
             // 停止を試みる間に終了しました。
         }
     }
+}
 
+/// <summary>生成ソースから型名や型宣言を取り出すときの順序と構文解析の扱いを検証します。</summary>
+public sealed class GeneratedCodeのテスト
+{
     /// <summary>TypeNamesは複数の生成ソースに含まれる型名を宣言順に返します。</summary>
     [Fact]
     public void TypeNamesは複数の生成ソースに含まれる型名を宣言順に返します()
@@ -157,7 +176,11 @@ public sealed class テスト補助のテスト
             .Name
             .Should().Be("SalesDetailTable");
     }
+}
 
+/// <summary>生成型の宣言から取り出した名前とプロパティを検証します。</summary>
+public sealed class GeneratedTypeのテスト
+{
     /// <summary>Nameは生成型の名前を返します。</summary>
     [Fact]
     public void Nameは生成型の名前を返します()

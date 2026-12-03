@@ -7,16 +7,8 @@ using Xunit;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
 
-/// <summary>Excel上の値、空白、異なる種類の値の混在が、生成プロパティの型にどう反映されるかを検証します。</summary>
-public sealed class コード生成型推論のテスト
+public sealed partial class WorkbookWrapperGeneratorのテスト
 {
-    /// <summary>「BasicStructure」ブックを生成器の入力として使うためのパスです。</summary>
-    const string BasicStructureExcelFilePath = @"TestData\コード生成\BasicStructure.xlsx";
-    /// <summary>生成メンバー名が衝突しない定義名のブックです。</summary>
-    const string DefinedNamesExcelFilePath = @"TestData\コード生成\衝突なし\定義名.xlsx";
-    /// <summary>「統合」ブックを生成器の入力として使うためのパスです。</summary>
-    const string IntegratedExcelFilePath = @"TestData\コード生成\統合.xlsx";
-
     /// <summary>ブックスコープの単一セル定義名を現在値と同じ型のDataプロパティとして生成します。</summary>
     /// <param name="propertyName">検証対象の生成プロパティ名。</param>
     /// <param name="propertyType">生成されるプロパティに期待する実行時の型。</param>
@@ -40,9 +32,8 @@ public sealed class コード生成型推論のテスト
     [Fact]
     public void 真偽値の単一セル定義名をbool型のDataプロパティとして生成します()
     {
-        using var temporaryFiles = new TemporaryExcelFiles();
         var excelFilePath =
-            CopyAndEditSource(temporaryFiles, DefinedNamesExcelFilePath, book => book.Cell["main_cell"].Value = true);
+            ArrangeEditedSource(DefinedNamesExcelFilePath, book => book.Cell["main_cell"].Value = true);
 
         var tested =
             GeneratedCodeInspection.CompileAssembly(excelFilePath)
@@ -173,10 +164,8 @@ public sealed class コード生成型推論のテスト
         double value,
         Type propertyType)
     {
-        using var temporaryFiles = new TemporaryExcelFiles();
         var excelFilePath =
-            CopyAndEditSource(
-                temporaryFiles,
+            ArrangeEditedSource(
                 BasicStructureExcelFilePath,
                 book => book.Tables["sales_detail"].Rows.First()["customer_id"].Value = value);
 
@@ -206,10 +195,8 @@ public sealed class コード生成型推論のテスト
     [Fact]
     public void 数値と文字列が混在する列をdynamicプロパティとして生成します()
     {
-        using var temporaryFiles = new TemporaryExcelFiles();
         var excelFilePath =
-            CopyAndEditSource(
-                temporaryFiles,
+            ArrangeEditedSource(
                 BasicStructureExcelFilePath,
                 book => book.Tables["sales_detail"].Rows.First()["Description"].Value = 1.0);
 
@@ -236,17 +223,7 @@ public sealed class コード生成型推論のテスト
     [Fact]
     public void 空白だけを持つ列をstringプロパティとして生成します()
     {
-        using var temporaryFiles = new TemporaryExcelFiles();
-        var excelFilePath =
-            CopyAndEditSource(temporaryFiles, BasicStructureExcelFilePath, book =>
-            {
-                foreach (var cell in
-                    from row in book.Tables["sales_detail"].Rows
-                    select row["Description"])
-                {
-                    cell.Value = null;
-                }
-            });
+        var excelFilePath = ArrangeFor空白だけを持つ列をstringプロパティとして生成します("Description");
 
         var tested =
             GeneratedCodeInspection.CompileAssembly(excelFilePath)
@@ -257,14 +234,24 @@ public sealed class コード生成型推論のテスト
         tested.PropertyType.Should().Be<string>();
     }
 
+    /// <summary>指定した列のすべての行を空白にした生成元を用意します。</summary>
+    string ArrangeFor空白だけを持つ列をstringプロパティとして生成します(string columnName) =>
+        ArrangeEditedSource(BasicStructureExcelFilePath, book =>
+        {
+            foreach (var cell in
+                from row in book.Tables["sales_detail"].Rows
+                select row[columnName])
+            {
+                cell.Value = null;
+            }
+        });
+
     /// <summary>文字列値と空白を持つ列をstringプロパティとして生成します。</summary>
     [Fact]
     public void 文字列値と空白を持つ列をstringプロパティとして生成します()
     {
-        using var temporaryFiles = new TemporaryExcelFiles();
         var excelFilePath =
-            CopyAndEditSource(
-                temporaryFiles,
+            ArrangeEditedSource(
                 @"TestData\テーブル.xlsx",
                 book => book.Tables["型付き行マッピング"].Rows.First()["文字列"].Value = null);
 
@@ -362,7 +349,7 @@ public sealed class コード生成型推論のテスト
     }
 
     /// <summary>生成元ブックをコピーして編集し、保存したブックを閉じてからファイルパスを返します。</summary>
-    static string CopyAndEditSource(TemporaryExcelFiles temporaryFiles, string sourcePath, Action<Workbook> edit)
+    string ArrangeEditedSource(string sourcePath, Action<Workbook> edit)
     {
         var filePath = temporaryFiles.Copy(sourcePath);
         using var book = Workbook.Open(filePath);

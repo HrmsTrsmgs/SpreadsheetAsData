@@ -5,8 +5,21 @@ using Xunit;
 namespace Marimo.SpreadsheetAsData.Test;
 
 /// <summary>定義名のスコープと、セル参照・定数・外部参照から取得する値を検証します。</summary>
-public class DefinedNameのテスト
+public class DefinedNameのテスト : IDisposable
 {
+    /// <summary>ブックとシートの両方のスコープを検証するケースで開く入力ブックです。</summary>
+    Workbook? defaultBook;
+
+    /// <summary>単一セルと範囲のローカル名、ブック全体の名前を持つ既定のブックです。</summary>
+    Workbook Book => defaultBook ??= Workbook.Open(@"TestData\定義名.xlsx");
+
+    /// <summary>共通の入力ブックを開いた場合はテスト後に閉じます。</summary>
+    public void Dispose()
+    {
+        defaultBook?.Dispose();
+        GC.SuppressFinalize(this);
+    }
+
     /// <summary>ToStringはブックスコープとワークシートスコープの定義名をExcel上の名前で返します。</summary>
     /// <param name="name">Excel上の定義名。</param>
     /// <param name="worksheetName">ワークシートスコープに絞る場合のシート名。</param>
@@ -15,27 +28,21 @@ public class DefinedNameのテスト
     [InlineData("cell_name", "Sheet2")]
     public void ToStringはExcel上の定義名を返します(string name, string? worksheetName)
     {
-        using var book = Workbook.Open(@"TestData\定義名.xlsx");
-
-        FindDefinedName(book, name, worksheetName).ToString().Should().Be(name);
+        FindDefinedName(Book, name, worksheetName).ToString().Should().Be(name);
     }
 
     /// <summary>Worksheetはブックスコープの定義名ではnullを返します。</summary>
     [Fact]
     public void Worksheetはブックスコープの定義名ではnullを返します()
     {
-        using var book = Workbook.Open(@"TestData\定義名.xlsx");
-
-        FindDefinedName(book, "book_cell").Worksheet.Should().BeNull();
+        FindDefinedName(Book, "book_cell").Worksheet.Should().BeNull();
     }
 
     /// <summary>Worksheetはワークシートスコープの定義名が属するシートを返します。</summary>
     [Fact]
     public void Worksheetはワークシートスコープの定義名が属するシートを返します()
     {
-        using var book = Workbook.Open(@"TestData\定義名.xlsx");
-
-        FindDefinedName(book, "cell_name").Worksheet.Should().BeSameAs(book.Sheets["Sheet2"]);
+        FindDefinedName(Book, "cell_name").Worksheet.Should().BeSameAs(Book.Sheets["Sheet2"]);
     }
 
     /// <summary>ブックスコープの定義名とブックのRangeは取得順にかかわらず同じ範囲を返します。</summary>
@@ -45,11 +52,9 @@ public class DefinedNameのテスト
     [InlineData(true)]
     public void Rangeはブックスコープの定義名に対応するブックの範囲を返します(bool rangeFirst)
     {
-        using var book = Workbook.Open(@"TestData\定義名.xlsx");
-
         var (first, second) = rangeFirst
-            ? (book.Range["book_cell"], FindDefinedName(book, "book_cell").Range)
-            : (FindDefinedName(book, "book_cell").Range, book.Range["book_cell"]);
+            ? (Book.Range["book_cell"], FindDefinedName(Book, "book_cell").Range)
+            : (FindDefinedName(Book, "book_cell").Range, Book.Range["book_cell"]);
 
         second.Should().BeSameAs(first);
     }
@@ -61,12 +66,11 @@ public class DefinedNameのテスト
     [InlineData(true)]
     public void Rangeはワークシートスコープの定義名に対応するシートの範囲を返します(bool rangeFirst)
     {
-        using var book = Workbook.Open(@"TestData\定義名.xlsx");
-        var sheet = book.Sheets["Sheet2"];
+        var sheet = Book.Sheets["Sheet2"];
 
         var (first, second) = rangeFirst
-            ? (sheet.Range["cell_name"], FindDefinedName(book, "cell_name", worksheetName: "Sheet2").Range)
-            : (FindDefinedName(book, "cell_name", worksheetName: "Sheet2").Range, sheet.Range["cell_name"]);
+            ? (sheet.Range["cell_name"], FindDefinedName(Book, "cell_name", worksheetName: "Sheet2").Range)
+            : (FindDefinedName(Book, "cell_name", worksheetName: "Sheet2").Range, sheet.Range["cell_name"]);
 
         second.Should().BeSameAs(first);
     }

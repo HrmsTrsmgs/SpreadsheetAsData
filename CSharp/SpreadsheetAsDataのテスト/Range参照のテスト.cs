@@ -14,6 +14,11 @@ public class Range参照のテスト : IDisposable
     readonly Worksheet sheet2;
     /// <summary>元のテストデータを変更せず、書き込みや保存を確認するための作業ファイルを管理します。</summary>
     readonly TemporaryExcelFiles temporaryFiles = new();
+    /// <summary>値を書き込むテストでのみ開く、Book1の一時コピーです。</summary>
+    Workbook? editableDataBook;
+    /// <summary>数値と真偽値が並ぶ範囲を持つ、編集用の共通シートです。</summary>
+    Worksheet EditableDataSheet =>
+        (editableDataBook ??= Workbook.Open(temporaryFiles.Copy("Book1.xlsx"))).Sheets["いろいろなデータ"];
 
     /// <summary>定義名を含むブックを開き、シートローカルの参照に使うSheet2を取得します。</summary>
     public Range参照のテスト()
@@ -26,6 +31,7 @@ public class Range参照のテスト : IDisposable
     public void Dispose()
     {
         book.Dispose();
+        editableDataBook?.Dispose();
         temporaryFiles.Dispose();
         GC.SuppressFinalize(this);
     }
@@ -318,8 +324,7 @@ public class Range参照のテスト : IDisposable
     [Fact]
     public void ValuesはA1形式の範囲へ行ごとの値を書き込めます()
     {
-        using var book = Workbook.Open(temporaryFiles.Copy("Book1.xlsx"));
-        var sheet = book.Sheets["いろいろなデータ"];
+        var sheet = EditableDataSheet;
 
         sheet.Range["A1:B2"].Values =
             [
@@ -378,8 +383,7 @@ public class Range参照のテスト : IDisposable
         string condition,
         string[][] values)
     {
-        using var book = Workbook.Open(temporaryFiles.Copy("Book1.xlsx"));
-        var sheet = book.Sheets["いろいろなデータ"];
+        var sheet = EditableDataSheet;
         var tested = sheet.Range["A1:B2"];
 
         Action write = () => tested.Values = values;

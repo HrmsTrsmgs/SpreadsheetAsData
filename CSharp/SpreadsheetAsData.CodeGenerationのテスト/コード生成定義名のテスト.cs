@@ -7,23 +7,10 @@ using Xunit;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
 
-/// <summary>ブックとシートそれぞれの定義名が、生成型の値プロパティとブックデータにどう現れるかを検証します。</summary>
-public sealed class コード生成定義名のテスト : IDisposable
+public sealed partial class WorkbookWrapperGeneratorのテスト
 {
-    /// <summary>生成メンバー名が衝突しない定義名のブックです。</summary>
-    const string DefinedNamesExcelFilePath = @"TestData\コード生成\衝突なし\定義名.xlsx";
     /// <summary>「定義名」ブックを生成器の入力として使うためのパスです。</summary>
     const string SameNameInDifferentScopesExcelFilePath = @"TestData\コード生成\定義名.xlsx";
-
-    /// <summary>元のテストデータを変更せず、書き込みや保存を確認するための作業ファイルを管理します。</summary>
-    readonly TemporaryExcelFiles temporaryFiles = new();
-
-    /// <summary>このテストで確保した一時ファイルを片付けます。</summary>
-    public void Dispose()
-    {
-        temporaryFiles.Dispose();
-        GC.SuppressFinalize(this);
-    }
 
     /// <summary>Dataの定義名はブックスコープの後に全シートの単一セルと範囲の順で生成します。</summary>
     [Fact]
@@ -101,13 +88,9 @@ public sealed class コード生成定義名のテスト : IDisposable
     [Fact]
     public void 生成されたBook型の単一セル定義名プロパティへ値を直接書き込めます()
     {
-        var filePath = temporaryFiles.Copy(DefinedNamesExcelFilePath);
+        string filePath;
 
-        using (var tested =
-            GeneratedCodeInspection.CompileAssembly(DefinedNamesExcelFilePath)
-                .GeneratedInstance<Workbook>(
-                    "定義名Book",
-                    filePath))
+        using (var tested = ArrangeEditableGeneratedBookWithDefinedNames(out filePath))
         {
             dynamic bookAccessor = tested;
 
@@ -125,11 +108,7 @@ public sealed class コード生成定義名のテスト : IDisposable
     [Fact]
     public void 生成されたBook型の単一セル定義名プロパティから値を直接読み取れます()
     {
-        using var book =
-            GeneratedCodeInspection.CompileAssembly(DefinedNamesExcelFilePath)
-                .GeneratedInstance<Workbook>(
-                    "定義名Book",
-                    DefinedNamesExcelFilePath);
+        using var book = ArrangeGeneratedBookWithDefinedNames();
         dynamic bookAccessor = book;
 
         object? tested = bookAccessor.MainCell;
@@ -141,11 +120,7 @@ public sealed class コード生成定義名のテスト : IDisposable
     [Fact]
     public void 生成されたBook型の複数セル定義名プロパティから値を直接読み取れます()
     {
-        using var book =
-            GeneratedCodeInspection.CompileAssembly(DefinedNamesExcelFilePath)
-                .GeneratedInstance<Workbook>(
-                    "定義名Book",
-                    DefinedNamesExcelFilePath);
+        using var book = ArrangeGeneratedBookWithDefinedNames();
         dynamic bookAccessor = book;
 
         IEnumerable<IEnumerable<object?>> tested = bookAccessor.MainRange;
@@ -163,18 +138,14 @@ public sealed class コード生成定義名のテスト : IDisposable
     [Fact]
     public void 生成されたBook型の複数セル定義名プロパティへ値を直接書き込めます()
     {
-        var filePath = temporaryFiles.Copy(DefinedNamesExcelFilePath);
+        string filePath;
         IEnumerable<IEnumerable<object?>> replacement =
             [
                 ["changed", "values"],
                 [300, 400]
             ];
 
-        using (var tested =
-            GeneratedCodeInspection.CompileAssembly(DefinedNamesExcelFilePath)
-                .GeneratedInstance<Workbook>(
-                    "定義名Book",
-                    filePath))
+        using (var tested = ArrangeEditableGeneratedBookWithDefinedNames(out filePath))
         {
             dynamic bookAccessor = tested;
 
@@ -197,13 +168,9 @@ public sealed class コード生成定義名のテスト : IDisposable
     [Fact]
     public void 生成されたSheet型の単一セル定義名プロパティへ値を直接書き込めます()
     {
-        var filePath = temporaryFiles.Copy(DefinedNamesExcelFilePath);
+        string filePath;
 
-        using (var tested =
-            GeneratedCodeInspection.CompileAssembly(DefinedNamesExcelFilePath)
-                .GeneratedInstance<Workbook>(
-                    "定義名Book",
-                    filePath))
+        using (var tested = ArrangeEditableGeneratedBookWithDefinedNames(out filePath))
         {
             dynamic bookAccessor = tested;
 
@@ -221,11 +188,7 @@ public sealed class コード生成定義名のテスト : IDisposable
     [Fact]
     public void 生成されたSheet型の単一セル定義名プロパティから値を直接読み取れます()
     {
-        using var book =
-            GeneratedCodeInspection.CompileAssembly(DefinedNamesExcelFilePath)
-                .GeneratedInstance<Workbook>(
-                    "定義名Book",
-                    DefinedNamesExcelFilePath);
+        using var book = ArrangeGeneratedBookWithDefinedNames();
         dynamic bookAccessor = book;
 
         object? tested = bookAccessor.SalesData.LocalCell;
@@ -237,11 +200,7 @@ public sealed class コード生成定義名のテスト : IDisposable
     [Fact]
     public void 生成されたSheet型の複数セル定義名プロパティから値を直接読み取れます()
     {
-        using var book =
-            GeneratedCodeInspection.CompileAssembly(DefinedNamesExcelFilePath)
-                .GeneratedInstance<Workbook>(
-                    "定義名Book",
-                    DefinedNamesExcelFilePath);
+        using var book = ArrangeGeneratedBookWithDefinedNames();
         dynamic bookAccessor = book;
 
         IEnumerable<IEnumerable<object?>> tested = bookAccessor.SalesData.LocalRange;
@@ -259,18 +218,14 @@ public sealed class コード生成定義名のテスト : IDisposable
     [Fact]
     public void 生成されたSheet型の複数セル定義名プロパティへ値を直接書き込めます()
     {
-        var filePath = temporaryFiles.Copy(DefinedNamesExcelFilePath);
+        string filePath;
         IEnumerable<IEnumerable<object?>> replacement =
             [
                 [3, 30.5],
                 [4, 40.5]
             ];
 
-        using (var tested =
-            GeneratedCodeInspection.CompileAssembly(DefinedNamesExcelFilePath)
-                .GeneratedInstance<Workbook>(
-                    "定義名Book",
-                    filePath))
+        using (var tested = ArrangeEditableGeneratedBookWithDefinedNames(out filePath))
         {
             dynamic bookAccessor = tested;
 
@@ -287,5 +242,27 @@ public sealed class コード生成定義名のテスト : IDisposable
         rows.Should().HaveCount(2);
         rows[0].Should().Equal(3d, 30.5d);
         rows[1].Should().Equal(4d, 40.5d);
+    }
+
+    /// <summary>ブックとシートの定義名が使える生成Bookを開きます。呼び出し元で閉じます。</summary>
+    /// <param name="sourceFilePath">定義名を持つ生成元のブック。</param>
+    /// <param name="workbookFilePath">生成Bookで開くブック。省略時は生成元を使います。</param>
+    /// <returns>既定の定義名を持つ生成Book。</returns>
+    static Workbook ArrangeGeneratedBookWithDefinedNames(
+        string sourceFilePath = DefinedNamesExcelFilePath,
+        string? workbookFilePath = null) =>
+        GeneratedCodeInspection.CompileAssembly(sourceFilePath)
+            .GeneratedInstance<Workbook>("定義名Book", workbookFilePath ?? sourceFilePath);
+
+    /// <summary>生成元を残したまま保存を確認できるよう、生成Bookで一時コピーを開きます。</summary>
+    /// <param name="filePath">保存結果を確認する一時コピーのパス。</param>
+    /// <param name="sourceFilePath">定義名を持つ生成元のブック。</param>
+    /// <returns>一時コピーを開いた生成Book。呼び出し元で閉じます。</returns>
+    Workbook ArrangeEditableGeneratedBookWithDefinedNames(
+        out string filePath,
+        string sourceFilePath = DefinedNamesExcelFilePath)
+    {
+        filePath = temporaryFiles.Copy(sourceFilePath);
+        return ArrangeGeneratedBookWithDefinedNames(sourceFilePath, filePath);
     }
 }

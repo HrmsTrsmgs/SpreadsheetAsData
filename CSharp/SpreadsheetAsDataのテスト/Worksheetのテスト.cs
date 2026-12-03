@@ -11,24 +11,18 @@ public class Worksheetのテスト : IDisposable
 {
 
     /// <summary>各テストが対象のシートやテーブルを取得する元のブックです。</summary>
-    readonly Workbook book;
+    Workbook? defaultBook;
+    /// <summary>既定のシートが必要なテストでのみ入力ブックを開きます。</summary>
+    Workbook Book => defaultBook ??= Workbook.Open(@"TestData\Book1.xlsx");
     /// <summary>各テストが入力ブックから取得して検証する Worksheet です。</summary>
-    readonly Worksheet tested;
+    Worksheet Tested => Book.Sheets["Sheet1"];
     /// <summary>複数の種類のセルを含む、読み取り対象のシートです。</summary>
-    readonly Worksheet data;
-
-    /// <summary>単純な参照用のSheet1と、異なる種類のセルを持つ「いろいろなデータ」シートを用意します。</summary>
-    public Worksheetのテスト()
-    {
-        book = Workbook.Open(@"TestData\Book1.xlsx");
-        tested = book.Sheets["Sheet1"];
-        data = book.Sheets["いろいろなデータ"];
-    }
+    Worksheet Data => Book.Sheets["いろいろなデータ"];
 
     /// <summary>このテストが開いたブックを閉じます。</summary>
     public void Dispose()
     {
-        book.Close();
+        defaultBook?.Close();
         GC.SuppressFinalize(this);
     }
 
@@ -36,38 +30,38 @@ public class Worksheetのテスト : IDisposable
     [Fact]
     public void Nameはシート名を返します()
     {
-        tested.Name.Should().Be("Sheet1");
+        Tested.Name.Should().Be("Sheet1");
     }
 
     /// <summary>Nameは日本語で指定したシート名も適切に扱います。</summary>
     [Fact]
     public void Nameは日本語で指定したシート名も適切に扱います()
     {
-        data.Name.Should().Be("いろいろなデータ");
+        Data.Name.Should().Be("いろいろなデータ");
     }
 
     /// <summary>ToStringはシート名を返します。</summary>
     [Fact]
     public void ToStringはシート名を返します()
     {
-        tested.ToString().Should().Be("Sheet1");
-        data.ToString().Should().Be("いろいろなデータ");
+        Tested.ToString().Should().Be("Sheet1");
+        Data.ToString().Should().Be("いろいろなデータ");
     }
 
     /// <summary>Bookは所属しているWorkbookを取得します。</summary>
     [Fact]
     public void Bookは所属しているWorkbookを取得します()
     {
-        tested.Book.Should().BeSameAs(book);
+        Tested.Book.Should().BeSameAs(Book);
     }
 
     /// <summary>SDK上に存在する関係IDの属性が値を持たないとき、パートへのアクセスは失敗します。</summary>
     [Fact]
     public void WorksheetPartは値を持たない関係IDの属性を拒否します()
     {
-        book.WorkbookXml.Descendants<Spreadsheet.Sheet>().First().Id = new StringValue();
+        Book.WorkbookXml.Descendants<Spreadsheet.Sheet>().First().Id = new StringValue();
 
-        FluentActions.Invoking(() => tested.WorksheetPart).Should().Throw<InvalidOperationException>();
+        FluentActions.Invoking(() => Tested.WorksheetPart).Should().Throw<InvalidOperationException>();
     }
 
     /// <summary>ローカルシート番号の決定には、現在の一覧で名前が一意に対応する必要があります。</summary>
@@ -76,9 +70,9 @@ public class Worksheetのテスト : IDisposable
     [InlineData("Sheet1")]
     public void LocalSheetIdは名前に対応する位置が一意でない場合に失敗します(string name)
     {
-        ((Worksheet[])book.Sheets.Values)[1] = new Worksheet(book, "Sheet1");
+        ((Worksheet[])Book.Sheets.Values)[1] = new Worksheet(Book, "Sheet1");
 
-        FluentActions.Invoking(() => new Worksheet(book, name).LocalSheetId)
+        FluentActions.Invoking(() => new Worksheet(Book, name).LocalSheetId)
             .Should().Throw<InvalidOperationException>();
     }
 
@@ -86,14 +80,14 @@ public class Worksheetのテスト : IDisposable
     [Fact]
     public void 異なるシートの同じ座標は別々のセルを返します()
     {
-        tested.Cells["A1"].Should().NotBeSameAs(data.Cells["A1"]);
+        Tested.Cells["A1"].Should().NotBeSameAs(Data.Cells["A1"]);
     }
 
     /// <summary>CellsはA1形式の参照からセルを取得します。</summary>
     [Fact]
     public void CellsはA1形式の参照からセルを取得します()
     {
-        tested.Cells["C3"].Reference.Should().Be("C3");
+        Tested.Cells["C3"].Reference.Should().Be("C3");
     }
 
     /// <summary>Cellsはセルの参照文字列に存在しないセル名を指定した時にFormatExceptionを投げます。</summary>
@@ -101,7 +95,7 @@ public class Worksheetのテスト : IDisposable
     public void Cellsはセルの参照文字列に存在しないセル名を指定した時にFormatExceptionを投げます()
     {
         FluentActions.Invoking(
-            () => tested.Cells["a1"]
+            () => Tested.Cells["a1"]
         ).Should().Throw<FormatException>();
     }
 
@@ -109,71 +103,71 @@ public class Worksheetのテスト : IDisposable
     [Fact]
     public void Cellsは空のセルも取得します()
     {
-        tested.Cells["B1"].Reference.Should().Be("B1");
+        Tested.Cells["B1"].Reference.Should().Be("B1");
     }
 
     /// <summary>Cellsは同じセル参照に同じオブジェクトを返します。</summary>
     [Fact]
     public void Cellsは同じセル参照に同じオブジェクトを返します()
     {
-        tested.Cells["A1"].Should().BeSameAs(tested.Cells["A1"]);
+        Tested.Cells["A1"].Should().BeSameAs(Tested.Cells["A1"]);
     }
 
     /// <summary>Cellsはセルの座標を数値で指定してセル取得します。</summary>
     [Fact]
     public void Cellsはセルの座標を数値で指定してセル取得します()
     {
-        tested.Cells[3, 3].Reference.Should().Be("C3");
+        Tested.Cells[3, 3].Reference.Should().Be("C3");
     }
 
     /// <summary>Cellsは指定方法が違っても同じセルの場合は同じオブジェクトを取得します。</summary>
     [Fact]
     public void Cellsは指定方法が違っても同じセルの場合は同じオブジェクトを取得します()
     {
-        tested.Cells[1, 1].Should().BeSameAs(tested.Cells["A1"]);
+        Tested.Cells[1, 1].Should().BeSameAs(Tested.Cells["A1"]);
     }
 
     /// <summary>CellsはCellNameを指定してセル取得します。</summary>
     [Fact]
     public void CellsはCellNameを指定してセル取得します()
     {
-        tested.Cells[CellName.Parse("C3")].Reference.Should().Be("C3");
+        Tested.Cells[CellName.Parse("C3")].Reference.Should().Be("C3");
     }
 
     /// <summary>CellsはCellNameと文字列で同じセルの場合は同じオブジェクトを取得します。</summary>
     [Fact]
     public void CellsはCellNameと文字列で同じセルの場合は同じオブジェクトを取得します()
     {
-        tested.Cells[CellName.Parse("A1")].Should().BeSameAs(tested.Cells["A1"]);
+        Tested.Cells[CellName.Parse("A1")].Should().BeSameAs(Tested.Cells["A1"]);
     }
 
     /// <summary>Rangeは2引数を指定して範囲を取得します。</summary>
     [Fact]
     public void Rangeは2引数を指定して範囲を取得します()
     {
-        tested.Range["A1", "C3"].ToString().Should().Be("A1:C3");
-        tested.Range["B2", "B2"].ToString().Should().Be("B2:B2");
+        Tested.Range["A1", "C3"].ToString().Should().Be("A1:C3");
+        Tested.Range["B2", "B2"].ToString().Should().Be("B2:B2");
     }
 
     /// <summary>Rangeは単一セル参照を単一セル範囲として取得します。</summary>
     [Fact]
     public void Rangeは単一セル参照を単一セル範囲として取得します()
     {
-        tested.Range["A1"].ToString().Should().Be("A1:A1");
+        Tested.Range["A1"].ToString().Should().Be("A1:A1");
     }
 
     /// <summary>Rangeは両端の参照が同じ場合に同じ範囲を返します。</summary>
     [Fact]
     public void Rangeは両端の参照が同じ場合に同じ範囲を返します()
     {
-        tested.Range["A1", "C3"].Should().BeSameAs(tested.Range["A1", "C3"]);
+        Tested.Range["A1", "C3"].Should().BeSameAs(Tested.Range["A1", "C3"]);
     }
 
     /// <summary>RangeはCellNameを指定して範囲を取得します。</summary>
     [Fact]
     public void RangeはCellNameを指定して範囲を取得します()
     {
-        tested.Range[CellName.Parse("A1"), CellName.Parse("C3")]
+        Tested.Range[CellName.Parse("A1"), CellName.Parse("C3")]
             .ToString().Should().Be("A1:C3");
     }
 
@@ -181,14 +175,9 @@ public class Worksheetのテスト : IDisposable
     [Fact]
     public void RangeはCellNameと文字列で同じ範囲の場合に同じオブジェクトを取得します()
     {
-        tested.Range[CellName.Parse("A1"), CellName.Parse("C3")]
-            .Should().BeSameAs(tested.Range["A1", "C3"]);
+        Tested.Range[CellName.Parse("A1"), CellName.Parse("C3")]
+            .Should().BeSameAs(Tested.Range["A1", "C3"]);
     }
-}
-
-/// <summary>Excelに記録されたシート・セルの参照から対象を解決できる条件を検証します。</summary>
-public sealed class Worksheetの入力構造のテスト
-{
     /// <summary>名前だけで作ったシートも、シート要素が実際に参照する関係IDからパートを取得します。</summary>
     [Fact]
     public void 名前だけで作ったシートは定形でない関係IDも解決します()

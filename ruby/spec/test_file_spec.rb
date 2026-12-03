@@ -4,6 +4,8 @@ require_relative 'spec_helper'
 
 describe TestFile do
   subject(:files) { test_files }
+  let(:book1_copy) { files.copy('Book1.xlsx') }
+  let(:book2_copy) { files.copy('Book2.xlsx') }
 
   it 'は同名のテストデータを配置場所で区別します。' do
     shared = files.path('テーブル.xlsx')
@@ -25,34 +27,23 @@ describe TestFile do
   describe '#close' do
     it 'は取得したファイルを閉じてから一時コピーだけを削除します。' do
       original_path = files.path('Book1.xlsx')
-      copy_path = files.copy('Book1.xlsx')
-      book = double('workbook', close: nil)
-      package = double('package')
-      allow(WorkBook).to receive(:open).with(original_path).and_return(book)
-      allow(Package).to receive(:open).with(copy_path).and_return(package)
-      allow(package).to receive(:close) { expect(File).to exist(copy_path) }
+      book = arrange_open_book(original_path)
+      package = arrange_open_package(book1_copy) { expect(File).to exist(book1_copy) }
 
-      files.open_book(original_path)
-      files.open_package(copy_path)
       files.close
 
       expect(book).to have_received(:close).once
       expect(package).to have_received(:close).once
-      expect(File).not_to exist(File.dirname(copy_path))
+      expect(File).not_to exist(File.dirname(book1_copy))
       expect(File).to exist(original_path)
     end
 
     it 'は先頭のファイルを閉じられなくても後続を閉じて片づけます。' do
-      first_path = files.copy('Book1.xlsx')
-      second_path = files.copy('Book2.xlsx')
+      first_path = book1_copy
+      second_path = book2_copy
       failure = IOError.new('close failed')
-      first = double('first package')
-      second = double('second package', close: nil)
-      allow(Package).to receive(:open).with(first_path).and_return(first)
-      allow(Package).to receive(:open).with(second_path).and_return(second)
-      allow(first).to receive(:close).and_raise(failure)
-      files.open_package(first_path)
-      files.open_package(second_path)
+      first = arrange_open_package(first_path) { raise failure }
+      second = arrange_open_package(second_path)
 
       expect { files.close }.to raise_error(TestFile::CleanupError) do |error|
         expect(error.failures).to eq [[first_path, failure]]
@@ -66,19 +57,13 @@ describe TestFile do
     end
 
     it 'は複数の失敗原因と、それぞれが保持するコピーを残します。' do
-      package_path = files.copy('Book1.xlsx')
-      book_path = files.copy('Book2.xlsx')
+      package_path = book1_copy
+      book_path = book2_copy
       unopened_copy = files.copy('テーブル.xlsx')
       package_failure = IOError.new('package close failed')
       book_failure = ArgumentError.new('workbook close failed')
-      package = double('package')
-      book = double('workbook')
-      allow(Package).to receive(:open).with(package_path).and_return(package)
-      allow(WorkBook).to receive(:open).with(book_path).and_return(book)
-      allow(package).to receive(:close).and_raise(package_failure)
-      allow(book).to receive(:close).and_raise(book_failure)
-      files.open_package(package_path)
-      files.open_book(book_path)
+      package = arrange_open_package(package_path) { raise package_failure }
+      book = arrange_open_book(book_path) { raise book_failure }
 
       expect { files.close }.to raise_error(TestFile::CleanupError) do |error|
         expect(error.failures).to eq [[package_path, package_failure], [book_path, book_failure]]
@@ -94,11 +79,10 @@ describe TestFile do
     end
 
     it 'は削除に失敗したコピーを報告し、後続のコピーを削除します。' do
-      retained = files.copy('Book1.xlsx')
-      removed = files.copy('Book2.xlsx')
+      retained = book1_copy
+      removed = book2_copy
       failure = IOError.new('remove failed')
-      allow(FileUtils).to receive(:remove_entry).and_call_original
-      allow(FileUtils).to receive(:remove_entry).with(File.dirname(retained)).and_raise(failure)
+      arrange_copy_removal_failure(retained, failure)
 
       expect { files.close }.to raise_error(TestFile::CleanupError) do |error|
         expect(error.failures).to eq [[retained, failure]]
@@ -109,29 +93,54 @@ describe TestFile do
     ensure
       allow(FileUtils).to receive(:remove_entry).with(File.dirname(retained)).and_call_original if retained
     end
+
+    def arrange_copy_removal_failure(copy_path, failure)
+      allow(FileUtils).to receive(:remove_entry).and_call_original
+      allow(FileUtils).to receive(:remove_entry).with(File.dirname(copy_path)).and_raise(failure)
+    end
+
+    def arrange_open_book(path, &close)
+      book = arrange_file(WorkBook, path, &close)
+      files.open_book(path)
+      book
+    end
+
+    def arrange_open_package(path, &close)
+      package = arrange_file(Package, path, &close)
+      files.open_package(path)
+      package
+    end
   end
 
   describe '#with_book' do
     it 'はブロックが失敗しても、取得済みのブックを閉じます。' do
-      copy_path = files.copy('Book1.xlsx')
-      book = double('workbook', close: nil)
       failure = ArgumentError.new('example failed')
-      allow(WorkBook).to receive(:open).with(copy_path).and_return(book)
+      book = arrange_file(WorkBook, book1_copy)
 
-      expect { files.with_book(copy_path) { raise failure } }.to raise_error(failure)
+      expect { files.with_book(book1_copy) { raise failure } }.to raise_error(failure)
       files.close
 
       expect(book).to have_received(:close).once
     end
 
     it 'はブックを取得できなかったときもコピーを片づけられます。' do
-      copy_path = files.copy('Book1.xlsx')
       failure = IOError.new('open failed')
-      allow(WorkBook).to receive(:open).with(copy_path).and_raise(failure)
+      arrange_book_open_failure(book1_copy, failure)
 
-      expect { |block| files.with_book(copy_path, &block) }.to raise_error(failure)
+      expect { |block| files.with_book(book1_copy, &block) }.to raise_error(failure)
       expect { files.close }.not_to raise_error
-      expect(File).not_to exist(File.dirname(copy_path))
+      expect(File).not_to exist(File.dirname(book1_copy))
     end
+
+    def arrange_book_open_failure(path, failure)
+      allow(WorkBook).to receive(:open).with(path).and_raise(failure)
+    end
+  end
+
+  def arrange_file(file_class, path, &close)
+    file = double(file_class.name)
+    allow(file).to receive(:close, &close)
+    allow(file_class).to receive(:open).with(path).and_return(file)
+    file
   end
 end

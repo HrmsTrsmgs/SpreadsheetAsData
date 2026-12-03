@@ -7,9 +7,6 @@ describe WorkBook do
   let(:book2_path) { test_files.path('Book2.xlsx') }
   let(:copy_path) { test_files.copy('Book1.xlsx') }
   let(:book2) { test_files.open_book(book2_path) }
-  let(:anomaly) { test_files.open_book('変則リレーション.xlsx') }
-  let(:utf_8) { test_files.open_book(book1_path, 'UTF-8') }
-  let(:euc_jp) { test_files.open_book(book1_path, 'EUC-JP') }
 
   def with_book_copy(&block)
     test_files.with_book(copy_path, &block)
@@ -62,44 +59,52 @@ describe WorkBook do
     end
 
     context 'はファイル内のリレーション' do
+      let(:anomaly) { test_files.open_book('変則リレーション.xlsx') }
+
       it 'が変則的な場合でも動作します。' do
         anomaly.Sheet1.C3.should == 4
       end
     end
 
-    it 'でエンコードを指定することにより、シート名を取得する文字コードを選択できます。' do
-      utf_8.sheets[2].name.should == 'いろいろなデータ'.encode('UTF-8')
-      euc_jp.sheets[2].name.should == 'いろいろなデータ'.encode('EUC-JP')
-    end
+    context 'にエンコードを指定した場合' do
+      let(:utf_8) { test_files.open_book(book1_path, 'UTF-8') }
+      let(:euc_jp) { test_files.open_book(book1_path, 'EUC-JP') }
 
-    it 'でエンコードを指定した時に、シートを選択する文字列のエンコードは制限されません。' do
-      utf_8['いろいろなデータ'].should equal utf_8.sheets[2]
-      euc_jp['いろいろなデータ'].should equal euc_jp.sheets[2]
-    end
+      it 'はシート名を指定された文字コードで返します。' do
+        utf_8.sheets[2].name.should == 'いろいろなデータ'.encode('UTF-8')
+        euc_jp.sheets[2].name.should == 'いろいろなデータ'.encode('EUC-JP')
+      end
 
-    it 'でエンコードを指定した時に、メソッド呼び出しのエンコードは制限されません。' do
-      utf_8.いろいろなデータ.should equal utf_8.sheets[2]
-      euc_jp.いろいろなデータ.should equal euc_jp.sheets[2]
-    end
+      it 'はシートを選択する文字列のエンコードを制限しません。' do
+        utf_8['いろいろなデータ'].should equal utf_8.sheets[2]
+        euc_jp['いろいろなデータ'].should equal euc_jp.sheets[2]
+      end
 
-    it 'でエンコードを指定することで、文字列データを取得する文字コードを指定できます。' do
-      utf_8.いろいろなデータ.A3.should == 'あいうえお'.encode('UTF-8')
-      euc_jp.いろいろなデータ.A3.should == 'あいうえお'.encode('EUC-JP')
+      it 'はメソッド呼び出しのエンコードを制限しません。' do
+        utf_8.いろいろなデータ.should equal utf_8.sheets[2]
+        euc_jp.いろいろなデータ.should equal euc_jp.sheets[2]
+      end
+
+      it 'は文字列データを指定された文字コードで返します。' do
+        utf_8.いろいろなデータ.A3.should == 'あいうえお'.encode('UTF-8')
+        euc_jp.いろいろなデータ.A3.should == 'あいうえお'.encode('EUC-JP')
+      end
     end
   end
 
   describe '#close' do
+    let(:copied_workbook) { test_files.open_book(copy_path) }
 
     it 'はファイルを開放します。' do
-      book = test_files.open_book(copy_path)
-      book.close
+      copied_workbook.close
+
       expect { File.delete(copy_path) }.to_not raise_error
     end
 
     it 'の時に変更は保存されています。' do
-      book = test_files.open_book(copy_path)
-      book.Sheet1.cell(:A1).value = 999
-      book.close
+      copied_workbook.Sheet1.cell(:A1).value = 999
+
+      copied_workbook.close
 
       with_book_copy do |reopened_book|
         reopened_book.Sheet1.A1.should == 999

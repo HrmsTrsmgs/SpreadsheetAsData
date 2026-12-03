@@ -7,7 +7,7 @@ namespace Marimo.SpreadsheetAsData.Test;
 /// <summary>
 /// ExcelがStrict保存で日付型にする書式とセル値の条件を検証します。
 /// </summary>
-public sealed class ExcelDateClassificationTests
+public sealed class ExcelDateClassificationのテスト
 {
     /// <summary>日付と時刻の判定に使う代表的なExcel書式です。</summary>
     const string DateFormat = "yyyy-mm-dd hh:mm:ss";

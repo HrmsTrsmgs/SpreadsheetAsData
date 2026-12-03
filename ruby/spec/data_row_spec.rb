@@ -23,21 +23,23 @@ describe DataRow do
   end
 
   describe '#カラム名' do
+    let(:editable_sheet) do
+      test_files.open_book(test_files.copy(TestFile::TABLE_WITHOUT_BLANK_NUMBERS)).Sheet1
+    end
+
     [true, false].each do |value|
       it "で真偽値 #{value} を取得します。" do
-        editable_book = test_files.open_book(test_files.copy(TestFile::TABLE_WITHOUT_BLANK_NUMBERS))
-        editable_book.Sheet1.A2 = value
-        row = editable_book.Sheet1.A1_C3.all.first
+        editable_sheet.A2 = value
+        row = editable_sheet.A1_C3.all.first
 
         expect(row.float).to be(value)
       end
     end
 
     it '値がnilなら従来どおり未定義メソッドとして扱います。' do
-      row = subject
-      allow(row).to receive(:cell_value).with(:float).and_return(nil)
+      arrange_float_cell_value(nil)
 
-      expect { row.float }.to raise_error(NoMethodError) { |error| expect(error.name).to eq(:float) }
+      expect { subject.float }.to raise_error(NoMethodError) { |error| expect(error.name).to eq(:float) }
     end
 
     it '存在しない列名では従来の型エラーを返します。' do
@@ -47,6 +49,10 @@ describe DataRow do
     it 'でセルのデータが取得されています。' do
       subject.float.should == 1.1
       subject.string.should == 'あいうえお'
+    end
+
+    def arrange_float_cell_value(value)
+      allow(subject).to receive(:cell_value).with(:float).and_return(value)
     end
   end
 end

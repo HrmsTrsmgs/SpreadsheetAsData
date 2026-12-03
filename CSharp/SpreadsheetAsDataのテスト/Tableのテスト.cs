@@ -14,15 +14,12 @@ public class Tableのテスト : IDisposable
     readonly Workbook book;
     /// <summary>各テストが入力ブックから取得して検証する Table です。</summary>
     readonly Table tested;
-    /// <summary>行データ型との対応付けに使うExcelテーブルです。</summary>
-    readonly Table typedMappingTable;
 
     /// <summary>テーブル定義と行の列挙を検証するブックを開きます。</summary>
     public Tableのテスト()
     {
         book = Workbook.Open(TestFilePath);
         tested = book.Tables["型付き行マッピング"];
-        typedMappingTable = book.Tables["型付き行マッピング"];
     }
 
     /// <summary>このテストが開いたブックを閉じます。</summary>
@@ -190,7 +187,7 @@ public class Tableのテスト : IDisposable
     [Fact]
     public void EnumerateはReadTableで取得した型付きTableと同じ結果を列挙します()
     {
-        typedMappingTable.Enumerate<TestMappedRow>()
+        tested.Enumerate<TestMappedRow>()
             .Should().BeEquivalentTo(
                 book.ReadTable<TestMappedRow>("型付き行マッピング"),
                 options => options.WithStrictOrdering());

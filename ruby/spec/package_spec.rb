@@ -11,15 +11,21 @@ describe Package do
 
   describe '::open' do
     it 'は展開先の外を指すZIPエントリを拒否し、外部へ書き込みません。' do
+      with_arranged_zip_entry('../outside.txt') do |archive_path, outside_path|
+        expect { Package.open(archive_path) { } }.to raise_error(ArgumentError)
+        expect(File.exist?(outside_path)).to be false
+      end
+    end
+
+    def with_arranged_zip_entry(entry_name)
       Dir.mktmpdir('spreadsheet-as-data-zip') do |directory|
         archive_path = File.join(directory, 'input.xlsx')
         outside_path = File.join(directory, 'outside.txt')
         Zip::File.open(archive_path, Zip::File::CREATE) do |zip|
-          zip.get_output_stream('../outside.txt') { |stream| stream.write('outside') }
+          zip.get_output_stream(entry_name) { |stream| stream.write('outside') }
         end
 
-        expect { Package.open(archive_path) { } }.to raise_error(ArgumentError)
-        expect(File.exist?(outside_path)).to be false
+        yield archive_path, outside_path
       end
     end
 
@@ -39,14 +45,19 @@ describe Package do
     end
 
     it 'は従来の展開先にある既存ファイルを保持します。' do
-      old_directory = File.join(File.dirname(copy_path), "tmp_#{File.basename(copy_path)}")
-      FileUtils.mkdir(old_directory)
-      marker = File.join(old_directory, 'existing.txt')
-      File.write(marker, 'existing')
+      marker = arrange_existing_file_in_previous_extraction_directory
 
       Package.open(copy_path) { }
 
       expect(File.read(marker)).to eq('existing')
+    end
+
+    def arrange_existing_file_in_previous_extraction_directory
+      old_directory = File.join(File.dirname(copy_path), "tmp_#{File.basename(copy_path)}")
+      FileUtils.mkdir(old_directory)
+      marker = File.join(old_directory, 'existing.txt')
+      File.write(marker, 'existing')
+      marker
     end
 
     it 'はファイルを束縛します。' do
@@ -97,10 +108,7 @@ describe Package do
       expect do
         Package.open(package_path) do |package|
           package.part('xl/workbook.xml').change
-          allow(package).to receive(:zip_file) do |destination|
-            File.write(destination, 'incomplete archive') if destination
-            raise failure
-          end
+          arrange_failed_archive_write(package, failure)
         end
       end.to raise_error { |error| expect(error).to equal(failure) }
 
@@ -108,6 +116,13 @@ describe Package do
       expect(Dir.children(File.dirname(package_path))).to contain_exactly(File.basename(package_path))
       Package.open(package_path) do |reopened|
         expect(reopened.part('xl/workbook.xml').xml_document.root.name).to eq('workbook')
+      end
+    end
+
+    def arrange_failed_archive_write(package, failure)
+      allow(package).to receive(:zip_file) do |destination|
+        File.write(destination, 'incomplete archive') if destination
+        raise failure
       end
     end
   end
