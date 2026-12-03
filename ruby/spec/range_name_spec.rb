@@ -1,6 +1,6 @@
 # coding: UTF-8
 
-require 'spec_helper'
+require_relative 'spec_helper'
 
 describe RangeName do
   describe '::valid?' do
@@ -152,6 +152,15 @@ describe RangeName do
       end
   end
   describe '#valid?' do
+    it 'は片端だけに行番号がある場合にnilを返します。' do
+      expect(RangeName.new('Sheet1!A1:B').valid?).to be_nil
+      expect(RangeName.new('Sheet1!A:B2').valid?).to be_nil
+    end
+
+    it 'は両端を読み取れ、位置が範囲外の場合にfalseを返します。' do
+      expect(RangeName.new('A1:XFE2').valid?).to be(false)
+    end
+
     context 'はセル指定の場合' do
       it 'は有効な範囲ではtrueとなります。' do
         RangeName.new('A1:A1').valid?.should be_truthy

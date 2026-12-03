@@ -2,6 +2,44 @@
 
 現在の対応状況は各項目の「状態」を参照する。再現・原因・提案は原則として精査時点の記録であり、解決後の実装仕様ではない。
 
+## 2026-12-02のリファクタリング実施計画
+
+基準は [コミット `10dd13c`](https://github.com/HrmsTrsmgs/SpreadsheetAsData/commit/10dd13c2479c9928a7f5e3f7d16e0673912c4ca9)。同じ154ファイル・22,219行の2回の精査で確認した115件を、コミット候補70件と仕様判断7件にまとめた。作業の内容、元の指摘番号、完了条件、進捗は [GitHub Project](https://github.com/users/HrmsTrsmgs/projects/1) の各項目を参照する。表の番号は作業単位を表す。Rubyの全体計画は [Issue #13](https://github.com/HrmsTrsmgs/SpreadsheetAsData/issues/13) を参照する。
+
+| 段階 | 件数 | 完了に向けた進め方 |
+| --- | ---: | --- |
+| 1　回帰テストと挙動修正 | 18 | 再計算属性・生成型・範囲・欠落条件の検出漏れを解消する。1904方式の日付、引用された外部シート、MSBuildのリンク先・生成物の取り違えは固有の回帰テストで検証する。 |
+| 2　テストの共通準備と検証 | 15 | 元の入力・操作順・期待値を照合し、準備を共用する。各ケースの条件は本文に残す。 |
+| 3　C#の責務分離と開発・配布 | 26 | 先行する回帰修正の結果を踏まえて重複と責務を整理する。パッケージは成果物と利用側のビルドを検証する。 |
+| 4　Rubyの既存計画と合わせて実施 | 11 | 既存のRuby版計画に沿って順序を調整する。コピーの所有と後始末を整え、保存・再読込は隔離コピーで検証する。 |
+| 5　仕様判断。関連修正に先立ち並行して進める | 7 | 合意した規則、理由、期待する具体例を記録し、実装の要否を決める。 |
+
+**段階1の作業項目**　[01](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922191)、[03](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922217)、[04](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922231)、[05](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922238)、[06](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922252)、[07](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922265)、[08](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922277)、[21](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922449)、[22](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922458)、[23](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922467)、[24](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922477)、[57](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922919)、[61](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922950)、[62](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922961)、[63](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922968)、[64](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922977)、[65](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922991)、[66](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325923014)
+
+**段階2の作業項目**　[02](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922206)、[09](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922306)、[10](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922314)、[11](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922327)、[12](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922336)、[13](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922341)、[14](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922345)、[15](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922349)、[16](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922358)、[17](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922388)、[18](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922407)、[19](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922423)、[20](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922436)、[25](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922500)、[49](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922804)
+
+**段階3の作業項目**　[30](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922557)、[31](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922569)、[32](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922583)、[33](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922602)、[34](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922615)、[35](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922630)、[36](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922642)、[37](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922655)、[38](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922668)、[39](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922678)、[40](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922689)、[41](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922706)、[42](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922711)、[43](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922723)、[44](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922727)、[50](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922819)、[51](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922834)、[52](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922845)、[53](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922856)、[54](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922868)、[55](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922877)、[56](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922887)、[59](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922925)、[60](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922939)、[68](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325923027)、[69](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325923039)
+
+**段階4の作業項目**　[26](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922519)、[27](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922530)、[28](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922539)、[29](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922550)、[45](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922735)、[46](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922748)、[47](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922769)、[48](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325922783)、[58](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325910807)、[67](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325909702)、[70](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325910000)
+
+**段階5の作業項目**　[71](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325923048)、[72](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325923061)、[73](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325923071)、[74](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325923085)、[75](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325923092)、[76](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325923109)、[77](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=325909574)
+
+表内の順序を基本とし、次の作業は先行する検証・修正の後に扱う。番号は `先行 → 後続` の順。
+
+- テストと生成コードの検証：03 → 19・39・42、07 → 36、12 → 14・33、13 → 32、15 → 35、16・17 → 18、21 → 64、22 → 23・24・65・66。
+- 製品・開発手順：06 → 30、57 → 34、61 → 31、62 → 33、63 → 40、65・66 → 37、68 → 52。
+- Ruby：26 → 27・28・29、29 → 45・46、28・67 → 48。
+- 仕様判断：71は43、72は35、73は39、75・76は30、77はRubyの保存変更に先立ち必要な契約を確認する。仕様が変わる場合は独立した回帰テストを置く。
+
+着手時に同じ指摘が最新の対象ブランチで残っているか確認する。55は [PR #31](https://github.com/HrmsTrsmgs/SpreadsheetAsData/pull/31) の取り込み範囲と照合する。挙動や診断を変更する作業では固有の回帰テストでRed・Greenを確認する。挙動を維持する作業では該当テストと代表の接続経路を確認する。取り込みを確認した作業からProjectで完了にする。
+
+### 複数の作業をまとめるときの検討候補
+
+- 16・17・19は、生成・コンパイル、Excel編集、構文検査の補助をそれぞれ扱う。既存補助の呼び出しを照合し、同じ補助の変更を共有する範囲を同じ作業として進められるか検討する。
+- 49・50・54・55は、既存規約に沿う設定・文書・書式の変更を扱う。代表の差分で適用範囲を確認し、動作を変える修正と検証結果を独立して追える単位にする。
+- 57・61・65・66のように失敗条件や影響する経路が異なる修正は、同じ期間に進める場合も、どの回帰テストでどの修正を確認したかをコミットごとに追えるようにする。
+- 同じ理由・共通の検証で一緒に扱える場合は、変更をまとめる単位と順序を着手前に決める。複数の作業を一つのPRで取り込む場合は、該当する全Project項目にそのPRを関連付ける。
+
 ## 2026-11-25の全体リファクタリング
 
 C#本体・コード生成・テスト・MSBuildと開発スクリプト・旧Ruby版を対象とした。差分の基準はF8修正 `15eb057`。検証結果は `55fb88f` の当時の開発再開メモ、取り込みは [PR #12](https://github.com/HrmsTrsmgs/SpreadsheetAsData/pull/12) を参照する。

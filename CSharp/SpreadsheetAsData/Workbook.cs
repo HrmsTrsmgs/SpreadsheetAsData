@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Packaging = DocumentFormat.OpenXml.Packaging;
 using Spreadsheet = DocumentFormat.OpenXml.Spreadsheet;
@@ -18,6 +19,9 @@ public partial class Workbook : IDisposable
     /// ブック内の定義名とExcelテーブルをデータオブジェクトへ対応付けます。
     /// </summary>
     readonly WorkbookDataMapper dataMapper;
+    /// <summary>同じワークシートのラッパーが、未格納セルのXMLを共有するための表です。</summary>
+    readonly ConditionalWeakTable<Spreadsheet.Worksheet, Dictionary<CellName, Spreadsheet.Cell>> pendingCells = [];
+
     /// <summary>置換時に、対応するExcelテーブルが存在しない項目を飛ばすかを示します。</summary>
     readonly bool allowMissingTables;
     /// <summary>置換時に、行型には存在するがExcelテーブルにない列を飛ばすかを示します。</summary>
@@ -29,6 +33,20 @@ public partial class Workbook : IDisposable
     /// <see cref="Dispose(bool)"/> の多重実行を防ぐための状態です。
     /// </summary>
     bool disposedValue;
+
+    /// <summary>セルが新たに格納されるたびに進む、行一覧の更新に使う版番号です。</summary>
+    internal int CellStructureVersion { get; private set; }
+
+    /// <summary>セルがワークシートに新しく格納されたことを記録します。</summary>
+    internal void NotifyCellAttached() => CellStructureVersion++;
+
+    /// <summary>ワークシートにまだ格納されていないセルのXMLを、同じ座標を参照するすべてのラッパーに返します。</summary>
+    /// <param name="worksheet">セルを格納するワークシートのXML。</param>
+    /// <param name="cellName">セルの座標。</param>
+    /// <returns>初回書き込みでワークシートに格納されるセルのXML。</returns>
+    internal Spreadsheet.Cell PendingCell(Spreadsheet.Worksheet worksheet, CellName cellName) =>
+        pendingCells.GetValue(worksheet, static _ => [])
+            .GetValue(cellName, () => new() { CellReference = cellName.ToString() });
 
     /// <summary>
     /// 指定したファイルをブックとして開きます。
@@ -58,6 +76,7 @@ public partial class Workbook : IDisposable
     /// <param name="stream">開く Spreadsheet ファイルを格納したストリーム。</param>
     /// <returns>開いたブック。</returns>
     /// <remarks>
+    /// ブックを使い終えるまで入力ストリームを開いておき、ブックの後で入力ストリームを破棄してください。
     /// 元Streamの内容は変更せず、CloseまたはDisposeでも元Stream自体は閉じません。
     /// Saveは使用できません。編集結果を出力する場合はSaveAsを使用してください。
     /// </remarks>
@@ -126,6 +145,7 @@ public partial class Workbook : IDisposable
         this.allowMissingColumns = allowMissingColumns;
         this.allowMissingDefinedNames = allowMissingDefinedNames;
         Document = session.Document;
+        NamedRanges = new(name => FindNamedRange(name));
         Range = new(this);
         Cell = new(this);
         Tables = new(this);
@@ -174,6 +194,26 @@ public partial class Workbook : IDisposable
                     from sheet in (WorkbookXml.Sheets ?? throw new InvalidOperationException()).Elements<Spreadsheet.Sheet>()
                     select new Worksheet(this, sheet.Name?.Value ?? throw new InvalidOperationException()));
 
+    /// <summary>指定した名前のシート要素の関係IDからワークシートパートを取得します。</summary>
+    /// <param name="name">対象のワークシート名。</param>
+    /// <returns>シート要素が参照するワークシートパート。</returns>
+    internal Packaging.WorksheetPart GetWorksheetPart(string name) =>
+        WorkbookPart.GetPartById(GetSheetTag(name).Id?.Value ?? throw new InvalidOperationException()) as Packaging.WorksheetPart
+            ?? throw new InvalidOperationException();
+
+    /// <summary>
+    /// 名前だけで作られたワークシートも、ブック内のシート要素を名前で一意に特定します。
+    /// 公開一覧のスナップショットと異なり、現在のXMLの子孫を検索します。
+    /// </summary>
+    /// <param name="name">特定するワークシート名。</param>
+    /// <returns>一致するシート要素。</returns>
+    Spreadsheet.Sheet GetSheetTag(string name) =>
+        (
+            from sheet in WorkbookXml.Descendants<Spreadsheet.Sheet>()
+            where sheet.Name == name
+            select sheet
+        ).Single();
+
     /// <summary>
     /// ブック内の定義名を列挙します。
     /// セルや範囲の参照のほか、定数や外部参照を含みます。Excelテーブル名とは別に扱います。
@@ -188,9 +228,13 @@ public partial class Workbook : IDisposable
         var name = definedName.Name?.Value ?? throw new InvalidOperationException();
         var worksheet = DefinedNameWorksheet(definedName.LocalSheetId?.Value);
 
-        if (definedName.Text.StartsWith('[') || definedName.Text.StartsWith("'[", StringComparison.Ordinal))
+        if (ExternalCellReference.IsExternal(definedName.Text))
         {
-            return new(name, worksheet, range: null, externalValue: () => ExternalValue(definedName.Text));
+            return new(
+                name,
+                worksheet,
+                range: null,
+                externalValue: () => ExternalWorkbookCache.ReadCellValue(this, definedName.Text));
         }
 
         var constantValue = DefinedNameConstant(definedName.Text);
@@ -199,10 +243,19 @@ public partial class Workbook : IDisposable
             return new(name, worksheet, range: null, constantValue: constantValue);
         }
 
-        return CellRangeReference.TryParse(definedName.Text, out _)
-            ? new(name, worksheet, worksheet?.Range[name] ?? Range[name])
+        return CellRangeReference.TryParse(definedName.Text, out var rangeReference)
+            ? new(name, worksheet, ResolveDefinedNameRange(name, worksheet, rangeReference))
             : new(name, worksheet, range: null);
     }
+
+    /// <summary>
+    /// 列挙で解析した参照を、定義名のスコープに対応する範囲キャッシュで使います。
+    /// 未登録の場合は名前からの参照と同じ時点で定義名の一意性を確認します。
+    /// </summary>
+    CellRange? ResolveDefinedNameRange(string name, Worksheet? worksheet, CellRangeReference rangeReference) =>
+        (worksheet?.NamedRanges ?? NamedRanges).Find(
+            name,
+            () => FindNamedRange(name, worksheet?.LocalSheetId, rangeReference));
 
     /// <summary>定義名の式からサポートする定数を取り出します。参照先のセルを評価する処理ではありません。</summary>
     static object? DefinedNameConstant(string text)
@@ -232,58 +285,6 @@ public partial class Workbook : IDisposable
             ? Sheets[(int)localSheetId.Value]
             : null;
 
-    /// <summary>外部ファイルは開かず、このブックに保存された外部リンクのキャッシュから指定セルの値を取得します。</summary>
-    object ExternalValue(string reference)
-    {
-        var parsedReference = CellRangeReference.Parse(reference);
-        var sheetName = parsedReference.SheetName!;
-        var closingBracket = sheetName.IndexOf(']');
-        var externalWorkbookIndex =
-            int.Parse(
-                sheetName.AsSpan(1, closingBracket - 1),
-                CultureInfo.InvariantCulture) - 1;
-        var externalSheetName = sheetName[(closingBracket + 1)..];
-        var cellReference = reference[(reference.IndexOf('!') + 1)..].Replace("$", "");
-        // 外部参照の番号はブック内の列挙順で、パーツの列挙順とは限りません。
-        // ExternalReferenceのId属性は必須です。
-        var externalReferenceId =
-            WorkbookXml.ExternalReferences!
-                .Elements<Spreadsheet.ExternalReference>()
-                .ElementAt(externalWorkbookIndex)
-                .Id!.Value!;
-        var externalBook =
-            ((Packaging.ExternalWorkbookPart)WorkbookPart.GetPartById(externalReferenceId))
-                .ExternalLink!
-                .GetFirstChild<Spreadsheet.ExternalBook>();
-        var sheetId =
-            externalBook!.SheetNames!
-                .Elements<Spreadsheet.SheetName>()
-                .Select((it, index) => (Name: it.Val!.Value, Index: index))
-                .Single(it => it.Name == externalSheetName)
-                .Index;
-        var cell =
-            (externalBook!.SheetDataSet ?? throw new InvalidOperationException())
-                .Elements<Spreadsheet.ExternalSheetData>()
-                .Single(it => it.SheetId?.Value == sheetId)
-                .Elements<Spreadsheet.ExternalRow>()
-                .SelectMany(it => it.Elements<Spreadsheet.ExternalCell>())
-                .Single(it => it.CellReference?.Value == cellReference);
-
-        var value = cell.GetFirstChild<Spreadsheet.Xstring>()?.Text ?? throw new InvalidOperationException();
-        var dataType = cell.DataType?.Value;
-        if (dataType == Spreadsheet.CellValues.String)
-        {
-            return value;
-        }
-
-        if (dataType == Spreadsheet.CellValues.Boolean)
-        {
-            return value != "0";
-        }
-
-        return double.Parse(value, CultureInfo.InvariantCulture);
-    }
-
     /// <summary>
     /// 指定したスコープの定義名を解決します。セルの名前参照では未定義名を拒否します。
     /// </summary>
@@ -298,8 +299,12 @@ public partial class Workbook : IDisposable
     /// </summary>
     /// <param name="name">解決する定義名。</param>
     /// <param name="localSheetId">シートの位置。省略時はブックスコープ。</param>
+    /// <param name="rangeReference">列挙で解析済みの参照。省略時は選んだ定義名から解析します。</param>
     /// <returns>定義名が表すセル範囲。未定義の場合は null。</returns>
-    internal CellRange? FindNamedRange(string name, uint? localSheetId = null)
+    internal CellRange? FindNamedRange(
+        string name,
+        uint? localSheetId = null,
+        CellRangeReference? rangeReference = null)
     {
         var definedName = FindDefinedName(name, localSheetId);
 
@@ -308,12 +313,12 @@ public partial class Workbook : IDisposable
             return null;
         }
 
-        var rangeReference = CellRangeReference.Parse(definedName.Text);
-        var targetSheet = Sheets[rangeReference.SheetName ?? throw new NotImplementedException()];
+        var reference = rangeReference ?? CellRangeReference.Parse(definedName.Text);
+        var targetSheet = Sheets[reference.SheetName ?? throw new NotImplementedException()];
         return new(
             targetSheet,
-            rangeReference.TopLeft,
-            rangeReference.BottomRight,
+            reference.TopLeft,
+            reference.BottomRight,
             name);
     }
 
@@ -335,6 +340,9 @@ public partial class Workbook : IDisposable
     /// ブック上で有効な範囲参照を解決するコレクションを取得します。
     /// </summary>
     public WorkbookCellRangeCollection Range { get; }
+
+    /// <summary>ブックスコープの定義名から取得した範囲の同一性を保持します。</summary>
+    internal NamedRangeCache NamedRanges { get; }
 
     /// <summary>
     /// ブック上で有効なセル参照を解決するコレクションを取得します。
@@ -430,7 +438,7 @@ public partial class Workbook : IDisposable
     /// <summary>
     /// ブックへの変更を、指定した出力Streamへ保存します。
     /// </summary>
-    /// <param name="destination">保存先のStream。</param>
+    /// <param name="destination">読み取りと書き込みが可能な保存先のStream。</param>
     /// <remarks>
     /// 正常終了時点で出力を完了します。ブックを閉じる必要はありません。
     /// 元ファイル・元Streamは変更せず、出力先のStreamも閉じません。

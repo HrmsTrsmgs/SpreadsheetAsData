@@ -44,6 +44,15 @@ public class Cell参照のテスト : IDisposable
         tested.Should().BeSameAs(sheet2.Cells["E25"]);
     }
 
+    /// <summary>座標専用のCellsは、シートローカルに存在する定義名もセル参照としては受け付けません。</summary>
+    [Fact]
+    public void WorksheetのCellsはシートローカルの定義名を拒否します()
+    {
+        var read = () => sheet2.Cells["cell_name"];
+
+        read.Should().Throw<FormatException>();
+    }
+
     /// <summary>WorkbookのCellはシート名と列番号と行番号からWorksheetと同じセルを取得します。</summary>
     [Fact]
     public void WorkbookのCellはシート名と列番号と行番号からWorksheetと同じセルを取得します()
@@ -71,6 +80,26 @@ public class Cell参照のテスト : IDisposable
         var action = () => book.Cell["not_found"];
 
         action.Should().Throw<KeyNotFoundException>();
+    }
+
+    /// <summary>WorkbookのCellではシート名付きA1形式の単一引数も未定義名として扱います。</summary>
+    [Fact]
+    public void WorkbookのCellは単一引数のシート名付きA1参照を未定義名として扱います()
+    {
+        var read = () => book.Cell["Sheet2!F33"];
+
+        read.Should().ThrowExactly<KeyNotFoundException>();
+    }
+
+    /// <summary>WorkbookのCellは存在する定義名の式をセル参照として解析できない場合に失敗します。</summary>
+    [Fact]
+    public void WorkbookのCellは範囲として解析できない定義名を拒否します()
+    {
+        using var tested = Workbook.Open(@"TestData\定義名の数式\定義名自体が数式.xlsx");
+
+        var read = () => tested.Cell["CalculatedTotal"];
+
+        read.Should().ThrowExactly<FormatException>();
     }
 
     /// <summary>Cellは存在しないワークシートスコープの名前を指定した場合に<see cref="KeyNotFoundException"/> が報告されることを確認します。</summary>
@@ -108,7 +137,7 @@ public class Cell参照のテスト : IDisposable
 
         tested.Value = 9.9;
 
-        (tested.Value as object).Should().Be(9.9);
+        (sheet2.Cells["A1"].Value as object).Should().Be(9.9);
     }
 
     /// <summary>WorksheetのCellは列番号と行番号からCellsと同じセルを取得します。</summary>

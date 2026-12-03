@@ -1,4 +1,5 @@
 ﻿using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Marimo.SpreadsheetAsData.CodeGeneration;
 using Microsoft.Build.Framework;
@@ -64,7 +65,10 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
         List<ITaskItem> generatedFiles)
     {
         var excelFilePath = FullPath(excelFile);
-        var runtimeWorkbookPath = Path.GetRelativePath(ProjectDirectory, excelFilePath);
+        var targetPath = excelFile.GetMetadata("TargetPath");
+        var runtimeWorkbookPath = string.IsNullOrEmpty(targetPath)
+            ? Path.GetRelativePath(ProjectDirectory, excelFilePath)
+            : targetPath;
         var outputFilePath = OutputFilePath(excelFilePath);
 
         generatedFiles.Add(GeneratedFileItem(excelFilePath, outputFilePath));
@@ -72,8 +76,8 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
         try
         {
             var dictionaryFilePath = DictionaryFilePath(excelFilePath);
-            var generatedNamespace = GeneratedNamespace(excelFile);
-            var fingerprint = Fingerprint(excelFilePath, dictionaryFilePath, generatedNamespace);
+            var options = ResolveOptions(excelFile, runtimeWorkbookPath);
+            var fingerprint = Fingerprint(excelFilePath, dictionaryFilePath, options.Namespace, runtimeWorkbookPath);
 
             var stampFilePath = StampFilePath(runtimeWorkbookPath, outputFilePath);
 
@@ -82,43 +86,24 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
                 return;
             }
 
-            var nameMappings = LoadNameMappings(dictionaryFilePath, excelFilePath);
-
-            void ConfigureOptions(CodeGenerationOptions options)
-            {
-                options.Namespace = generatedNamespace;
-                options.NameMappings = nameMappings;
-                options.RuntimeWorkbookPath = runtimeWorkbookPath;
-            }
-
+            options.NameMappings = LoadNameMappings(dictionaryFilePath, excelFilePath);
             if (Log.HasLoggedErrors)
             {
                 return;
             }
 
-            foreach (var diagnostic in
-                WorkbookWrapperGenerator.GenerateDiagnostics(
-                    excelFilePath,
-                    ConfigureOptions))
-            {
-                LogDiagnostic(excelFilePath, diagnostic);
-            }
-
-            if (Log.HasLoggedErrors)
+            var source = WorkbookWrapperGenerator.GenerateSourceAfterDiagnostics(
+                excelFilePath, options, diagnostics => LogDiagnostics(excelFilePath, diagnostics));
+            if (source is null)
             {
                 return;
             }
-
-            var sources =
-                WorkbookWrapperGenerator.GenerateSources(
-                    excelFilePath,
-                    ConfigureOptions);
 
             // どちらも生成ファイル名を持つ絶対パスなので、親ディレクトリがあります。
             Directory.CreateDirectory(Path.GetDirectoryName(outputFilePath)!);
             Directory.CreateDirectory(Path.GetDirectoryName(stampFilePath)!);
-            WriteIfChanged(outputFilePath, sources.Single());
-            WriteIfChanged(stampFilePath, fingerprint);
+            WriteIfChanged(outputFilePath, source);
+            WriteIfChanged(stampFilePath, StampContent(fingerprint, source));
         }
         catch (Exception exception)
         {
@@ -127,17 +112,17 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
         }
     }
 
-    /// <summary>
-    /// 項目ごとの指定を優先し、未指定ならプロジェクトの既定名前空間を使用します。
-    /// </summary>
-    string GeneratedNamespace(ITaskItem excelFile)
+    /// <summary>項目、プロジェクト、生成器の既定値の順で名前空間を解決します。</summary>
+    CodeGenerationOptions ResolveOptions(ITaskItem excelFile, string runtimeWorkbookPath)
     {
+        var options = new CodeGenerationOptions { RuntimeWorkbookPath = runtimeWorkbookPath };
         var itemNamespace = excelFile.GetMetadata("Namespace");
-        return !string.IsNullOrEmpty(itemNamespace)
+
+        options.Namespace = !string.IsNullOrEmpty(itemNamespace)
             ? itemNamespace
-        : !string.IsNullOrEmpty(RootNamespace)
-            ? RootNamespace
-        : "Generated";
+            : !string.IsNullOrEmpty(RootNamespace) ? RootNamespace : options.Namespace;
+
+        return options;
     }
 
     /// <summary>辞書を読み込みます。辞書の指定がなければ空の対応表を使います。</summary>
@@ -163,6 +148,17 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
 
             return [];
         }
+    }
+
+    /// <summary>発生順に診断を通知し、生成を続行できるか返します。</summary>
+    bool LogDiagnostics(string excelFilePath, CodeGenerationDiagnostic[] diagnostics)
+    {
+        foreach (var diagnostic in diagnostics)
+        {
+            LogDiagnostic(excelFilePath, diagnostic);
+        }
+
+        return !Log.HasLoggedErrors;
     }
 
     /// <summary>生成器の診断を入力ブックに関連付けてMSBuildへ通知します。</summary>
@@ -234,12 +230,14 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
     static string Fingerprint(
         string excelFilePath,
         string? dictionaryFilePath,
-        string generatedNamespace) =>
+        string generatedNamespace,
+        string runtimeWorkbookPath) =>
         string.Join(
             Environment.NewLine,
             [
                 typeof(WorkbookWrapperGenerator).Assembly.GetName().Version?.ToString() ?? "",
                 generatedNamespace,
+                runtimeWorkbookPath,
                 excelFilePath,
                 FileFingerprint(excelFilePath),
                 dictionaryFilePath ?? "",
@@ -255,14 +253,18 @@ public sealed class GenerateSpreadsheetAsData : Microsoft.Build.Utilities.Task
         return Convert.ToHexString(SHA256.HashData(stream));
     }
 
-    /// <summary>生成ファイルが存在し、保存済みのスタンプが今回の入力に一致するかを判定します。</summary>
+    /// <summary>生成条件と、その条件で生成したソースの内容を対応付けるスタンプを作ります。</summary>
+    static string StampContent(string fingerprint, string source) =>
+        fingerprint + Environment.NewLine + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source)));
+
+    /// <summary>生成ファイルの実際の内容と今回の入力が、同じスタンプに対応するかを判定します。</summary>
     static bool IsUpToDate(
         string outputFilePath,
         string stampFilePath,
         string fingerprint) =>
         File.Exists(outputFilePath)
             && File.Exists(stampFilePath)
-            && File.ReadAllText(stampFilePath) == fingerprint;
+            && File.ReadAllText(stampFilePath) == StampContent(fingerprint, File.ReadAllText(outputFilePath));
 
     /// <summary>MSBuild項目の絶対パスを取得します。メタデータがなければプロジェクトの位置を基準に解決します。</summary>
     string FullPath(ITaskItem item)

@@ -149,9 +149,8 @@ public class TableRowのテスト : IDisposable
     [Fact]
     public void 列名を指定して対応するセルへ値を書き込めます()
     {
-        var filePath = temporaryFiles.Copy("テーブル.xlsx");
-
-        using (var book = Workbook.Open(filePath))
+        string filePath;
+        using (var book = ArrangeFor列名を指定して対応するセルへ値を書き込めます(out filePath))
         {
             book.Tables["型付き行マッピング"].Rows.First()["数値2"].Value = 99;
             book.Save();
@@ -159,7 +158,15 @@ public class TableRowのテスト : IDisposable
 
         using var savedBook = Workbook.Open(filePath);
 
-        (savedBook.Tables["型付き行マッピング"].Rows.First()["数値2"].Value as object)
-            .Should().Be(99d);
+        (savedBook.Sheets["Sheet1"].Cells["C7"].Value as object).Should().Be(99d);
+    }
+
+    /// <summary>保存先を元のExcelファイルから分離し、一時ファイルにあるテーブルを開きます。</summary>
+    /// <param name="filePath">保存結果を開き直す際に使う一時ファイルのパス。</param>
+    /// <returns>一時ファイルから開いたブック。呼び出し元で閉じます。</returns>
+    Workbook ArrangeFor列名を指定して対応するセルへ値を書き込めます(out string filePath)
+    {
+        filePath = temporaryFiles.Copy("テーブル.xlsx");
+        return Workbook.Open(filePath);
     }
 }

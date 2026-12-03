@@ -7,48 +7,42 @@ namespace Marimo.SpreadsheetAsData.Test;
 /// <summary>A1形式のセル参照と1始まりの座標の相互変換、Excelの範囲制限、座標の等価性を検証します。</summary>
 public class CellNameのテスト
 {
-    /// <summary>TryParseはA1形式のセル参照を解析します。</summary>
-    [Fact]
-    public void TryParseはA1形式のセル参照を解析します()
+    /// <summary>有効なA1参照を、Excelの列・行の上限を含めて解析します。</summary>
+    /// <param name="reference">解析するA1参照。</param>
+    /// <param name="column">期待する1始まりの列番号。</param>
+    /// <param name="row">期待する1始まりの行番号。</param>
+    [Theory]
+    [InlineData("A1", 1U, 1U)]
+    [InlineData("C3", 3U, 3U)]
+    [InlineData("Z1", 26U, 1U)]
+    [InlineData("AA1", 27U, 1U)]
+    [InlineData("ZZ1", 702U, 1U)]
+    [InlineData("AAA1", 703U, 1U)]
+    [InlineData("XFD1", 16384U, 1U)]
+    [InlineData("A1048576", 1U, 1048576U)]
+    public void TryParseは有効なセル参照から列と行を取得します(string reference, uint column, uint row)
     {
-        CellName.TryParse("C3", out var tested).Should().BeTrue();
+        CellName.TryParse(reference, out var tested).Should().BeTrue();
 
-        tested.Should().Be(new CellName(3, 3));
+        tested.ColumnIndex.Should().Be(column);
+        tested.RowIndex.Should().Be(row);
     }
 
-    /// <summary>TryParseはA1形式でない文字列の場合にfalseを返します。</summary>
-    [Fact]
-    public void TryParseはA1形式でない文字列の場合にfalseを返します()
+    /// <summary>記法や範囲制限に合わないセル参照を拒否します。</summary>
+    /// <param name="reference">拒否する文字列。</param>
+    [Theory]
+    [InlineData("cell_name")]
+    [InlineData("a1")]
+    [InlineData("A1\n")]
+    [InlineData("A0")]
+    [InlineData("A1048577")]
+    [InlineData("A4294967296")]
+    [InlineData("XFE1")]
+    [InlineData("ZZZ1")]
+    [InlineData("AAAA1")]
+    public void TryParseは無効なセル参照を拒否します(string reference)
     {
-        CellName.TryParse("cell_name", out _).Should().BeFalse();
-    }
-
-    /// <summary>TryParseは行番号が0の場合にfalseを返します。</summary>
-    [Fact]
-    public void TryParseは行番号が0の場合にfalseを返します()
-    {
-        CellName.TryParse("A0", out _).Should().BeFalse();
-    }
-
-    /// <summary>TryParseは最大行番号を超える場合にfalseを返します。</summary>
-    [Fact]
-    public void TryParseは最大行番号を超える場合にfalseを返します()
-    {
-        CellName.TryParse("A1048577", out _).Should().BeFalse();
-    }
-
-    /// <summary>TryParseは最大列番号を超える場合にfalseを返します。</summary>
-    [Fact]
-    public void TryParseは最大列番号を超える場合にfalseを返します()
-    {
-        CellName.TryParse("XFE1", out _).Should().BeFalse();
-    }
-
-    /// <summary>TryParseはuintに収まらない行番号の場合にfalseを返します。</summary>
-    [Fact]
-    public void TryParseはuintに収まらない行番号の場合にfalseを返します()
-    {
-        CellName.TryParse("A4294967296", out _).Should().BeFalse();
+        CellName.TryParse(reference, out _).Should().BeFalse();
     }
 
     /// <summary>ParseメソッドでCellNameが生成できます。</summary>
@@ -60,9 +54,9 @@ public class CellNameのテスト
         ).Should().NotThrow();
     }
 
-    /// <summary>列番号と行番号を指定してCellNameがせいせいできます。</summary>
+    /// <summary>列番号と行番号を指定してCellNameが生成できます。</summary>
     [Fact]
-    public void 列番号と行番号を指定してCellNameがせいせいできます()
+    public void 列番号と行番号を指定してCellNameが生成できます()
     {
         FluentActions.Invoking(
             () => new CellName(1, 1)
@@ -121,11 +115,8 @@ public class CellNameのテスト
     [Fact]
     public void 指定したセルの位置を一意としてハッシュのキーとして使えます()
     {
-        var set =
-            new HashSet<CellName>
-            {
-                CellName.Parse("A1")
-            };
+        var set = ArrangeFor指定したセルの位置を一意としてハッシュのキーとして使えます();
+
         set.Should().ContainSingle();
         set.Add(CellName.Parse("A1"));
         set.Should().ContainSingle();
@@ -134,6 +125,10 @@ public class CellNameのテスト
         set.Add(CellName.Parse("A2"));
         set.Should().HaveCount(3);
     }
+
+    /// <summary>記録済みのセルと同じ座標や別の座標を追加できるよう、A1を集合に登録します。</summary>
+    static HashSet<CellName> ArrangeFor指定したセルの位置を一意としてハッシュのキーとして使えます() =>
+        [CellName.Parse("A1")];
 
     /// <summary>Parseメソッドに無効なセル名を指定するとFormatExceptionを投げます。</summary>
     [Fact]
@@ -249,25 +244,25 @@ public class CellNameのテスト
         CellName.Parse("Z1").ColumnIndex.Should().Be(26U);
     }
 
-    /// <summary>ColumnIndexプロパティで二文字のの列番号を取得できます。</summary>
+    /// <summary>ColumnIndexプロパティで二文字の列名から列番号を取得できます。</summary>
     [Fact]
-    public void ColumnIndexプロパティで二文字のの列番号を取得できます()
+    public void ColumnIndexプロパティで二文字の列名から列番号を取得できます()
     {
         CellName.Parse("AA1").ColumnIndex.Should().Be(27U);
         CellName.Parse("ZZ1").ColumnIndex.Should().Be(702U);
     }
 
-    /// <summary>ColumnIndexプロパティで三文字のの列番号を取得できます。</summary>
+    /// <summary>ColumnIndexプロパティで三文字の列名から列番号を取得できます。</summary>
     [Fact]
-    public void ColumnIndexプロパティで三文字のの列番号を取得できます()
+    public void ColumnIndexプロパティで三文字の列名から列番号を取得できます()
     {
         CellName.Parse("AAA1").ColumnIndex.Should().Be(703U);
         CellName.Parse("XFD1").ColumnIndex.Should().Be(16384U);
     }
 
-    /// <summary>コンストラクタで生成した場合にColumnIndexプロパティで大きな行番号を取得できます。</summary>
+    /// <summary>コンストラクタで生成した場合にColumnIndexプロパティで最大列番号を取得できます。</summary>
     [Fact]
-    public void コンストラクタで生成した場合にColumnIndexプロパティで大きな行番号を取得できます()
+    public void コンストラクタで生成した場合にColumnIndexプロパティで最大列番号を取得できます()
     {
         new CellName(16384, 1).ColumnIndex.Should().Be(16384U);
     }

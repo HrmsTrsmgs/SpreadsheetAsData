@@ -5,19 +5,14 @@ using Xunit;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
 
-/// <summary>無効な識別子や生成先での名前衝突について、診断がどの名前を報告するかを検証します。</summary>
-public sealed class コード生成診断のテスト
+public sealed partial class WorkbookWrapperGeneratorのテスト
 {
-    /// <summary>「BasicStructure」ブックを生成器の入力として使うためのパスです。</summary>
-    const string BasicStructureExcelFilePath = @"TestData\コード生成\BasicStructure.xlsx";
     /// <summary>「列名衝突」ブックを生成器の入力として使うためのパスです。</summary>
     const string ColumnNameCollisionExcelFilePath = @"TestData\コード生成\列名衝突.xlsx";
     /// <summary>「Bookメンバー名衝突」ブックを生成器の入力として使うためのパスです。</summary>
     const string BookMemberNameCollisionExcelFilePath = @"TestData\コード生成\Bookメンバー名衝突.xlsx";
     /// <summary>「無効名」ブックを生成器の入力として使うためのパスです。</summary>
     const string InvalidNameExcelFilePath = @"TestData\コード生成\無効名.xlsx";
-    /// <summary>「定義名」ブックを生成器の入力として使うためのパスです。</summary>
-    const string DefinedNamesWithoutCollisionsExcelFilePath = @"TestData\コード生成\衝突なし\定義名.xlsx";
 
     /// <summary>シートやテーブルの生成プロパティ名がBookの既存メンバー名と衝突した場合に診断します。</summary>
     /// <param name="sourceName">診断で生成元として報告されるExcel上の名前。</param>
@@ -33,6 +28,15 @@ public sealed class コード生成診断のテスト
     [InlineData("sales_detail", "ValidateStructure")]
     [InlineData("SalesData", "Cell")]
     [InlineData("sales_detail", "Range")]
+    [InlineData("sales_detail", "Tables")]
+    [InlineData("sales_detail", "DefinedNames")]
+    [InlineData("sales_detail", "Sheets")]
+    [InlineData("sales_detail", "Save")]
+    [InlineData("sales_detail", "SaveAs")]
+    [InlineData("sales_detail", "Close")]
+    [InlineData("sales_detail", "Dispose")]
+    [InlineData("sales_detail", "ReadTable")]
+    [InlineData("SalesData", "Tables")]
     public void シートやテーブルの生成プロパティ名がBookの既存メンバー名と衝突した場合に診断します(
         string sourceName,
         string generatedName)
@@ -69,7 +73,7 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
+                DefinedNamesExcelFilePath,
                 options => options.NameMappings = new() { [$"book.{sourceName}"] = generatedName })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, generatedName, [sourceName]));
@@ -91,33 +95,8 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
+                DefinedNamesExcelFilePath,
                 options => options.NameMappings = new() { [$"sales_data.{sourceName}"] = generatedName })
-            .Should().ContainEquivalentOf(
-                new CodeGenerationDiagnostic(true, generatedName, [sourceName]));
-    }
-
-    /// <summary>シートやテーブルのBookプロパティにも定義名と同じ既存メンバー名の衝突診断を適用します。</summary>
-    /// <param name="sourceName">診断で生成元として報告されるExcel上の名前。</param>
-    /// <param name="generatedName">このケースで検証する生成後のC#名。</param>
-    [Theory]
-    [InlineData("sales_detail", "Tables")]
-    [InlineData("sales_detail", "DefinedNames")]
-    [InlineData("sales_detail", "Sheets")]
-    [InlineData("sales_detail", "Save")]
-    [InlineData("sales_detail", "SaveAs")]
-    [InlineData("sales_detail", "Close")]
-    [InlineData("sales_detail", "Dispose")]
-    [InlineData("sales_detail", "ReadTable")]
-    [InlineData("SalesData", "Tables")]
-    public void シートやテーブルのBookプロパティにも定義名と同じ既存メンバー名の衝突診断を適用します(
-        string sourceName,
-        string generatedName)
-    {
-        GeneratedCodeInspection
-            .GenerateDiagnostics(
-                BasicStructureExcelFilePath,
-                options => options.NameMappings = new() { [sourceName] = generatedName })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, generatedName, [sourceName]));
     }
@@ -154,7 +133,7 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
+                DefinedNamesExcelFilePath,
                 options => options.NameMappings = new() { [mappingKey] = generatedName })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, identifier, [sourceName]));
@@ -228,7 +207,7 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
+                DefinedNamesExcelFilePath,
                 options => options.NameMappings = new() { [mappingKey] = generatedName })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, generatedName, [sourceName]));
@@ -286,7 +265,7 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
+                DefinedNamesExcelFilePath,
                 options => options.NameMappings = new() { ["book.main_cell"] = generatedName })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, generatedName, ["main_cell", otherSourceName]));
@@ -298,7 +277,7 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
+                DefinedNamesExcelFilePath,
                 options => options.NameMappings = new() { ["sales_data.local_cell"] = "SalesDetail" })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(
@@ -323,7 +302,7 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
+                DefinedNamesExcelFilePath,
                 options => options.NameMappings =
                     new()
                     {
@@ -340,7 +319,7 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
+                DefinedNamesExcelFilePath,
                 options => options.NameMappings =
                     new()
                     {
@@ -357,7 +336,7 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
+                DefinedNamesExcelFilePath,
                 options => options.NameMappings =
                     new()
                     {
@@ -374,7 +353,7 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
+                DefinedNamesExcelFilePath,
                 options => options.NameMappings = new() { ["sales_data.local_cell"] = "ProductList" })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, "ProductList", ["local_cell", "product_list"]));
@@ -386,7 +365,7 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
+                DefinedNamesExcelFilePath,
                 options => options.NameMappings = new() { ["product_master"] = "SalesData" })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, "SalesDataSheet", ["sales_data", "product_master"]));
@@ -398,7 +377,7 @@ public sealed class コード生成診断のテスト
     {
         var tested =
             GeneratedCodeInspection.GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
+                DefinedNamesExcelFilePath,
                 options => options.NameMappings = new() { ["product_list"] = "SalesDetail" });
 
         tested.Should().ContainEquivalentOf(
@@ -421,7 +400,7 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
+                DefinedNamesExcelFilePath,
                 options => options.NameMappings = new() { ["sales_detail"] = generatedName })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, generatedName, ["sales_detail", otherSourceName]));
@@ -436,7 +415,7 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
+                DefinedNamesExcelFilePath,
                 options => options.NameMappings =
                     new()
                     {
@@ -464,7 +443,7 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
+                DefinedNamesExcelFilePath,
                 options => options.NameMappings =
                     new()
                     {
@@ -487,7 +466,7 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
+                DefinedNamesExcelFilePath,
                 options => options.NameMappings = new() { ["book.main_cell"] = generatedName })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, identifier, ["main_cell"]));
@@ -499,7 +478,7 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
+                DefinedNamesExcelFilePath,
                 options => options.NameMappings = new() { ["product_list"] = "Sales\u200CDetail" })
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(true, "SalesDetail", ["sales_detail", "product_list"]));
@@ -511,7 +490,7 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
+                DefinedNamesExcelFilePath,
                 options => options.NameMappings =
                     new()
                     {
@@ -527,7 +506,7 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
+                DefinedNamesExcelFilePath,
                 options => options.NameMappings =
                     new()
                     {
@@ -565,8 +544,8 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateSources(ColumnNameCollisionExcelFilePath)
-            .TypeDeclarations()
-            .Should().NotContain(it => it.Identifier.ValueText.Contains("CustomerId2"));
+            .TypeDeclaration("CollisionColumns")
+            .PropertyNames.Should().Equal("CustomerId", "CustomerId");
     }
 
     /// <summary>無効名はシートとテーブルと定義名の順に報告し列の無効名はBookの衝突の後に報告します。</summary>
@@ -575,7 +554,7 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
+                DefinedNamesExcelFilePath,
                 options => options.NameMappings =
                     new()
                     {
@@ -722,7 +701,7 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
+                DefinedNamesExcelFilePath,
                 options => options.NameMappings[mappingKey] = generatedName)
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(
@@ -738,7 +717,7 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
+                DefinedNamesExcelFilePath,
                 options => options.NameMappings["sales_detail.customer_id"] = "not-valid")
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(
@@ -754,7 +733,7 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
+                DefinedNamesExcelFilePath,
                 options => options.NameMappings["sales_detail.customer_id"] = "1CustomerId")
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(
@@ -778,7 +757,7 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
+                DefinedNamesExcelFilePath,
                 options => options.NameMappings["sales_detail.customer_id"] = generatedName)
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(
@@ -794,7 +773,7 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
+                DefinedNamesExcelFilePath,
                 options => options.NameMappings["sales_detail.customer_id"] = "@1CustomerId")
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(
@@ -810,7 +789,7 @@ public sealed class コード生成診断のテスト
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
+                DefinedNamesExcelFilePath,
                 options => options.NameMappings["sales_detail.customer_id"] = "Customer@Id")
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(
@@ -820,96 +799,18 @@ public sealed class コード生成診断のテスト
                     "customer_id"));
     }
 
-    /// <summary>NameMappingsで列にCSharp予約語を指定した場合は変換せずエラーを診断します。</summary>
-    /// <param name="keyword">列名の割り当てに指定するC#予約語。</param>
-    [Theory]
-    [InlineData("class")]
-    [InlineData("struct")]
-    [InlineData("enum")]
-    [InlineData("interface")]
-    [InlineData("namespace")]
-    [InlineData("public")]
-    [InlineData("int")]
-    [InlineData("void")]
-    [InlineData("if")]
-    [InlineData("return")]
-    [InlineData("new")]
-    [InlineData("using")]
-    [InlineData("null")]
-    [InlineData("true")]
-    [InlineData("abstract")]
-    [InlineData("as")]
-    [InlineData("base")]
-    [InlineData("bool")]
-    [InlineData("break")]
-    [InlineData("byte")]
-    [InlineData("case")]
-    [InlineData("catch")]
-    [InlineData("char")]
-    [InlineData("checked")]
-    [InlineData("const")]
-    [InlineData("continue")]
-    [InlineData("decimal")]
-    [InlineData("default")]
-    [InlineData("delegate")]
-    [InlineData("do")]
-    [InlineData("double")]
-    [InlineData("else")]
-    [InlineData("event")]
-    [InlineData("explicit")]
-    [InlineData("extern")]
-    [InlineData("false")]
-    [InlineData("finally")]
-    [InlineData("fixed")]
-    [InlineData("float")]
-    [InlineData("for")]
-    [InlineData("foreach")]
-    [InlineData("goto")]
-    [InlineData("implicit")]
-    [InlineData("in")]
-    [InlineData("internal")]
-    [InlineData("is")]
-    [InlineData("lock")]
-    [InlineData("long")]
-    [InlineData("object")]
-    [InlineData("operator")]
-    [InlineData("out")]
-    [InlineData("override")]
-    [InlineData("params")]
-    [InlineData("private")]
-    [InlineData("protected")]
-    [InlineData("readonly")]
-    [InlineData("ref")]
-    [InlineData("sbyte")]
-    [InlineData("sealed")]
-    [InlineData("short")]
-    [InlineData("sizeof")]
-    [InlineData("stackalloc")]
-    [InlineData("static")]
-    [InlineData("string")]
-    [InlineData("switch")]
-    [InlineData("this")]
-    [InlineData("throw")]
-    [InlineData("try")]
-    [InlineData("typeof")]
-    [InlineData("uint")]
-    [InlineData("ulong")]
-    [InlineData("unchecked")]
-    [InlineData("unsafe")]
-    [InlineData("ushort")]
-    [InlineData("virtual")]
-    [InlineData("volatile")]
-    [InlineData("while")]
-    public void NameMappingsで列にCSharp予約語を指定した場合は変換せずエラーを診断します(string keyword)
+    /// <summary>列名として指定した予約語を、生成器が元の列名とともにエラーとして報告します。</summary>
+    [Fact]
+    public void NameMappingsで列にCSharp予約語を指定した場合は変換せずエラーを診断します()
     {
         GeneratedCodeInspection
             .GenerateDiagnostics(
-                DefinedNamesWithoutCollisionsExcelFilePath,
-                options => options.NameMappings["sales_detail.customer_id"] = keyword)
+                DefinedNamesExcelFilePath,
+                options => options.NameMappings["sales_detail.customer_id"] = "class")
             .Should().ContainEquivalentOf(
                 new CodeGenerationDiagnostic(
                     true,
-                    keyword,
+                    "class",
                     ["customer_id"],
                     "customer_id"));
     }

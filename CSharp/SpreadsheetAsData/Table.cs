@@ -20,24 +20,18 @@ public class Table
         TableDefinitionPart.Table ?? throw new InvalidDataException();
 
     /// <summary>
-    /// この Excel テーブルが属するワークシートです。
-    /// </summary>
-    readonly Worksheet worksheet;
-
-    /// <summary>
     /// Excel テーブル全体のセル範囲参照です。
     /// </summary>
     readonly CellRangeReference rangeReference;
 
-    /// <summary>
-    /// 同じ列定義を同じ <see cref="TableColumn"/> インスタンスとして返す列コレクションです。
-    /// </summary>
-    readonly TableColumnCollection columns;
+    /// <summary>現在のテーブル行一覧です。</summary>
+    TableRow[] rows;
 
-    /// <summary>
-    /// 同じデータ行を同じ <see cref="TableRow"/> インスタンスとして返すための行一覧です。
-    /// </summary>
-    readonly TableRow[] rows;
+    /// <summary>行一覧を作ったときのセル構造の版番号です。</summary>
+    int rowsVersion;
+
+    /// <summary>一覧を更新しても、同じワークシート行は同じインスタンスで返します。</summary>
+    readonly Dictionary<uint, TableRow> rowsByIndex = [];
 
     /// <summary>
     /// データ行が始まるワークシート上の 1 始まりの行番号です。
@@ -61,22 +55,19 @@ public class Table
     internal Table(Packaging.TableDefinitionPart tableDefinitionPart, Worksheet worksheet)
     {
         TableDefinitionPart = tableDefinitionPart;
-        this.worksheet = worksheet;
+        Worksheet = worksheet;
         rangeReference =
             CellRangeReference.Parse(
                 TableXml.Reference?.Value ?? throw new InvalidDataException());
-        columns = new(this);
-        rows =
-            [
-                .. from dataRow in DataRowIndexes.WithIndex()
-                   select new TableRow(this, dataRow.Index, dataRow.Value)
-            ];
+        Columns = new(this);
+        rows = ReadRows();
+        rowsVersion = Worksheet.Book.CellStructureVersion;
     }
 
     /// <summary>データ領域のセルから、列挙するワークシート行番号を求めます。</summary>
     IEnumerable<uint> DataRowIndexes =>
         (
-            from cell in worksheet.WorksheetXml.Descendants<Spreadsheet.Cell>()
+            from cell in Worksheet.WorksheetXml.Descendants<Spreadsheet.Cell>()
             let cellName = CellName.Parse(cell.CellReference?.Value ?? throw new NotSupportedException())
             where IsDataCell(cellName)
             orderby cellName.RowIndex
@@ -99,26 +90,54 @@ public class Table
     /// <summary>
     /// この Excel テーブルが属するワークシートを取得します。
     /// </summary>
-    public Worksheet Worksheet =>
-        worksheet;
+    public Worksheet Worksheet { get; }
 
     /// <summary>
     /// ヘッダー行を含む Excel テーブル全体のセル範囲を取得します。
     /// </summary>
     public CellRange Range =>
-        worksheet.Range[rangeReference.TopLeft, rangeReference.BottomRight];
+        Worksheet.Range[rangeReference.TopLeft, rangeReference.BottomRight];
 
     /// <summary>
-    /// Excel テーブルの列定義を取得します。
+    /// Excel テーブルの列定義を取得します。同じ列定義は同じ <see cref="TableColumn"/> インスタンスとして返します。
     /// </summary>
-    public TableColumnCollection Columns =>
-        columns;
+    public TableColumnCollection Columns { get; }
 
     /// <summary>
     /// Excel テーブルのデータ行をワークシート上の順序で取得します。
     /// </summary>
-    public IEnumerable<TableRow> Rows =>
-        rows;
+    /// <remarks>テーブルの既存範囲内にデータを書き込んだ行は、次に取得する一覧に含まれます。</remarks>
+    public IEnumerable<TableRow> Rows
+    {
+        get
+        {
+            var currentVersion = Worksheet.Book.CellStructureVersion;
+            if (rowsVersion != currentVersion)
+            {
+                rows = ReadRows();
+                rowsVersion = currentVersion;
+            }
+
+            return rows;
+        }
+    }
+
+    /// <summary>ワークシート上に現在存在するデータ行を順に取得します。</summary>
+    TableRow[] ReadRows()
+    {
+        var current =
+            (
+                from row in DataRowIndexes.WithIndex()
+                select rowsByIndex.GetValue(row.Value, () => new(this, row.Index, row.Value))
+            ).ToArray();
+
+        foreach (var (row, index) in current.WithIndex())
+        {
+            row.UpdateOrdinal(index);
+        }
+
+        return current;
+    }
 
     /// <summary>
     /// Excel テーブルの各データ行を <typeparamref name="T"/> へ対応付けて列挙します。
@@ -140,7 +159,7 @@ public class Table
     /// <returns>行と列の交点にあるセル。</returns>
     internal Cell ResolveCell(TableRow row, TableColumn column) =>
         column.Table == this
-            ? worksheet.Cells[
+            ? Worksheet.Cells[
                 new CellName(
                     rangeReference.TopLeft.ColumnIndex + (uint)column.Ordinal,
                     row.WorksheetRowIndex)]

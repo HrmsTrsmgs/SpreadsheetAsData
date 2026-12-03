@@ -83,6 +83,7 @@ static partial class ExcelDateClassification
         return false;
     }
 
+    /// <summary>Excel書式コードから日時記号、数値記号、引用文字列とセクション区切りを検出します。</summary>
     [GeneratedRegex(
         """
         "[^"]*(?:"|\z)                     # 引用された表示文字。閉じない場合は書式の末尾まで
@@ -103,8 +104,18 @@ static partial class ExcelDateClassification
         CellValues? cellType,
         string? formatCode,
         bool date1904) =>
+        double.TryParse(valueString, CultureInfo.InvariantCulture, out var value)
+        && IsDateSerialValue(value, cellType, formatCode, date1904);
+
+    /// <summary>
+    /// 読み取り済みの数値が、セル型・表示書式・日付システムに従って日付シリアル値になるかを判定します。
+    /// </summary>
+    internal static bool IsDateSerialValue(
+        double value,
+        CellValues? cellType,
+        string? formatCode,
+        bool date1904) =>
         (cellType is null || cellType == CellValues.Number)
-        && double.TryParse(valueString, CultureInfo.InvariantCulture, out var value)
         && double.IsFinite(value)
         && value >= MinimumDateSerialValue
         && value < Math.BitDecrement(date1904 ? DayAfterLastDateSerialValue1904 : DayAfterLastDateSerialValue1900)

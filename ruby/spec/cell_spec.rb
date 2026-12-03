@@ -1,19 +1,11 @@
 # coding: UTF-8
 
-require 'spec_helper'
+require_relative 'spec_helper'
 
 describe Cell do
-  let(:book) { TestFile.book1 }
+  let(:book) { test_files.open_book('Book1.xlsx') }
   let(:sheet) { book.いろいろなデータ }
   subject { sheet.cell(:A1) }
-  
-  let(:written_book) { TestFile.book1_copy }
-  let(:written_sheet) { written_book.いろいろなデータ }
-  let(:written_cell) { written_sheet.cell(:A1) }
-
-  after do
-    TestFile.close
-  end
 
   describe '#sheet' do
     it 'で所属するシートが取得できます。' do
@@ -48,6 +40,11 @@ describe Cell do
   end
 
   describe '#value=' do
+    let(:written_cell) do
+      book = test_files.open_book(test_files.copy('Book1.xlsx'))
+      book.いろいろなデータ.cell(:A1)
+    end
+
     it 'が数値を設定できます。' do
       written_cell.value = 3.3
       written_cell.value.should == 3.3
@@ -62,7 +59,7 @@ describe Cell do
       written_cell.value = false
       written_cell.value.should == false
     end
-    
+
     it 'が文字列を設定できます。' do
       written_cell.value = 'abcde'
       written_cell.value.should == 'abcde'
@@ -75,28 +72,28 @@ describe Cell do
       sheet.cell(:B1).ref.should == 'B1'
     end
   end
-  
+
   describe '#row_num' do
     it 'がセルの行番号を取得できます。' do
       subject.row_num.should == 1
       sheet.cell(:A3).row_num.should == 3
     end
   end
-  
+
   describe '#column_name' do
     it 'がセルの列名を取得できます。' do
       subject.column_name.should == 'A'
       sheet.cell(:C1).column_name.should == 'C'
     end
   end
-  
+
     describe '#column_num' do
     it 'がセルの列番号を取得できます。' do
       subject.column_num.should == 1
       sheet.cell(:C1).column_num.should == 3
     end
   end
-  
+
   describe '#to_s' do
     it 'がセルの名称を取得できます。' do
       subject.to_s.should == 'A1'

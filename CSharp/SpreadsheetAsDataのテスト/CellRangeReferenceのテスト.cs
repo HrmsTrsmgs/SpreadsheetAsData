@@ -7,119 +7,84 @@ namespace Marimo.SpreadsheetAsData.Test;
 /// <summary>シート名、絶対参照、範囲の始点と終点を解析し、不正な参照と区別できることを検証します。</summary>
 public class CellRangeReferenceのテスト
 {
-    /// <summary>TryParseは引用されたシート名を元の名前へ戻します。</summary>
-    /// <param name="reference">解析対象のセルまたは範囲の参照文字列。</param>
-    /// <param name="sheetName">対象のワークシート名。</param>
+    /// <summary>TryParseは単一セル参照を始点と終点が同じ範囲に正規化します。</summary>
+    /// <param name="reference">解析対象のセル参照。</param>
+    /// <param name="sheetName">期待するシート名。</param>
+    /// <param name="topLeft">期待する始点のセル番地。</param>
+    /// <param name="bottomRight">期待する終点のセル番地。</param>
     [Theory]
-    [InlineData("'Order Details'!$A$1", "Order Details")]
-    [InlineData("'O''Brien'!$A$1", "O'Brien")]
-    [InlineData("'Order!Details'!$A$1", "Order!Details")]
-    public void TryParseは引用されたシート名を元の名前へ戻します(string reference, string sheetName)
+    [InlineData("A1", null, "A1", "A1")]
+    [InlineData("$A$1", null, "A1", "A1")]
+    [InlineData("Sheet1!A1", "Sheet1", "A1", "A1")]
+    [InlineData("Sheet1!$A$1", "Sheet1", "A1", "A1")]
+    public void TryParseは単一セル参照を単一セル範囲に正規化します(
+        string reference,
+        string? sheetName,
+        string topLeft,
+        string bottomRight)
     {
         CellRangeReference.TryParse(reference, out var tested).Should().BeTrue();
 
-        tested.SheetName.Should().Be(sheetName);
-        tested.TopLeft.Should().Be(CellName.Parse("A1"));
-        tested.BottomRight.Should().Be(CellName.Parse("A1"));
+        AssertParsedRange(tested, sheetName, topLeft, bottomRight);
     }
 
-    /// <summary>TryParseはA1形式の範囲参照を変換します。</summary>
-    [Fact]
-    public void TryParseはA1形式の範囲参照を変換します()
+    /// <summary>TryParseは範囲参照をシート名と始点・終点に正規化します。</summary>
+    /// <param name="reference">解析対象の範囲参照。</param>
+    /// <param name="sheetName">期待するシート名。</param>
+    /// <param name="topLeft">期待する始点のセル番地。</param>
+    /// <param name="bottomRight">期待する終点のセル番地。</param>
+    [Theory]
+    [InlineData("A1:B2", null, "A1", "B2")]
+    [InlineData("$A$1:$B$2", null, "A1", "B2")]
+    [InlineData("Sheet1!A1:B2", "Sheet1", "A1", "B2")]
+    public void TryParseは範囲参照をシート名と始点および終点に正規化します(
+        string reference,
+        string? sheetName,
+        string topLeft,
+        string bottomRight)
     {
-        CellRangeReference.TryParse("A1:B2", out var tested).Should().BeTrue();
+        CellRangeReference.TryParse(reference, out var tested).Should().BeTrue();
 
-        tested.SheetName.Should().BeNull();
-        tested.TopLeft.Should().Be(CellName.Parse("A1"));
-        tested.BottomRight.Should().Be(CellName.Parse("B2"));
+        AssertParsedRange(tested, sheetName, topLeft, bottomRight);
     }
 
-    /// <summary>TryParseは絶対参照の範囲参照を相対参照へ正規化します。</summary>
-    [Fact]
-    public void TryParseは絶対参照の範囲参照を相対参照へ正規化します()
+    /// <summary>TryParseはExcelで使用可能な最大の行または列を含む範囲参照を読み取ります。</summary>
+    /// <param name="reference">解析対象の範囲参照。</param>
+    /// <param name="sheetName">期待するシート名。</param>
+    /// <param name="topLeft">期待する始点のセル番地。</param>
+    /// <param name="bottomRight">期待する終点のセル番地。</param>
+    [Theory]
+    [InlineData("A1:XFD1", null, "A1", "XFD1")]
+    [InlineData("A1:A1048576", null, "A1", "A1048576")]
+    public void TryParseはExcelで使用可能な最大の行または列を含む範囲参照を読み取ります(
+        string reference,
+        string? sheetName,
+        string topLeft,
+        string bottomRight)
     {
-        CellRangeReference.TryParse("$A$1:$B$2", out var tested).Should().BeTrue();
+        CellRangeReference.TryParse(reference, out var tested).Should().BeTrue();
 
-        tested.SheetName.Should().BeNull();
-        tested.TopLeft.Should().Be(CellName.Parse("A1"));
-        tested.BottomRight.Should().Be(CellName.Parse("B2"));
+        AssertParsedRange(tested, sheetName, topLeft, bottomRight);
     }
 
-    /// <summary>TryParseはシート名付き範囲参照を変換します。</summary>
-    [Fact]
-    public void TryParseはシート名付き範囲参照を変換します()
+    /// <summary>TryParseは引用されたシート名を元の名前へ戻します。</summary>
+    /// <param name="reference">解析対象のセル参照。</param>
+    /// <param name="sheetName">期待するシート名。</param>
+    /// <param name="topLeft">期待する始点のセル番地。</param>
+    /// <param name="bottomRight">期待する終点のセル番地。</param>
+    [Theory]
+    [InlineData("'Order Details'!$A$1", "Order Details", "A1", "A1")]
+    [InlineData("'O''Brien'!$A$1", "O'Brien", "A1", "A1")]
+    [InlineData("'Order!Details'!$A$1", "Order!Details", "A1", "A1")]
+    public void TryParseは引用されたシート名を元の名前へ戻します(
+        string reference,
+        string sheetName,
+        string topLeft,
+        string bottomRight)
     {
-        CellRangeReference.TryParse("Sheet1!A1:B2", out var tested).Should().BeTrue();
+        CellRangeReference.TryParse(reference, out var tested).Should().BeTrue();
 
-        tested.SheetName.Should().Be("Sheet1");
-        tested.TopLeft.Should().Be(CellName.Parse("A1"));
-        tested.BottomRight.Should().Be(CellName.Parse("B2"));
-    }
-
-    /// <summary>TryParseはExcelで使用可能な最大列を含む範囲参照を変換します。</summary>
-    [Fact]
-    public void TryParseはExcelで使用可能な最大列を含む範囲参照を変換します()
-    {
-        CellRangeReference.TryParse("A1:XFD1", out var tested).Should().BeTrue();
-
-        tested.SheetName.Should().BeNull();
-        tested.TopLeft.Should().Be(CellName.Parse("A1"));
-        tested.BottomRight.Should().Be(CellName.Parse("XFD1"));
-    }
-
-    /// <summary>TryParseはExcelで使用可能な最大行を含む範囲参照を変換します。</summary>
-    [Fact]
-    public void TryParseはExcelで使用可能な最大行を含む範囲参照を変換します()
-    {
-        CellRangeReference.TryParse("A1:A1048576", out var tested).Should().BeTrue();
-
-        tested.SheetName.Should().BeNull();
-        tested.TopLeft.Should().Be(CellName.Parse("A1"));
-        tested.BottomRight.Should().Be(CellName.Parse("A1048576"));
-    }
-
-    /// <summary>TryParseはシート名付き単一セル参照を単一セル範囲として変換します。</summary>
-    [Fact]
-    public void TryParseはシート名付き単一セル参照を単一セル範囲として変換します()
-    {
-        CellRangeReference.TryParse("Sheet1!A1", out var tested).Should().BeTrue();
-
-        tested.SheetName.Should().Be("Sheet1");
-        tested.TopLeft.Should().Be(CellName.Parse("A1"));
-        tested.BottomRight.Should().Be(CellName.Parse("A1"));
-    }
-
-    /// <summary>TryParseは単一セル参照を単一セル範囲として変換します。</summary>
-    [Fact]
-    public void TryParseは単一セル参照を単一セル範囲として変換します()
-    {
-        CellRangeReference.TryParse("A1", out var tested).Should().BeTrue();
-
-        tested.SheetName.Should().BeNull();
-        tested.TopLeft.Should().Be(CellName.Parse("A1"));
-        tested.BottomRight.Should().Be(CellName.Parse("A1"));
-    }
-
-    /// <summary>TryParseはシート名付き絶対セル参照を相対参照の単一セル範囲へ正規化します。</summary>
-    [Fact]
-    public void TryParseはシート名付き絶対セル参照を相対参照の単一セル範囲へ正規化します()
-    {
-        CellRangeReference.TryParse("Sheet1!$A$1", out var tested).Should().BeTrue();
-
-        tested.SheetName.Should().Be("Sheet1");
-        tested.TopLeft.Should().Be(CellName.Parse("A1"));
-        tested.BottomRight.Should().Be(CellName.Parse("A1"));
-    }
-
-    /// <summary>TryParseは絶対セル参照を相対参照の単一セル範囲へ正規化します。</summary>
-    [Fact]
-    public void TryParseは絶対セル参照を相対参照の単一セル範囲へ正規化します()
-    {
-        CellRangeReference.TryParse("$A$1", out var tested).Should().BeTrue();
-
-        tested.SheetName.Should().BeNull();
-        tested.TopLeft.Should().Be(CellName.Parse("A1"));
-        tested.BottomRight.Should().Be(CellName.Parse("A1"));
+        AssertParsedRange(tested, sheetName, topLeft, bottomRight);
     }
 
     /// <summary>ParseはA1形式でない範囲参照を指定した場合に<see cref="FormatException"/> が報告されることを確認します。</summary>
@@ -175,5 +140,13 @@ public class CellRangeReferenceのテスト
         string reference)
     {
         CellRangeReference.TryParse(reference, out _).Should().BeFalse();
+    }
+
+    /// <summary>解析したシート名と始点・終点を、期待するシート名とセル番地に照合します。</summary>
+    static void AssertParsedRange(CellRangeReference tested, string? sheetName, string topLeft, string bottomRight)
+    {
+        tested.SheetName.Should().Be(sheetName);
+        tested.TopLeft.ToString().Should().Be(topLeft);
+        tested.BottomRight.ToString().Should().Be(bottomRight);
     }
 }

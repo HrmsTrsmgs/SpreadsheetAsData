@@ -9,6 +9,9 @@ $solutionPath = Join-Path $repositoryRoot "CSharp\SpreadsheetAsData.slnx"
 . (Join-Path $PSScriptRoot "Invoke-Dotnet.ps1")
 
 & (Join-Path $PSScriptRoot "Test-DevelopmentEnvironment.ps1")
+if ($LASTEXITCODE -ne 0) {
+    exit $LASTEXITCODE
+}
 
 Push-Location $repositoryRoot
 try {

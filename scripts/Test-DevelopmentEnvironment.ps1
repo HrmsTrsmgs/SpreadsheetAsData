@@ -21,46 +21,33 @@ function Write-CheckResult {
     }
 }
 
-function Get-CommandText {
-    param([string]$Name)
+function Test-RequiredCommand {
+    param(
+        [string]$Name,
+        [string]$Label,
+        [string]$MissingMessage
+    )
 
-    $command = Get-Command $Name -ErrorAction SilentlyContinue
-
-    if ($null -eq $command) {
-        return $null
+    $commandPath = (Get-Command $Name -ErrorAction SilentlyContinue).Source
+    $available = $null -ne $commandPath
+    $message = if ($available) {
+        "${Name}: $commandPath"
+    } else {
+        $MissingMessage
     }
 
-    return $command.Source
+    Write-CheckResult $Label $available $message
+    return $available
 }
 
-$pwshPath = Get-CommandText "pwsh"
-Write-CheckResult `
-    "PowerShell 7" `
-    ($null -ne $pwshPath) `
-    ($(if ($null -eq $pwshPath) {
-        "pwsh が見つかりません。winget install --id Microsoft.PowerShell -e などでインストールしてください。"
-    }
-    else {
-        "pwsh: $pwshPath"
-    }))
+$null = Test-RequiredCommand "pwsh" "PowerShell 7" "pwsh が見つかりません。winget install --id Microsoft.PowerShell -e などでインストールしてください。"
 
 Write-CheckResult `
     "Current shell" `
     ($PSVersionTable.PSVersion.Major -ge 7) `
     "current: $($PSVersionTable.PSVersion)。このリポジトリのPowerShellスクリプトは pwsh -NoProfile -File <script> で実行してください。"
 
-$dotnetPath = Get-CommandText "dotnet"
-Write-CheckResult `
-    ".NET SDK" `
-    ($null -ne $dotnetPath) `
-    ($(if ($null -eq $dotnetPath) {
-        "dotnet が見つかりません。.NET 11 SDKをインストールしてください。"
-    }
-    else {
-        "dotnet: $dotnetPath"
-    }))
-
-if ($null -ne $dotnetPath) {
+if (Test-RequiredCommand "dotnet" ".NET SDK" "dotnet が見つかりません。.NET 11 SDKをインストールしてください。") {
     $dotnetSdks = dotnet --list-sdks
     $dotnet11Sdks = @(
         $dotnetSdks |
@@ -78,17 +65,6 @@ if ($null -ne $dotnetPath) {
         }))
 }
 
-$gitPath = Get-CommandText "git"
-Write-CheckResult `
-    "Git" `
-    ($null -ne $gitPath) `
-    ($(if ($null -eq $gitPath) {
-        "git が見つかりません。"
-    }
-    else {
-        "git: $gitPath"
-    }))
+$null = Test-RequiredCommand "git" "Git" "git が見つかりません。"
 
-if ($failed) {
-    exit 1
-}
+exit ([int]$failed)

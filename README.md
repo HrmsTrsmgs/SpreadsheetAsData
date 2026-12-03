@@ -294,7 +294,7 @@ book.SaveAs("updated-orders.xlsx");
 
 `Save()` は一時ファイルへの書き出しを済ませてから元のファイルを置換し、正常終了時に保存が完了します。置換時に元ファイルの保持を一時解除するため、その間に別のプロセスが書き込んだり変更したりするのを検出・防止できるとは限りません。
 
-`Stream` から開いたブックには `SaveAs` を使います。この場合に `Save()` を呼ぶと、入力Streamを変更する前に `NotSupportedException` が発生します。`Close()` と `Dispose()` はリソースを解放します。呼び出し側が渡したStreamは引き続き呼び出し側が管理し、保存は明示的に行います。
+`Stream` から開いたブックには `SaveAs` を使います。この場合に `Save()` を呼ぶと、入力Streamを変更する前に `NotSupportedException` が発生します。`Close()` と `Dispose()` はリソースを解放します。入力 `Stream` は呼び出し側が管理します。ブックを使い終えるまで入力を開いておき、先にブックを破棄してから入力 `Stream` を破棄してください。保存は明示的に行います。
 
 別の `MemoryStream` に保存して読み直す例です。ダウンロードやHTTPレスポンスへの転送は呼び出し側で行います。
 
@@ -305,7 +305,7 @@ output.Position = 0;
 using var saved = Workbook.Open(output);
 ```
 
-現在確認済みの出力先は`MemoryStream`です。現在位置によらず先頭から保存し、既存内容を置き換えて古い末尾を残しません。保存後の`Position`は保証しないため、読み直す側で先頭へ戻してください。入力と同じStreamインスタンスへの保存は、書き込み前に`NotSupportedException`で拒否します。出力途中の失敗は例外として通知し、元ファイル・元Streamは変更せず、出力Streamも閉じません。出力先には途中までの内容が残り得るため、巻き戻しは保証しません。
+出力先には読み取りと書き込みが可能なStreamを指定してください。`FileStream` を使う場合は `FileAccess.ReadWrite` で開きます。現在位置によらず先頭から保存し、既存内容を置き換えて古い末尾を残しません。保存後の`Position`は保証しないため、読み直す側で先頭へ戻してください。入力と同じStreamインスタンスへの保存は、書き込み前に`NotSupportedException`で拒否します。出力途中の失敗は例外として通知し、元ファイル・元Streamは変更せず、出力Streamも閉じません。出力先には途中までの内容が残り得るため、巻き戻しは保証しません。
 別Streamへの保存は元ファイル・元Streamを変更せず、各出力は保存時点の内容を保持します。出力Streamは呼び出し側で破棄してください。書き込み不可の出力先は、内容を変更する前に`NotSupportedException`で拒否します。
 Stream入力からファイルへ保存する例は、[サンプルの説明](samples/TableReadingSample/README.md#streamから開いて編集する場合)を参照してください。
 
@@ -385,9 +385,9 @@ SampleProject/
 このAPIはC#ソース文字列の配列を返します。
 MSBuild連携も同じ生成処理と診断処理を使用します。
 
-MSBuild連携では、生成Book型の引数なしコンストラクターは `AppContext.BaseDirectory` からプロジェクト相対パスのExcelファイルを開きます。
+MSBuild連携では、生成Book型の引数なしコンストラクターは `AppContext.BaseDirectory` を基準に、出力先にコピーされたExcelファイルを開きます。
 生成Book型を別プロジェクトから使う場合は、利用側アプリの実行先に同じ相対パスでExcelファイルを配置するか、`Open(path)` で明示的に開いてください。
-生成Bookの `Open(path)` / `Open(stream)` は既定で生成元との構造を照合します。欠落した書き込み先を許容する場合は `allowMissingTargets: true` を指定してください。この指定で開いた生成Bookの `Replace(data)` は、存在しないテーブルや列への書き込みを飛ばします。
+生成Bookの `Open(path)` / `Open(stream)` は既定で生成元との構造を照合します。必要なExcelテーブルはブック全体から名前で照合するため、同じ名前と必要な列を保って別のシートへ移動しても開けます。欠落した書き込み先を許容する場合は `allowMissingTargets: true` を指定してください。この指定で開いた生成Bookの `Replace(data)` は、存在しないテーブルや列への書き込みを飛ばします。
 生成前に検出できる名前衝突や無効名は `WorkbookWrapperGenerator.GenerateDiagnostics` で確認できます。
 詳しい規則は [型付き読み書き](docs/typed-reading.md) を参照してください。
 

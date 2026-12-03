@@ -47,7 +47,7 @@ static class CodeGenerationOptionNames
         /// <summary>
         /// Excelテーブル列に対応する生成プロパティ名を決定します。
         /// </summary>
-        internal string TableColumn(Table table, TableColumn column) =>
-            self.GeneratedName(table.Name, column.Name);
+        internal string TableColumn(TableColumn column) =>
+            self.GeneratedName(column.Table.Name, column.Name);
     }
 }

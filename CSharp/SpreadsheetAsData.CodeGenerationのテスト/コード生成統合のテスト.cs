@@ -4,22 +4,32 @@ using Xunit;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
 
-/// <summary>Excelファイルと生成設定を入力に、利用できるC#ソースと診断結果を取得できることを検証します。</summary>
-public sealed class コード生成統合のテスト
+/// <summary>Excelブックから生成されるC#ソース、診断、および生成コードの公開契約を検証します。</summary>
+public sealed partial class WorkbookWrapperGeneratorのテスト : IDisposable
 {
-    /// <summary>「統合」ブックを生成器の入力として使うためのパスです。</summary>
+    /// <summary>Book、Sheet、Tableの基本構造を確認する生成元です。</summary>
+    const string BasicStructureExcelFilePath = @"TestData\コード生成\BasicStructure.xlsx";
+
+    /// <summary>複数の型を含むコードを同じ設定で生成するケースの入力です。</summary>
     const string IntegratedExcelFilePath = @"TestData\コード生成\統合.xlsx";
+
+    /// <summary>ブックとシートの定義名を持ち、生成メンバー名が衝突しない入力です。</summary>
+    const string DefinedNamesExcelFilePath = @"TestData\コード生成\衝突なし\定義名.xlsx";
+
+    /// <summary>生成元の変更や保存を検証する一時ファイルを管理します。</summary>
+    readonly TemporaryExcelFiles temporaryFiles = new();
+
+    /// <summary>テストで確保したファイルを片付けます。</summary>
+    public void Dispose() => temporaryFiles.Dispose();
 
     /// <summary>指定した名前空間へすべての型を生成します。</summary>
     [Fact]
     public void 指定した名前空間へすべての型を生成します()
     {
         var generatedTypes =
-            GeneratedCodeInspection
-                .AssemblyFrom(
-                    GeneratedCodeInspection.GenerateSources(
-                        IntegratedExcelFilePath,
-                        options => options.Namespace = "Generated.Custom"))
+            GeneratedCodeInspection.CompileAssembly(
+                IntegratedExcelFilePath,
+                options => options.Namespace = "Generated.Custom")
                 .DefinedTypes
                 .ToArray();
 
@@ -34,10 +44,7 @@ public sealed class コード生成統合のテスト
     [Fact]
     public void 基本的なExcelファイルからコンパイルできるソースを生成します()
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    IntegratedExcelFilePath))
+        GeneratedCodeInspection.CompileAssembly(IntegratedExcelFilePath)
             .Should().NotBeNull();
     }
 

@@ -46,6 +46,16 @@ public sealed class DefinedName
     /// </summary>
     public Worksheet? Worksheet { get; }
 
+    /// <summary>参照内容を判定します。セルの値や保存済みキャッシュは取得しません。</summary>
+    internal DefinedNameKind Kind =>
+        range is not null
+            ? DefinedNameKind.LocalRange
+        : externalValue is not null
+            ? DefinedNameKind.ExternalReference
+        : constantValue is not null
+            ? DefinedNameKind.Constant
+        : DefinedNameKind.Expression;
+
     /// <summary>
     /// 定義名が表すセル範囲を取得します。セル範囲を表さない定義名では取得できません。
     /// </summary>
@@ -83,4 +93,17 @@ public sealed class DefinedName
     /// </summary>
     /// <returns>Excel 上の定義名。</returns>
     public override string ToString() => Name;
+}
+
+/// <summary>定義名の解決先の種類を表します。</summary>
+enum DefinedNameKind
+{
+    /// <summary>現在のブック内のセルまたは範囲を参照します。</summary>
+    LocalRange,
+    /// <summary>別ブック内の範囲を参照します。</summary>
+    ExternalReference,
+    /// <summary>数値、文字列、真偽値の定数を保持します。</summary>
+    Constant,
+    /// <summary>定義名自体が式であり、取得できる値がありません。</summary>
+    Expression
 }

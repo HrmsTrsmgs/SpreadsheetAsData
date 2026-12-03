@@ -1,20 +1,13 @@
 # coding: UTF-8
 
-require 'spec_helper'
-require 'package'
+require_relative 'spec_helper'
 
 describe PackagePart do
-  let(:package){ Package.open(TestFile.book1_path) }
+  let(:package) { test_files.open_package('Book1.xlsx') }
   subject { package.part('xl/workbook.xml') }
   let(:printer_settings1){ package.part('xl/printerSettings/printerSettings1.bin')}
-  let(:written){ Package.open(TestFile.book1_copy_path) }
+  let(:written) { test_files.open_package(test_files.copy('Book1.xlsx')) }
   let(:written_part){ written.part('xl/workbook.xml') }
-
-  after do
-    package.close
-    written.close
-    TestFile.close
-  end
 
   describe '#part_uri' do
     it 'で指定したパートURIが取得できます。' do
@@ -66,15 +59,21 @@ describe PackagePart do
     end
 
     it 'は同じリレーションをIDとタグのどちらで取得しても同じパートを返します。' do
-      tag = REXML::Element.new('sheet')
-      tag.attributes['r:id'] = 'rId2'
+      tag = arrange_sheet_tag('rId2')
+
       subject.relation(tag).should equal subject.relation('rId2')
     end
 
     it 'はRelation IDを含むタグを受け付け、該当する結果を一つ返します。' do
-      tag = REXML::Element.new('sheet')
-      tag.attributes['r:id'] = 'rId3'
+      tag = arrange_sheet_tag('rId3')
+
       subject.relation(tag).part_uri.should == 'xl/worksheets/sheet3.xml'
+    end
+
+    def arrange_sheet_tag(relation_id)
+      tag = REXML::Element.new('sheet')
+      tag.attributes['r:id'] = relation_id
+      tag
     end
   end
 end

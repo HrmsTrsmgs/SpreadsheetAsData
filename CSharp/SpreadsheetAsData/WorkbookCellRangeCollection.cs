@@ -11,19 +11,10 @@ public class WorkbookCellRangeCollection
     readonly Workbook book;
 
     /// <summary>
-    /// 同じ定義名から取得した範囲の同一性を保持します。
-    /// </summary>
-    readonly NamedRangeCache namedRangeCache;
-
-    /// <summary>
     /// ブックの範囲参照へのアクセスを構成します。
     /// </summary>
     /// <param name="book">範囲参照を解決するブック。</param>
-    internal WorkbookCellRangeCollection(Workbook book)
-    {
-        this.book = book;
-        namedRangeCache = new(name => book.FindNamedRange(name));
-    }
+    internal WorkbookCellRangeCollection(Workbook book) => this.book = book;
 
     /// <summary>
     /// 定義名、またはシート名付きA1形式の範囲参照からセル範囲を取得します。
@@ -35,7 +26,7 @@ public class WorkbookCellRangeCollection
     {
         get
         {
-            if (namedRangeCache.Find(reference) is { } namedRange)
+            if (book.NamedRanges.Find(reference) is { } namedRange)
             {
                 return namedRange;
             }

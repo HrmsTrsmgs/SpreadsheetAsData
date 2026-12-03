@@ -40,6 +40,8 @@ book.Tables["注文一覧"].Rows.First()["数量"].Value = 3;
 book.SaveAs("updated-orders.xlsx");
 ```
 
+この例ではスコープを抜けるとブックが先に破棄され、その後で入力Streamが破棄されます。ブックを使っている間は、入力Streamを開いたままにしてください。
+
 Streamから開いた場合、`Save()`は元Streamの内容を変更する前に`NotSupportedException`を投げます。
 `Close()` / `Dispose()`も保存せず、渡したStream自体は閉じません。
 `SaveAs(Stream)`で空の`MemoryStream`へも出力できます。上の例は`SaveAs(path)`でファイルへ保存します。Stream出力の例と制約は[README](../../README.md)を参照してください。

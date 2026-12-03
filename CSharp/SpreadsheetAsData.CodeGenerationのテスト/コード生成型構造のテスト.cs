@@ -4,16 +4,8 @@ using Xunit;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
 
-/// <summary>生成された型の名前、所属、継承関係と、利用側からコンパイルできることを検証します。</summary>
-public sealed class コード生成型構造のテスト
+public sealed partial class WorkbookWrapperGeneratorのテスト
 {
-    /// <summary>「BasicStructure」ブックを生成器の入力として使うためのパスです。</summary>
-    const string BasicStructureExcelFilePath = @"TestData\コード生成\BasicStructure.xlsx";
-    /// <summary>「統合」ブックを生成器の入力として使うためのパスです。</summary>
-    const string IntegratedExcelFilePath = @"TestData\コード生成\統合.xlsx";
-    /// <summary>生成メンバー名が衝突しない定義名のブックです。</summary>
-    const string DefinedNamesExcelFilePath = @"TestData\コード生成\衝突なし\定義名.xlsx";
-
     /// <summary>エスケープ表記や書式文字を含む行データ型が既存の参照先と同名でもコンパイルできます。</summary>
     /// <param name="generatedName">このケースで検証する生成後のC#名。</param>
     /// <param name="identifier">エスケープや書式文字を除いた識別子名。</param>
@@ -24,11 +16,9 @@ public sealed class コード生成型構造のテスト
         string generatedName,
         string identifier)
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    BasicStructureExcelFilePath,
-                    options => options.NameMappings = new() { ["sales_detail"] = generatedName }))
+        GeneratedCodeInspection.CompileAssembly(
+            BasicStructureExcelFilePath,
+            options => options.NameMappings = new() { ["sales_detail"] = generatedName })
             .DefinedTypes.Select(it => it.Name)
             .Should().Contain(identifier);
     }
@@ -37,11 +27,9 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 属性クラスと同名の行データ型もコンパイルできます()
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    BasicStructureExcelFilePath,
-                    options => options.NameMappings = new() { ["sales_detail"] = "SpreadsheetNameAttribute" }))
+        GeneratedCodeInspection.CompileAssembly(
+            BasicStructureExcelFilePath,
+            options => options.NameMappings = new() { ["sales_detail"] = "SpreadsheetNameAttribute" })
             .DefinedTypes.Select(it => it.Name)
             .Should().Contain("SpreadsheetNameAttribute");
     }
@@ -50,16 +38,14 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 定義名の属性も属性クラスと同名の行データ型があってもコンパイルできます()
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    DefinedNamesExcelFilePath,
-                    options => options.NameMappings =
-                        new()
-                        {
-                            ["sales_detail"] = "SpreadsheetNameAttribute",
-                            ["book.main_cell"] = "Title"
-                        }))
+        GeneratedCodeInspection.CompileAssembly(
+            DefinedNamesExcelFilePath,
+            options => options.NameMappings =
+                new()
+                {
+                    ["sales_detail"] = "SpreadsheetNameAttribute",
+                    ["book.main_cell"] = "Title"
+                })
             .DefinedTypes.Select(it => it.Name)
             .Should().Contain("SpreadsheetNameAttribute");
     }
@@ -77,11 +63,9 @@ public sealed class コード生成型構造のテスト
     [InlineData("InvalidDataException")]
     public void 既存の型や名前空間と同名の行データ型もコンパイルできます(string generatedName)
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    BasicStructureExcelFilePath,
-                    options => options.NameMappings = new() { ["sales_detail"] = generatedName }))
+        GeneratedCodeInspection.CompileAssembly(
+            BasicStructureExcelFilePath,
+            options => options.NameMappings = new() { ["sales_detail"] = generatedName })
             .DefinedTypes.Select(it => it.Name)
             .Should().Contain(generatedName);
     }
@@ -93,12 +77,10 @@ public sealed class コード生成型構造のテスト
     [InlineData("AppContext")]
     public void 既存の型と同名のシートプロパティもコンパイルできます(string generatedName)
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    BasicStructureExcelFilePath,
-                    options => options.NameMappings = new() { ["SalesData"] = generatedName }))
-            .GeneratedType("BasicStructureBook")
+        GeneratedCodeInspection.CompileBookType(
+            BasicStructureExcelFilePath,
+            "BasicStructureBook",
+            options => options.NameMappings = new() { ["SalesData"] = generatedName })
             .GetProperty(generatedName).Should().NotBeNull();
     }
 
@@ -109,12 +91,10 @@ public sealed class コード生成型構造のテスト
     [InlineData("AppContext")]
     public void 既存の型と同名の定義名プロパティもコンパイルできます(string generatedName)
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    DefinedNamesExcelFilePath,
-                    options => options.NameMappings = new() { ["book.main_cell"] = generatedName }))
-            .GeneratedType("定義名Book")
+        GeneratedCodeInspection.CompileBookType(
+            DefinedNamesExcelFilePath,
+            "定義名Book",
+            options => options.NameMappings = new() { ["book.main_cell"] = generatedName })
             .GetProperty(generatedName).Should().NotBeNull();
     }
 
@@ -128,9 +108,7 @@ public sealed class コード生成型構造のテスト
         string excelFilePath,
         string generatedTypeName)
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(excelFilePath))
+        GeneratedCodeInspection.CompileAssembly(excelFilePath)
             .DefinedTypes
             .Select(it => it.Name)
             .Should().Contain(generatedTypeName);
@@ -146,9 +124,7 @@ public sealed class コード生成型構造のテスト
         string excelFilePath,
         string generatedTypeName)
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(excelFilePath))
+        GeneratedCodeInspection.CompileAssembly(excelFilePath)
             .DefinedTypes
             .Select(it => it.Name)
             .Should().Contain(generatedTypeName);
@@ -158,11 +134,7 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたBook型はWorkbookを継承します()
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    BasicStructureExcelFilePath))
-            .GeneratedType("BasicStructureBook")
+        GeneratedCodeInspection.CompileBookType(BasicStructureExcelFilePath, "BasicStructureBook")
             .Should().BeAssignableTo<Workbook>();
     }
 
@@ -171,11 +143,7 @@ public sealed class コード生成型構造のテスト
     public void 生成されたBook型は指定ファイルを開く静的Openメソッドを公開します()
     {
         var tested =
-            GeneratedCodeInspection
-                .AssemblyFrom(
-                    GeneratedCodeInspection.GenerateSources(
-                        BasicStructureExcelFilePath))
-                .GeneratedType("BasicStructureBook")
+            GeneratedCodeInspection.CompileBookType(BasicStructureExcelFilePath, "BasicStructureBook")
                 .GetMethod("Open", [typeof(string)]);
 
         tested.Should().NotBeNull();
@@ -192,10 +160,7 @@ public sealed class コード生成型構造のテスト
     public void 生成されたSheet型はワークシート名に対応する型名で生成します(
         string generatedTypeName)
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    BasicStructureExcelFilePath))
+        GeneratedCodeInspection.CompileAssembly(BasicStructureExcelFilePath)
             .DefinedTypes
             .Select(it => it.Name)
             .Should().Contain(generatedTypeName);
@@ -205,10 +170,7 @@ public sealed class コード生成型構造のテスト
     [Fact]
     public void 生成されたSheet型はWorksheetを継承します()
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    BasicStructureExcelFilePath))
+        GeneratedCodeInspection.CompileAssembly(BasicStructureExcelFilePath)
             .GeneratedType("SalesDataSheet")
             .Should().BeAssignableTo<Worksheet>();
     }
@@ -223,10 +185,7 @@ public sealed class コード生成型構造のテスト
         string excelTableName,
         string generatedTypeName)
     {
-        GeneratedCodeInspection
-            .AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(
-                    BasicStructureExcelFilePath))
+        GeneratedCodeInspection.CompileAssembly(BasicStructureExcelFilePath)
             .DefinedTypes
             .Select(it => it.Name)
             .Should().Contain(
@@ -246,8 +205,7 @@ public sealed class コード生成型構造のテスト
         string rowTypeName)
     {
         var generatedAssembly =
-            GeneratedCodeInspection.AssemblyFrom(
-                GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath));
+            GeneratedCodeInspection.CompileAssembly(BasicStructureExcelFilePath);
 
         var tested = generatedAssembly.GeneratedType(generatedTypeName).BaseType;
 
@@ -262,10 +220,7 @@ public sealed class コード生成型構造のテスト
     public void 生成された行データ型はTableRowを継承しないPOCOです()
     {
         var dataType =
-            GeneratedCodeInspection
-                .AssemblyFrom(
-                    GeneratedCodeInspection.GenerateSources(
-                        BasicStructureExcelFilePath))
+            GeneratedCodeInspection.CompileAssembly(BasicStructureExcelFilePath)
                 .GeneratedType("SalesDetail");
 
         dataType.BaseType.Should().Be<object>();
@@ -277,10 +232,7 @@ public sealed class コード生成型構造のテスト
     public void 生成された行データ型の列プロパティはpublicなgetterとsetterを持ちます()
     {
         var tested =
-            GeneratedCodeInspection
-                .AssemblyFrom(
-                    GeneratedCodeInspection.GenerateSources(
-                        BasicStructureExcelFilePath))
+            GeneratedCodeInspection.CompileAssembly(BasicStructureExcelFilePath)
                 .GeneratedType("SalesDetail")
                 .GetProperty("CustomerId");
 
@@ -293,95 +245,38 @@ public sealed class コード生成型構造のテスト
         tested.SetMethod.IsPublic.Should().BeTrue();
     }
 
-    /// <summary>生成されたBook型は別ファイルのpartial定義と共にコンパイルできます。</summary>
-    [Fact]
-    public void 生成されたBook型は別ファイルのpartial定義と共にコンパイルできます()
+    /// <summary>生成された型と利用者のpartial宣言が同じ型を構成することを確認します。</summary>
+    /// <param name="typeName">利用者がpartial宣言を追加する生成型の名前。</param>
+    /// <param name="workbookMember">生成された型から使えるメンバーの名前。</param>
+    [Theory]
+    [InlineData("BasicStructureBook", "SalesData")]
+    [InlineData("SalesDataSheet", "SalesDetail")]
+    [InlineData("SalesDetailTable", "Range")]
+    [InlineData("SalesDetail", "CustomerId")]
+    public void 生成された型は別ファイルのpartial定義と共にコンパイルできます(
+        string typeName,
+        string workbookMember)
     {
-        GeneratedSourceCompiler
-            .Compile(
-                [
-                    .. GeneratedCodeInspection.GenerateSources(
-                        BasicStructureExcelFilePath),
-                    """
-                    namespace Generated;
+        var sources = ArrangeFor生成された型は別ファイルのpartial定義と共にコンパイルできます(typeName);
 
-                    public partial class BasicStructureBook
-                    {
-                        public bool AddedByUser => true;
-                    }
-                    """
-                ])
-            .GeneratedType("BasicStructureBook")
-            .GetProperty("AddedByUser")
-            .Should().NotBeNull();
+        var tested = GeneratedSourceCompiler.Compile(sources).GeneratedType(typeName);
+
+        var members = tested.GetMembers().Select(it => it.Name);
+        members.Should().Contain("AddedByUser");
+        members.Should().Contain(workbookMember);
     }
 
-    /// <summary>生成されたSheet型は別ファイルのpartial定義と共にコンパイルできます。</summary>
-    [Fact]
-    public void 生成されたSheet型は別ファイルのpartial定義と共にコンパイルできます()
-    {
-        GeneratedSourceCompiler
-            .Compile(
-                [
-                    .. GeneratedCodeInspection.GenerateSources(
-                        BasicStructureExcelFilePath),
-                    """
-                    namespace Generated;
+    /// <summary>生成コードと、同じ型にメンバーを追加する利用者側のpartial宣言を別々のソースとして用意します。</summary>
+    static string[] ArrangeFor生成された型は別ファイルのpartial定義と共にコンパイルできます(string typeName) =>
+        [
+            .. GeneratedCodeInspection.GenerateSources(BasicStructureExcelFilePath),
+            $$"""
+            namespace Generated;
 
-                    public partial class SalesDataSheet
-                    {
-                        public bool AddedByUser => true;
-                    }
-                    """
-                ])
-            .GeneratedType("SalesDataSheet")
-            .GetProperty("AddedByUser")
-            .Should().NotBeNull();
-    }
-
-    /// <summary>生成されたTable型は別ファイルのpartial定義と共にコンパイルできます。</summary>
-    [Fact]
-    public void 生成されたTable型は別ファイルのpartial定義と共にコンパイルできます()
-    {
-        GeneratedSourceCompiler
-            .Compile(
-                [
-                    .. GeneratedCodeInspection.GenerateSources(
-                        BasicStructureExcelFilePath),
-                    """
-                    namespace Generated;
-
-                    public partial class SalesDetailTable
-                    {
-                        public bool AddedByUser => true;
-                    }
-                    """
-                ])
-            .GeneratedType("SalesDetailTable")
-            .GetProperty("AddedByUser")
-            .Should().NotBeNull();
-    }
-
-    /// <summary>生成された行データ型は別ファイルのpartial定義と共にコンパイルできます。</summary>
-    [Fact]
-    public void 生成された行データ型は別ファイルのpartial定義と共にコンパイルできます()
-    {
-        GeneratedSourceCompiler
-            .Compile(
-                [
-                    .. GeneratedCodeInspection.GenerateSources(
-                        BasicStructureExcelFilePath),
-                    """
-                    namespace Generated;
-
-                    public partial class SalesDetail
-                    {
-                        public bool AddedByUser => true;
-                    }
-                    """
-                ])
-            .GeneratedType("SalesDetail")
-            .GetProperty("AddedByUser")
-            .Should().NotBeNull();
-    }
+            public partial class {{typeName}}
+            {
+                public bool AddedByUser => true;
+            }
+            """
+        ];
 }

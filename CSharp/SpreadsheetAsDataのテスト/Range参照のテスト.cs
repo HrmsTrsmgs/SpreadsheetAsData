@@ -14,6 +14,11 @@ public class Range参照のテスト : IDisposable
     readonly Worksheet sheet2;
     /// <summary>元のテストデータを変更せず、書き込みや保存を確認するための作業ファイルを管理します。</summary>
     readonly TemporaryExcelFiles temporaryFiles = new();
+    /// <summary>値を書き込むテストでのみ開く、Book1の一時コピーです。</summary>
+    Workbook? editableDataBook;
+    /// <summary>数値と真偽値が並ぶ範囲を持つ、編集用の共通シートです。</summary>
+    Worksheet EditableDataSheet =>
+        (editableDataBook ??= Workbook.Open(temporaryFiles.Copy("Book1.xlsx"))).Sheets["いろいろなデータ"];
 
     /// <summary>定義名を含むブックを開き、シートローカルの参照に使うSheet2を取得します。</summary>
     public Range参照のテスト()
@@ -26,6 +31,7 @@ public class Range参照のテスト : IDisposable
     public void Dispose()
     {
         book.Dispose();
+        editableDataBook?.Dispose();
         temporaryFiles.Dispose();
         GC.SuppressFinalize(this);
     }
@@ -37,6 +43,15 @@ public class Range参照のテスト : IDisposable
         var tested = sheet2.Range["C32:D36"];
 
         tested.Should().BeSameAs(sheet2.Range["C32", "D36"]);
+    }
+
+    /// <summary>A1形式の範囲参照の後ろに改行があるとWorksheetのRangeは失敗します。</summary>
+    [Fact]
+    public void Rangeは末尾に改行がある範囲参照を拒否します()
+    {
+        Action tested = () => _ = sheet2.Range["C32:D36\n"];
+
+        tested.Should().Throw<FormatException>();
     }
 
     /// <summary>WorksheetのRangeはシート名付きA1形式の範囲参照から範囲を取得します。</summary>
@@ -309,37 +324,87 @@ public class Range参照のテスト : IDisposable
     [Fact]
     public void ValuesはA1形式の範囲へ行ごとの値を書き込めます()
     {
-        using var book = Workbook.Open(temporaryFiles.Copy("Book1.xlsx"));
-        var sheet = book.Sheets["いろいろなデータ"];
+        var sheet = EditableDataSheet;
 
         sheet.Range["A1:B2"].Values =
             [
                 [1, "a"],
-                [true, null]
+                [false, null]
             ];
 
         (sheet.Cells["A1"].Value as object).Should().Be(1d);
         (sheet.Cells["B1"].Value as object).Should().Be("a");
         (sheet.Cells["A2"].Value as object)
-            .Should().BeOfType<bool>().Which.Should().BeTrue();
+            .Should().BeOfType<bool>().Which.Should().BeFalse();
         (sheet.Cells["B2"].Value as object).Should().BeOfType<BlankValue>();
     }
 
-    /// <summary>Valuesは範囲サイズと値サイズが違う場合に<see cref="ArgumentException"/> が報告されることを確認します。</summary>
-    [Fact]
-    public void Valuesは範囲サイズと値サイズが違う場合に失敗します()
+    /// <summary>範囲や定義名で取得した空白と、明示的に変換した数値の0を区別して保存します。</summary>
+    /// <param name="useDefinedName">定義名で範囲を取得する場合はtrue。</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Valuesは空白の書き戻しと数値の0を区別して保存します(bool useDefinedName)
     {
-        using var tested = Workbook.Open(temporaryFiles.Copy("Book1.xlsx"));
+        var range = useDefinedName ? book.Range["book_cell"] : sheet2.Range["F33:F33"];
+        range.TopLeftCell.Value = null;
+        var blank = (BlankValue)range.Values.Single().Single()!;
 
-        var action =
-            () =>
-            {
-                tested.Sheets["いろいろなデータ"].Range["A1:B2"].Values =
-                    [
-                        ["a"]
-                    ];
-            };
+        range.Values = [[blank]];
+        using var blankFile = new MemoryStream();
+        book.SaveAs(blankFile);
 
-        action.Should().Throw<ArgumentException>();
+        range.Values = [[(double)blank]];
+        using var zeroFile = new MemoryStream();
+        book.SaveAs(zeroFile);
+
+        blankFile.Position = 0;
+        zeroFile.Position = 0;
+        using var blankBook = Workbook.Open(blankFile);
+        using var zeroBook = Workbook.Open(zeroFile);
+        ((object)blankBook.Sheets["Sheet2"].Cells["F33"].Value).Should().BeOfType<BlankValue>();
+        ((object)zeroBook.Sheets["Sheet2"].Cells["F33"].Value).Should().Be(0d);
+    }
+
+    /// <summary>行だけ足りない入力と、後続行の列だけ足りない入力を用意します。</summary>
+    public static TheoryData<string, string[][]> 寸法が足りない範囲入力 =>
+        new()
+        {
+            { "行数が不足", [["a", "b"]] },
+            { "第2行の列数が不足", [["a", "b"], ["c"]] }
+        };
+
+    /// <summary>書き込み全体の寸法が正しい場合に限り、既存のセル値を更新します。</summary>
+    /// <param name="condition">入力のどの寸法が不足しているか。</param>
+    /// <param name="values">A1:B2に書こうとする各行の値。</param>
+    [Theory]
+    [MemberData(nameof(寸法が足りない範囲入力))]
+    public void Valuesは範囲と寸法が違う場合に既存のセルを変更しません(
+        string condition,
+        string[][] values)
+    {
+        var sheet = EditableDataSheet;
+        var tested = sheet.Range["A1:B2"];
+
+        Action write = () => tested.Values = values;
+
+        write.Should().Throw<ArgumentException>("入力は{0}しているため", condition);
+        (sheet.Cells["A1"].Value as object).Should().Be(1.1);
+        (sheet.Cells["B1"].Value as object).Should().Be(2.2);
+        (sheet.Cells["A2"].Value as object).Should().Be(true);
+        (sheet.Cells["B2"].Value as object).Should().Be(false);
+    }
+
+    /// <summary>型付き範囲の端点を取得する際に既定座標を無効な参照として扱います。</summary>
+    /// <param name="topLeft">左上の端点を検証する場合はtrue。falseの場合は右下を検証します。</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void 型付き範囲の端点に既定座標を指定した場合は取得時に失敗します(bool topLeft)
+    {
+        var range = sheet2.Range[default(CellName), default(CellName)];
+        var action = () => topLeft ? range.TopLeftCell : range.BottomRightCell;
+
+        action.Should().Throw<FormatException>();
     }
 }

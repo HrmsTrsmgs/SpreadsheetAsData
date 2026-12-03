@@ -14,15 +14,12 @@ public class Tableのテスト : IDisposable
     readonly Workbook book;
     /// <summary>各テストが入力ブックから取得して検証する Table です。</summary>
     readonly Table tested;
-    /// <summary>行データ型との対応付けに使うExcelテーブルです。</summary>
-    readonly Table typedMappingTable;
 
     /// <summary>テーブル定義と行の列挙を検証するブックを開きます。</summary>
     public Tableのテスト()
     {
         book = Workbook.Open(TestFilePath);
         tested = book.Tables["型付き行マッピング"];
-        typedMappingTable = book.Tables["型付き行マッピング"];
     }
 
     /// <summary>このテストが開いたブックを閉じます。</summary>
@@ -123,6 +120,31 @@ public class Tableのテスト : IDisposable
         firstEnumeration[1].Should().BeSameAs(secondEnumeration[1]);
     }
 
+    /// <summary>既存のテーブル範囲内に書き込むと取得済みのTableにも行が現れます。</summary>
+    [Fact]
+    public void Rowsは既存のテーブル範囲内の書き込みを反映します()
+    {
+        var emptyTable = book.Tables["空行マッピング"];
+
+        emptyTable.Worksheet.Cells["A4"].Value = "追加データ";
+
+        emptyTable.Rows.Select(it => it.WorksheetRowIndex).Should().Equal(4u);
+    }
+
+    /// <summary>前に行が追加されても取得済みの行を保持し、行の位置を更新します。</summary>
+    [Fact]
+    public void Rowsは前に行を追加した後も同じ行を返します()
+    {
+        var emptyTable = book.Tables["空行マッピング"];
+        emptyTable.Worksheet.Cells["A4"].Value = "取得する行";
+        var fourthRow = emptyTable.Rows.Single();
+
+        emptyTable.Worksheet.Cells["A2"].Value = "前に追加する行";
+
+        emptyTable.Rows.Last().Should().BeSameAs(fourthRow);
+        fourthRow.Ordinal.Should().Be(1);
+    }
+
     /// <summary>Rowsはすべてのデータ行を列挙します。</summary>
     [Fact]
     public void Rowsはすべてのデータ行を列挙します()
@@ -165,7 +187,7 @@ public class Tableのテスト : IDisposable
     [Fact]
     public void EnumerateはReadTableで取得した型付きTableと同じ結果を列挙します()
     {
-        typedMappingTable.Enumerate<TestMappedRow>()
+        tested.Enumerate<TestMappedRow>()
             .Should().BeEquivalentTo(
                 book.ReadTable<TestMappedRow>("型付き行マッピング"),
                 options => options.WithStrictOrdering());

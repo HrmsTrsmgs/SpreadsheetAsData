@@ -1,9 +1,10 @@
 ﻿using Marimo.SpreadsheetAsData;
+using static Marimo.SpreadsheetAsData.CodeGeneration.WorkbookMemberSources;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration;
 
 /// <summary>
-/// 生成する型の名前、値から推論する型、生成名に隠されない参照型の表記を扱います。
+/// 生成する型の名前と、生成名に隠されない参照型の表記を扱います。
 /// </summary>
 static class GeneratedTypeNames
 {
@@ -36,62 +37,6 @@ static class GeneratedTypeNames
         $"{rowTypeName}Table";
 
     /// <summary>
-    /// 既存の型付きTableマッピングで読み込めるプロパティ型名を、列の値から決定します。
-    /// </summary>
-    internal static string ColumnPropertyTypeName(Table table, TableColumn column)
-    {
-        var values =
-            (
-                from row in table.Rows
-                select row[column].TypedValue
-            ).ToArray();
-
-        if (values.All(it => it is string or BlankValue))
-        {
-            return "string";
-        }
-
-        if (values.All(it => it is DateTime))
-        {
-            return "global::System.DateTime";
-        }
-
-        var nonBlankValues =
-            from value in values
-            where value is not BlankValue
-            select value;
-        var typeName =
-            nonBlankValues.All(CanConvertToInt32)
-                ? "int"
-            : nonBlankValues.All(it => it is double)
-                ? "double"
-            : nonBlankValues.All(it => it is bool)
-                ? "bool"
-            : "dynamic";
-
-        return typeName != "dynamic" && values.Any(it => it is BlankValue)
-            ? $"{typeName}?"
-            : typeName;
-
-        // セル値がintの範囲に収まる整数値かどうかを判定します。
-        static bool CanConvertToInt32(TypedValue value) =>
-            value is double number
-            && TableValueConversion.CanConvertToInt32(number);
-    }
-
-    /// <summary>
-    /// セルの現在値を表すC#プロパティ型名を返します。
-    /// </summary>
-    internal static string CellValueTypeName(TypedValue value) =>
-        value switch
-        {
-            string => "string",
-            double => "double",
-            bool => "bool",
-            _ => "dynamic"
-        };
-
-    /// <summary>
     /// 行データ型が参照先の型名を隠す場合だけ完全修飾し、それ以外は短い型名を返します。
     /// 式中ではBookのプロパティも型名を隠すため、シート名と定義名を確認します。
     /// その他の生成型には接尾辞が付くため、ここで扱う既存型名とは衝突しません。
@@ -107,8 +52,8 @@ static class GeneratedTypeNames
             book.Tables.Any(table => options.GeneratedName(table.Name).IdentifierValue == shortName)
                 || usedAsExpression && (
                     book.Sheets.Values.Any(sheet => options.GeneratedName(sheet.Name).IdentifierValue == shortName)
-                    || book.DefinedNames.Any(name => name.Worksheet is null
-                        && options.BookDefinedName(name).IdentifierValue == shortName));
+                    || BookScopedDefinedNames(book).Any(name =>
+                        options.BookDefinedName(name).IdentifierValue == shortName));
         return !isHidden
             ? shortName
         : typeName.Contains('.')

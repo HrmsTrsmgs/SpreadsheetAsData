@@ -22,4 +22,20 @@ public class EnumerableExtensionsのテスト
     {
         values.WithIndex(1).Should().Equal(("a", 1), ("b", 2), ("c", 3));
     }
+
+    /// <summary>要素がない列挙からは先頭要素を取得できません。</summary>
+    [Fact]
+    public void TryGetFirstは空の列挙でfalseを返します()
+    {
+        Enumerable.Empty<string>().TryGetFirst(out _).Should().BeFalse();
+    }
+
+    /// <summary>要素がある列挙の先頭にある値を返します。</summary>
+    [Fact]
+    public void TryGetFirstは列挙順の先頭を取得します()
+    {
+        values.TryGetFirst(out var first).Should().BeTrue();
+
+        first.Should().Be("a");
+    }
 }

@@ -1,23 +1,17 @@
 require 'fileutils'
+require 'tmpdir'
 
 require 'zip'
 require 'rexml/document'
 
 require_relative 'package_part'
+require_relative 'close_after_block'
 
 class Package
+  extend CloseAfterBlock
 
-  def self.open(file_path)
-    package = Package.new(file_path)
-    if block_given?
-      begin
-        yield package
-      ensure
-        package.close
-      end
-    else
-      package
-    end
+  def self.open(file_path, &block)
+    close_after_block(Package.new(file_path), &block)
   end
 
   # 開いたファイルのパスです。
@@ -28,24 +22,29 @@ class Package
     @file_path = file_path
     @initialized_parts = []
     @parts = {}
-    unzip_file
-    @file = File.open(slashed_file_path)
+    @extraction_directory = Dir.mktmpdir('spreadsheet-as-data')
+    begin
+      unzip_file
+      @file = File.open(slashed_file_path)
+    ensure
+      remove_extraction_directory unless @file
+    end
   end
 
   # ファイルの操作を終了し、ファイルを開放します。
   def close
     return if @closed
-    changed_parts = @initialized_parts.select(&:changed?)
-    changed_parts.each do |part|
-      File.write(unziped_dir_path + part.part_uri, part.xml_document.to_s)
-    end
-    @file.close
-    if changed_parts.any?
-      File.delete(slashed_file_path)
-      zip_file
-    end
-    FileUtils.remove_entry(unziped_dir_path) if Dir.exist?(unziped_dir_path)
+
     @closed = true
+    begin
+      save_changes
+    ensure
+      begin
+        @file.close unless @file.closed?
+      ensure
+        remove_extraction_directory
+      end
+    end
   end
 
   def root
@@ -68,6 +67,24 @@ class Package
   end
 
   private
+
+  def save_changes
+    changed_parts = @initialized_parts.select(&:changed?)
+    return if changed_parts.empty?
+
+    changed_parts.each do |part|
+      File.write(part_file_path(part.part_uri), part.xml_document.to_s)
+    end
+
+    original = File.expand_path(slashed_file_path)
+    Dir.mktmpdir('spreadsheet-as-data-save', File.dirname(original)) do |directory|
+      staged_archive = File.join(directory, File.basename(original))
+      zip_file(staged_archive)
+      @file.close
+      File.rename(staged_archive, original)
+    end
+  end
+
   def archive_as_document(path)
     File.open(part_file_path(path)) {|file| REXML::Document.new(file) }
   end
@@ -95,9 +112,8 @@ class Package
     end
   end
 
-  def zip_file
-
-    Zip::File.open(slashed_file_path, Zip::File::CREATE) do |zip_file|
+  def zip_file(destination)
+    Zip::File.open(destination, Zip::File::CREATE) do |zip_file|
     	Dir::glob(unziped_dir_path + "**/*", File::FNM_DOTMATCH).each do |src_path|
         next if ['.', '..'].include?(File.basename(src_path))
 
@@ -113,7 +129,11 @@ class Package
 
   # 編集用に解凍されたフォルダのパスを取得します。
   def unziped_dir_path
-    File.dirname(slashed_file_path) + "/tmp_" + File.basename(slashed_file_path) + "/"
+    File.join(@extraction_directory, '')
+  end
+
+  def remove_extraction_directory
+    FileUtils.remove_entry(@extraction_directory)
   end
 
   # Ruby上でファイルパスとして認識される、スラッシュ区切りのファイルパスを取得します。
@@ -126,9 +146,5 @@ class Package
   end
   def part_file_path(part_uri)
     part_path(part_uri)
-  end
-
-  def part_rels_file_path(part_uri)
-    File.dirname(part_file_path(part_uri)) + '/_rels/' + File.basename(part_file_path(part_uri)) + '.rels'
   end
 end

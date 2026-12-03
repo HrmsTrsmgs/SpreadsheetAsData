@@ -176,6 +176,6 @@ public partial struct CellName : IEquatable<CellName>
     /// <see cref="GeneratedRegexAttribute"/> で A1 形式の検証用正規表現を生成します。
     /// </summary>
     /// <returns>A1 形式のセル参照を検証する正規表現。</returns>
-    [GeneratedRegex(@"^(?<column>[A-Z]+)(?<row>\d+)$")]
+    [GeneratedRegex(@"\A(?<column>[A-Z]+)(?<row>\d+)\z")]
     private static partial Regex GeneratedCellNameRegex();
 }

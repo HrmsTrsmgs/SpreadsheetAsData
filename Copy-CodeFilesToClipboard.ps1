@@ -77,6 +77,7 @@ function Copy-CodeFilesToClipboard {
     }
 
     $builder = [System.Text.StringBuilder]::new()
+    $readCount = 0
 
     foreach ($file in $files) {
         $relativePath = $file.FullName.Substring($root.Length).TrimStart([char[]]"\/").Replace("\", "/")
@@ -97,6 +98,7 @@ function Copy-CodeFilesToClipboard {
             "===== END FILE: $relativePath ====="
         )
         [void]$builder.AppendLine()
+        $readCount++
     }
 
     $result = $builder.ToString()
@@ -104,9 +106,10 @@ function Copy-CodeFilesToClipboard {
     Set-Clipboard -Value $result
 
     Write-Host (
-        "{0}ファイル、{1:N0}文字をクリップボードへコピーしました。" -f
-        $files.Count,
-        $result.Length
+        "{0}ファイル、{1:N0}文字をクリップボードへコピーしました。読み込み失敗 {2}ファイル。" -f
+        $readCount,
+        $result.Length,
+        ($files.Count - $readCount)
     )
 
     if ($PassThru) {

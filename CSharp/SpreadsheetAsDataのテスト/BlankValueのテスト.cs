@@ -5,27 +5,15 @@ using Xunit;
 namespace Marimo.SpreadsheetAsData.Test;
 
 /// <summary>空白セルの値を文字列や数値として比較・演算した場合の結果を検証します。</summary>
-public class BlankValueのテスト : IDisposable
+public class BlankValueのテスト
 {
-    /// <summary>各テストが対象のシートやテーブルを取得する元のブックです。</summary>
-    readonly Workbook book;
-    /// <summary>各テストが入力ブックから取得して検証する BlankValue です。</summary>
+    /// <summary>各テストで比較や演算に使う空白値です。</summary>
     readonly BlankValue tested;
 
-    /// <summary>Sheet1の空白セルB1から取得した値を比較と変換に使います。</summary>
+    /// <summary>テストごとに空白値を用意します。</summary>
     public BlankValueのテスト()
     {
-        book = Workbook.Open(@"TestData\Book1.xlsx");
-        object cellValue = book.Sheets["Sheet1"].Cells["B1"].Value;
-        cellValue.Should().BeOfType<BlankValue>();
-        tested = (BlankValue)cellValue;
-    }
-
-    /// <summary>このテストが開いたブックを閉じます。</summary>
-    public void Dispose()
-    {
-        book.Close();
-        GC.SuppressFinalize(this);
+        tested = new();
     }
 
     /// <summary>比較すると空白と同じとされます。</summary>

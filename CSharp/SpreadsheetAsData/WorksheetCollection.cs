@@ -61,7 +61,7 @@ public class WorksheetCollection : IReadOnlyList<Worksheet>, IReadOnlyDictionary
     /// </summary>
     /// <param name="key">確認するワークシート名。</param>
     /// <returns>存在する場合は true。</returns>
-    public bool ContainsKey(string key) => Keys.Contains(key);
+    public bool ContainsKey(string key) => FindByName(key).Any();
 
     /// <summary>
     /// 指定した名前のワークシートを取得します。
@@ -71,15 +71,21 @@ public class WorksheetCollection : IReadOnlyList<Worksheet>, IReadOnlyDictionary
     /// <returns>指定した名前のワークシートが存在する場合は true。</returns>
     public bool TryGetValue(string key, [MaybeNullWhen(false)] out Worksheet value)
     {
-        value =
-            (
-                from item in items
-                where item.Name == key
-                select item
-            ).SingleOrDefault();
-
+        value = FindByName(key).Select(it => it.Item).SingleOrDefault();
         return value != null;
     }
+
+    /// <summary>名前に一意に対応するワークシートの、一覧内での0始まりの位置を取得します。</summary>
+    /// <param name="name">位置を取得するワークシート名。</param>
+    /// <returns>一覧内での位置。</returns>
+    internal int GetIndex(string name) =>
+        FindByName(name).Select(it => it.Index).Single();
+
+    /// <summary>指定名に一致するワークシートと一覧内の位置を、現在の配列から列挙します。</summary>
+    /// <param name="name">一致を調べるワークシート名。</param>
+    /// <returns>名前が一致したワークシートとその位置。</returns>
+    IEnumerable<(int Index, Worksheet Item)> FindByName(string name) =>
+        items.Index().Where(it => it.Item.Name == name);
 
     /// <summary>
     /// ワークシートを列挙する列挙子を返します。

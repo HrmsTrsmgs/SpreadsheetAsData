@@ -80,10 +80,6 @@ private
   def rows_xml
     @xml.get_elements('./sheetData/row')
   end
-  def ref_split(ref)
-    name = CellName.new(ref)
-    [name.column_name, name.row_num]
-  end
 
   def build_cell(ref)
     element = cell_xml(ref)

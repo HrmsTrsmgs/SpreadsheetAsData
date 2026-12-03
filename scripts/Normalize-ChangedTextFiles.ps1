@@ -12,7 +12,11 @@ $safeDirectory = $repositoryRoot.Replace("\", "/")
 function Invoke-Git {
     param([Parameter(ValueFromRemainingArguments = $true)][string[]]$Arguments)
 
-    & git -C $repositoryRoot -c "safe.directory=$safeDirectory" -c "core.quotePath=false" @Arguments
+    $output = & git -C $repositoryRoot -c "safe.directory=$safeDirectory" -c "core.quotePath=false" @Arguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "git $($Arguments -join ' ') failed with exit code $LASTEXITCODE."
+    }
+    $output
 }
 
 function Get-ChangedPath {
@@ -60,6 +64,12 @@ function Get-SelectedPath {
 function Get-TextFilePolicy {
     param([string]$Path)
 
+    if ($Path.Replace("\", "/") -eq "ruby/spec/work_book_Shift_JIS_spec.rb") {
+        return @{
+            PreserveCp932 = $true
+        }
+    }
+
     $fileName = [IO.Path]::GetFileName($Path)
     $extension = [IO.Path]::GetExtension($Path).ToLowerInvariant()
 
@@ -106,7 +116,11 @@ function Get-TextFilePolicy {
 function ConvertTo-NormalizedText {
     param([string]$Text)
 
-    $lines = $Text -split "\r\n|\n|\r"
+    $lines = @(
+        foreach ($line in ($Text -split "\r\n|\n|\r")) {
+            $line.TrimEnd()
+        }
+    )
 
     while ($lines.Count -gt 0 -and $lines[$lines.Count - 1] -eq "") {
         if ($lines.Count -eq 1) {
@@ -121,12 +135,7 @@ function ConvertTo-NormalizedText {
         return ""
     }
 
-    $normalizedLines =
-        foreach ($line in $lines) {
-            $line.TrimEnd()
-        }
-
-    return ($normalizedLines -join "`r`n") + "`r`n"
+    return ($lines -join "`r`n") + "`r`n"
 }
 
 if (-not $Check -and -not $Path) {
@@ -150,6 +159,14 @@ foreach ($changedPath in $changedPaths) {
     }
 
     $currentBytes = [IO.File]::ReadAllBytes($filePath)
+    if ($policy.PreserveCp932) {
+        [Text.Encoding]::RegisterProvider([Text.CodePagesEncodingProvider]::Instance)
+        $cp932 = [Text.Encoding]::GetEncoding(
+            932, [Text.EncoderFallback]::ExceptionFallback, [Text.DecoderFallback]::ExceptionFallback)
+        $null = $cp932.GetString($currentBytes)
+        continue
+    }
+
     $utf8 = [Text.UTF8Encoding]::new($false, $true)
     $text = $utf8.GetString($currentBytes)
 

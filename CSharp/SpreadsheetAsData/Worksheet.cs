@@ -13,38 +13,29 @@ public class Worksheet
     readonly Dictionary<CellName, Cell> cellCache = [];
 
     /// <summary>
-    /// このワークシートが属する親ブックです。
-    /// </summary>
-    readonly Workbook book;
-
-    /// <summary>
-    /// 親ブック内でこのワークシートを特定する名前です。
-    /// </summary>
-    readonly string name;
-
-    /// <summary>
     /// 指定したブック内のワークシートを作成します。
     /// </summary>
     /// <param name="book">ワークシートが属するブック。</param>
     /// <param name="name">ワークシート名。</param>
     protected internal Worksheet(Workbook book, string name)
     {
-        this.book = book;
-        this.name = name;
+        Book = book;
+        Name = name;
         Cells = new CellCollection(this);
         Cell = new(this, resolvesWorksheetNames: true);
+        NamedRanges = new(definedName => Book.FindNamedRange(definedName, LocalSheetId));
         Range = new(this);
     }
 
     /// <summary>
     /// このワークシートが属するブックを取得します。
     /// </summary>
-    public Workbook Book => book;
+    public Workbook Book { get; }
 
     /// <summary>
     /// ワークシート名を取得します。
     /// </summary>
-    public string Name => name;
+    public string Name { get; }
 
     /// <summary>
     /// シート上のセルを座標またはA1形式の参照で取得します。定義名は解決しません。
@@ -61,22 +52,13 @@ public class Worksheet
     /// </summary>
     public CellRangeCollection Range { get; }
 
-    /// <summary>
-    /// このワークシートに対応する Open XML のシート要素を取得します。
-    /// </summary>
-    internal Spreadsheet.Sheet SheetTag =>
-        (
-            from sheet in Book.WorkbookXml.Descendants<Spreadsheet.Sheet>()
-            where sheet.Name == Name
-            select sheet
-        ).Single();
+    /// <summary>このシートのローカル定義名から取得した範囲の同一性を保持します。</summary>
+    internal NamedRangeCache NamedRanges { get; }
 
     /// <summary>
     /// このワークシートに対応する Open XML のワークシートパートを取得します。
     /// </summary>
-    internal Packaging.WorksheetPart WorksheetPart =>
-        Book.WorkbookPart.GetPartById(SheetTag.Id?.Value ?? throw new InvalidOperationException()) as Packaging.WorksheetPart
-            ?? throw new InvalidOperationException();
+    internal Packaging.WorksheetPart WorksheetPart => Book.GetWorksheetPart(Name);
 
     /// <summary>
     /// Open XML のワークシート要素を取得します。
@@ -99,18 +81,17 @@ public class Worksheet
     /// <returns>指定したセル。</returns>
     Cell CreateCell(CellName cellName)
     {
+        var worksheet = WorksheetXml;
         var cellReference = cellName.ToString();
         var cellXml =
             (
-                from xml in WorksheetXml.Descendants<Spreadsheet.Cell>()
+                from xml in worksheet.Descendants<Spreadsheet.Cell>()
                 let reference = xml.CellReference?.Value ?? throw new NotSupportedException()
                 where reference == cellReference
                 select xml
             ).SingleOrDefault();
 
-        return cellXml is null
-            ? new(this, cellReference)
-            : new(this, cellXml);
+        return new(this, cellXml ?? Book.PendingCell(worksheet, cellName));
     }
 
     /// <summary>
@@ -122,22 +103,9 @@ public class Worksheet
         Book.ResolveNamedRange(name, LocalSheetId);
 
     /// <summary>
-    /// ワークシートスコープに定義名があれば、その範囲を返します。
-    /// </summary>
-    /// <param name="name">解決する定義名。</param>
-    /// <returns>定義名が表すセル範囲。未定義の場合は null。</returns>
-    internal CellRange? FindNamedRange(string name) =>
-        Book.FindNamedRange(name, LocalSheetId);
-
-    /// <summary>
     /// ローカル定義名のスコープに使う、ブック内のシートの位置を取得します。
     /// </summary>
-    uint LocalSheetId =>
-        (uint)(
-            from index in Enumerable.Range(0, Book.Sheets.Count)
-            where Book.Sheets[index].Name == Name
-            select index
-        ).Single();
+    internal uint LocalSheetId => (uint)Book.Sheets.GetIndex(Name);
 
     /// <summary>
     /// ワークシート名を返します。

@@ -64,11 +64,18 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// </summary>
     /// <param name="relativePath">一時プロジェクト内のExcelファイル相対パス。</param>
     /// <returns>追加したExcelファイルの絶対パス。</returns>
-    internal string AddBasicStructureExcel(string relativePath)
+    internal string AddBasicStructureExcel(string relativePath) =>
+        AddExcel(BasicStructureExcelFilePath, relativePath);
+
+    /// <summary>Excelを一時プロジェクト内の指定位置へコピーします。</summary>
+    /// <param name="sourcePath">コピーするExcelファイル。</param>
+    /// <param name="relativePath">一時プロジェクト内のExcelファイル相対パス。</param>
+    /// <returns>コピーしたExcelファイルの絶対パス。</returns>
+    internal string AddExcel(string sourcePath, string relativePath)
     {
         Directory.CreateDirectory(ExcelDirectoryFor(relativePath));
         var destinationPath = Path.Combine(DirectoryPath, relativePath);
-        File.Copy(BasicStructureExcelFilePath, destinationPath);
+        File.Copy(sourcePath, destinationPath);
         return destinationPath;
     }
 
@@ -105,10 +112,14 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
     /// <summary>
     /// Excel項目ごとのNamespaceメタデータを指定してMSBuildタスクを実行します。
     /// </summary>
-    /// <param name="excelFiles">Excelファイルの絶対パスと生成先名前空間。</param>
+    /// <param name="excelFiles">Excelファイルの絶対パスと項目ごとの名前空間。</param>
+    /// <param name="rootNamespace">プロジェクトの既定名前空間。</param>
+    /// <param name="targetPath">MSBuildで解決済みのExcelの出力先。指定しない場合は空文字列。</param>
     /// <returns>タスクの実行結果。</returns>
     internal MSBuild連携タスク実行結果 Generate(
-        IEnumerable<(string FilePath, string Namespace)> excelFiles)
+        IEnumerable<(string FilePath, string Namespace)> excelFiles,
+        string rootNamespace = "Generated",
+        string targetPath = "")
     {
         var buildEngine = new RecordingBuildEngine();
         var task =
@@ -120,11 +131,12 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
                         .. from file in excelFiles
                            select new TaskItem(file.FilePath, new Dictionary<string, string>
                            {
-                               ["Namespace"] = file.Namespace
+                               ["Namespace"] = file.Namespace,
+                               ["TargetPath"] = targetPath
                            })
                     ],
                 ProjectDirectory = DirectoryPath,
-                RootNamespace = "Generated",
+                RootNamespace = rootNamespace,
                 IntermediateOutputPath = Path.Combine("obj", Configuration, TargetFramework)
             };
 
@@ -197,6 +209,9 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
             $ErrorActionPreference = 'Stop'
 
             dotnet msbuild .\SpreadsheetAsData.Generate.proj /t:Build /nologo /v:minimal
+            if ($LASTEXITCODE -ne 0) {
+                exit $LASTEXITCODE
+            }
 
             $generatedFile = '.\BasicStructure.SpreadsheetAsData.g.cs'
 
@@ -229,18 +244,23 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
                 <RootNamespace>Generated</RootNamespace>
                 <IntermediateOutputPath>obj\Debug\net11.0\</IntermediateOutputPath>
                 <DesignTimeBuild>true</DesignTimeBuild>
+                <ExpectedGeneratedSource>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', 'BasicStructure.SpreadsheetAsData.g.cs'))</ExpectedGeneratedSource>
               </PropertyGroup>
 
               <ItemGroup>
                 <SpreadsheetAsData Include="BasicStructure.xlsx" />
+                <Compile Include="Unrelated.cs" />
               </ItemGroup>
 
               <Import Project="Package\buildTransitive\Marimo.SpreadsheetAsData.Build.targets" />
 
               <Target Name="Build">
+                <ItemGroup>
+                  <ExpectedGeneratedCompile Include="@(Compile)" Condition="'%(Compile.FullPath)' == '$(ExpectedGeneratedSource)'" />
+                </ItemGroup>
                 <Error
-                  Condition="'@(Compile)' == ''"
-                  Text="Generated source was not added to Compile." />
+                  Condition="'@(ExpectedGeneratedCompile->Count())' != '1'"
+                  Text="Expected one Compile item for $(ExpectedGeneratedSource)." />
               </Target>
             </Project>
             """);
@@ -277,6 +297,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
                 <ImplicitUsings>enable</ImplicitUsings>
                 <Nullable>enable</Nullable>
                 <RootNamespace>Generated</RootNamespace>
+                <ExpectedGeneratedSource>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', 'BasicStructure.SpreadsheetAsData.g.cs'))</ExpectedGeneratedSource>
                 <RestoreProjectStyle>None</RestoreProjectStyle>
               </PropertyGroup>
 
@@ -291,7 +312,7 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
                 <ItemGroup>
                   <_SpreadsheetAsDataExpectedGeneratedCompile
                     Include="@(Compile)"
-                    Condition="'%(Compile.Filename)%(Compile.Extension)' == 'BasicStructure.SpreadsheetAsData.g.cs' and '%(Compile.DependentUpon)' == 'BasicStructure.xlsx'" />
+                    Condition="'%(Compile.FullPath)' == '$(ExpectedGeneratedSource)'" />
                   <_SpreadsheetAsDataVisibleGeneratedNonCompile
                     Include="@(None);@(Content)"
                     Condition="'%(Filename)%(Extension)' == 'BasicStructure.SpreadsheetAsData.g.cs'" />
@@ -301,11 +322,11 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
                 </ItemGroup>
 
                 <Error
-                  Condition="'%(Compile.Filename)%(Compile.Extension)' == 'BasicStructure.SpreadsheetAsData.g.cs' and '%(Compile.DependentUpon)' != 'BasicStructure.xlsx'"
+                  Condition="'%(_SpreadsheetAsDataExpectedGeneratedCompile.Identity)' != '' and '%(_SpreadsheetAsDataExpectedGeneratedCompile.DependentUpon)' != 'BasicStructure.xlsx'"
                   Text="Generated source was not nested under the Excel file." />
                 <Error
-                  Condition="'@(_SpreadsheetAsDataExpectedGeneratedCompile)' == ''"
-                  Text="Generated source was not declared as Compile with Excel nesting metadata." />
+                  Condition="'@(_SpreadsheetAsDataExpectedGeneratedCompile->Count())' != '1'"
+                  Text="Expected one Compile item for $(ExpectedGeneratedSource)." />
                 <Error
                   Condition="'@(_SpreadsheetAsDataVisibleGeneratedNonCompile)' != ''"
                   Text="Generated source was also visible as non-Compile item." />
@@ -355,24 +376,42 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
         string? packageReferences = null)
     {
         Directory.CreateDirectory(DirectoryPath);
+        WritePackageSources();
+        WriteConsumerProject(packageId, workbookItems, packageReferences);
+        WriteConsumerProgram(programSource);
+        return WritePackageReferenceScript(commands);
+    }
+
+    /// <summary>生成したパッケージと既に復元済みの依存だけを使用する復元設定を書きます。</summary>
+    void WritePackageSources()
+    {
         using var assets =
             JsonDocument.Parse(File.ReadAllText(
                 RepositoryFilePath(@"SpreadsheetAsData.Build\obj\project.assets.json")));
+        var sources =
+            assets.RootElement.GetProperty("packageFolders").EnumerateObject()
+                .Select((folder, index) => (Key: $"cache{index}", Path: folder.Name))
+                .ToArray();
         File.WriteAllText(
             Path.Combine(DirectoryPath, "NuGet.Config"),
             new XElement("configuration",
                 new XElement("packageSources",
                     new XElement("clear"),
                     new XElement("add", new XAttribute("key", "local"), new XAttribute("value", "packages")),
-                    assets.RootElement.GetProperty("packageFolders").EnumerateObject().Select((it, index) =>
-                        new XElement("add", new XAttribute("key", $"cache{index}"), new XAttribute("value", it.Name)))),
+                    sources.Select(it =>
+                        new XElement("add", new XAttribute("key", it.Key), new XAttribute("value", it.Path)))),
                 new XElement("packageSourceMapping",
                     new XElement("packageSource", new XAttribute("key", "local"),
                         new XElement("package", new XAttribute("pattern", "Marimo.SpreadsheetAsData*"))),
-                    assets.RootElement.GetProperty("packageFolders").EnumerateObject().Select((it, index) =>
-                        new XElement("packageSource", new XAttribute("key", $"cache{index}"),
+                    sources.Select(it =>
+                        new XElement("packageSource", new XAttribute("key", it.Key),
                             new XElement("package", new XAttribute("pattern", "*"))))))
                 .ToString());
+    }
+
+    /// <summary>Excelの登録と参照パッケージを含む利用者プロジェクトを書きます。</summary>
+    void WriteConsumerProject(string packageId, string? workbookItems, string? packageReferences)
+    {
         var version =
             XDocument.Load(RepositoryFilePath("SpreadsheetAsData.PackageMetadata.props"))
                 .Descendants("Version").Single().Value;
@@ -404,6 +443,10 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
               </Target>
             </Project>
             """);
+    }
+
+    /// <summary>生成した型を使う利用側プログラムを書きます。</summary>
+    void WriteConsumerProgram(string? programSource) =>
         File.WriteAllText(
             Path.Combine(DirectoryPath, "Program.cs"),
             programSource ?? """
@@ -419,6 +462,10 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
             string value = saved.SalesData.Cells["A1"].Value;
             System.Console.WriteLine($"saved:{value}");
             """);
+
+    /// <summary>パッケージの作成、復元、利用側の検証を順に行うスクリプトを書きます。</summary>
+    string WritePackageReferenceScript(string commands)
+    {
         var configuration =
             typeof(GenerateSpreadsheetAsData).Assembly
                 .GetCustomAttributes<AssemblyConfigurationAttribute>().Single().Configuration;
@@ -440,6 +487,10 @@ sealed class MSBuild連携テストプロジェクト : IDisposable
                     dotnet msbuild ./Consumer.csproj /nologo /v:minimal @args
                 }
                 if ($LASTEXITCODE -ne 0) { throw "MSBuild failed: $LASTEXITCODE" }
+            }
+            function Build-AndRunConsumer {
+                Invoke-MSBuild /t:Build
+                Invoke-Dotnet run --project ./Consumer.csproj --no-build --no-restore
             }
             foreach ($projectName in @('SpreadsheetAsData', 'SpreadsheetAsData.CodeGeneration', 'SpreadsheetAsData.Build', 'SpreadsheetAsData.Package')) {
                 $projectPath = Join-Path '{{RepositoryFilePath("").Replace("'", "''")}}' "$projectName/$projectName.csproj"

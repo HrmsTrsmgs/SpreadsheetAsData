@@ -1,6 +1,8 @@
-﻿using System.Globalization;
-using Marimo.SpreadsheetAsData;
+﻿using Marimo.SpreadsheetAsData;
 using static Marimo.SpreadsheetAsData.CodeGeneration.GeneratedTypeNames;
+using static Marimo.SpreadsheetAsData.CodeGeneration.PropertyTypeInference;
+using static Marimo.SpreadsheetAsData.CodeGeneration.WorkbookMemberSources;
+
 namespace Marimo.SpreadsheetAsData.CodeGeneration;
 
 /// <summary>
@@ -28,13 +30,13 @@ static class WorkbookWrapperComponents
 
         {{BookDeclaration(filePath, book, options)}}
         {{BookDataDeclaration(filePath, book, options)}}
-        {{ForEach(
+        {{JoinLines(
             from sheet in book.Sheets.Values
             select SheetDeclaration(sheet, options))}}
-        {{ForEach(
+        {{JoinLines(
             from table in book.Tables
             select TableDeclaration(table, options))}}
-        {{ForEach(
+        {{JoinLines(
             from table in book.Tables
             select RowDeclaration(table, options))}}
         """;
@@ -54,7 +56,7 @@ static class WorkbookWrapperComponents
         return
             $$"""
         /// <summary>
-        /// Excelブック「{{bookFileName}}」を型付きで表します。
+        /// Excelブック「{{XmlCommentText(bookFileName)}}」を型付きで表します。
         /// </summary>
         public partial class {{bookTypeName}} : {{ReferencedTypeName("Workbook", book, options)}}
         {
@@ -94,7 +96,7 @@ static class WorkbookWrapperComponents
             /// <summary>
             /// 指定したストリーム上のExcelブックを型付きで開きます。
             /// </summary>
-            /// <param name="stream">開くExcelブックのストリーム。</param>
+            /// <param name="stream">開くExcelブックのストリーム。ブックを閉じるまで開いておいてください。</param>
             /// <remarks>生成元との構造を照合します。</remarks>
             public static new {{bookTypeName}} Open({{ReferencedTypeName("System.IO.Stream", book, options)}} stream) =>
                 Open(stream, allowMissingTargets: false);
@@ -102,7 +104,7 @@ static class WorkbookWrapperComponents
             /// <summary>
             /// 指定したストリーム上のExcelブックを型付きで開きます。
             /// </summary>
-            /// <param name="stream">開くExcelブックのストリーム。</param>
+            /// <param name="stream">開くExcelブックのストリーム。ブックを閉じるまで開いておいてください。</param>
             /// <param name="allowMissingTargets">欠落した書き込み先を許容する場合は <see langword="true"/>。</param>
             /// <exception cref="{{ReferencedTypeName("System.IO.InvalidDataException", book, options)}}">構造の照合時に、生成元のシート、テーブルとその列、両スコープの定義名のいずれかが存在しないか、単一セルの定義名が複数セルを参照しています。</exception>
             public static {{bookTypeName}} Open({{ReferencedTypeName("System.IO.Stream", book, options)}} stream, bool allowMissingTargets) =>
@@ -120,7 +122,7 @@ static class WorkbookWrapperComponents
             /// </summary>
             public void Replace({{dataTypeName}} data) =>
                 base.Replace(data);
-        {{ForEach([
+        {{JoinLines([
             .. from item in SingleCellsThenRanges(BookScopedDefinedNames(book))
                select item.IsSingleCell
                    ? BookCellDefinedNamePropertyDeclaration(item.Definition, options)
@@ -148,19 +150,32 @@ static class WorkbookWrapperComponents
             /// </summary>
             static {{bookTypeName}} ValidateStructure({{bookTypeName}} book, bool allowMissingTargets)
             {
-                bool HasExpectedDefinedName(string? sheetName, string name, bool requiresSingleCell)
-                {
-                    var namedRanges = book.DefinedNames.Where(definedName => definedName.Name == name
-                        && definedName.Worksheet?.Name == sheetName);
-                    return namedRanges.Any()
-                        ? namedRanges.Any(definedName => !requiresSingleCell
-                            || definedName.Range.TopLeftCell == definedName.Range.BottomRightCell)
-                        : allowMissingTargets;
-                }
+        {{ExpectedDefinedNameFunction}}
 
                 try
                 {
-                    if (new string[] { {{string.Join(
+                    if ({{MissingRequiredStructureCondition(book)}}
+                        || {{InvalidDefinedNameCondition(book)}})
+                    {
+                        throw new {{ReferencedTypeName("System.IO.InvalidDataException", book, options)}}();
+                    }
+
+                    return book;
+                }
+                catch
+                {
+                    book.Dispose();
+                    throw;
+                }
+            }
+        """;
+
+    /// <summary>
+    /// 必須のシート・テーブル・列の欠落を判定する条件を生成します。
+    /// </summary>
+    static string MissingRequiredStructureCondition(Workbook book) =>
+        $$"""
+        new string[] { {{string.Join(
                         ", ",
                         from sheet in book.Sheets.Values
                         select StringLiteral(sheet.Name))}} }
@@ -178,7 +193,30 @@ static class WorkbookWrapperComponents
                             select $"({StringLiteral(table.Name)}, {StringLiteral(column.Name)})")}} }
                             .Any(column => !allowMissingTargets
                                 && !book.Tables[column.TableName].Columns.Contains(column.ColumnName))
-                        || new (string Name, bool RequiresSingleCell)[] { {{string.Join(
+        """;
+
+    /// <summary>
+    /// 指定スコープの定義名について、欠落の許容と単一セルの条件を判定するローカル関数を生成します。
+    /// </summary>
+    const string ExpectedDefinedNameFunction =
+        """
+                bool HasExpectedDefinedName(string? sheetName, string name, bool requiresSingleCell)
+                {
+                    var namedRanges = book.DefinedNames.Where(definedName => definedName.Name == name
+                        && definedName.Worksheet?.Name == sheetName);
+                    return namedRanges.Any()
+                        ? namedRanges.Any(definedName => !requiresSingleCell
+                            || definedName.Range.TopLeftCell == definedName.Range.BottomRightCell)
+                        : allowMissingTargets;
+                }
+        """;
+
+    /// <summary>
+    /// ブックスコープとシートスコープそれぞれの定義名を照合する条件を生成します。
+    /// </summary>
+    static string InvalidDefinedNameCondition(Workbook book) =>
+        $$"""
+        new (string Name, bool RequiresSingleCell)[] { {{string.Join(
                             ", ",
                             from definedName in BookScopedDefinedNames(book)
                             select $"({StringLiteral(definedName.Name)}, {(IsSingleCellDefinedName(definedName) ? "true" : "false")})")}} }
@@ -188,19 +226,7 @@ static class WorkbookWrapperComponents
                             from sheet in book.Sheets.Values
                             from definedName in SheetScopedDefinedNames(sheet)
                             select $"({StringLiteral(sheet.Name)}, {StringLiteral(definedName.Name)}, {(IsSingleCellDefinedName(definedName) ? "true" : "false")})")}} }
-                            .Any(name => !HasExpectedDefinedName(name.SheetName, name.Name, name.RequiresSingleCell)))
-                    {
-                        throw new {{ReferencedTypeName("System.IO.InvalidDataException", book, options)}}();
-                    }
-
-                    return book;
-                }
-                catch
-                {
-                    book.Dispose();
-                    throw;
-                }
-            }
+                            .Any(name => !HasExpectedDefinedName(name.SheetName, name.Name, name.RequiresSingleCell))
         """;
 
     /// <summary>
@@ -213,13 +239,13 @@ static class WorkbookWrapperComponents
         $$"""
 
         /// <summary>
-        /// Excelブック「{{Path.GetFileNameWithoutExtension(filePath)}}」のデータを表します。
+        /// Excelブック「{{XmlCommentText(Path.GetFileNameWithoutExtension(filePath))}}」のデータを表します。
         /// </summary>
         public partial class {{DataTypeName(filePath)}}
         {
-        {{ForEach([
+        {{JoinLines([
             .. from item in BookDataDefinedNames(book)
-               select BookDataDefinedNamePropertyDeclaration(item.Definition, item.IsSingleCell, options),
+               select BookDataDefinedNamePropertyDeclaration(book, item.Definition, item.IsSingleCell, options),
             .. from table in book.Tables
                select BookDataTablePropertyDeclaration(table, options)
         ])}}
@@ -242,13 +268,27 @@ static class WorkbookWrapperComponents
     /// 宣言順を単一セル、範囲の順に揃え、それぞれの中では元の列挙順を維持します。
     /// </summary>
     static IEnumerable<(DefinedName Definition, bool IsSingleCell)> SingleCellsThenRanges(
-        IEnumerable<DefinedName> definedNames) =>
-        (from definition in definedNames
-         where IsSingleCellDefinedName(definition)
-         select (definition, true)).Concat(
-            from definition in definedNames
-            where !IsSingleCellDefinedName(definition)
-            select (definition, false));
+        IEnumerable<DefinedName> definedNames)
+    {
+        var ranges = new List<DefinedName>();
+
+        foreach (var definition in definedNames)
+        {
+            if (IsSingleCellDefinedName(definition))
+            {
+                yield return (definition, true);
+            }
+            else
+            {
+                ranges.Add(definition);
+            }
+        }
+
+        foreach (var range in ranges)
+        {
+            yield return (range, false);
+        }
+    }
 
     /// <summary>
     /// ブックデータ型に、Excelテーブルの行データを表すプロパティを生成します。
@@ -259,14 +299,14 @@ static class WorkbookWrapperComponents
     {
         var propertyName = options.GeneratedName(table.Name);
         var attributeDeclaration =
-            table.Name.ToCSharpIdentifier() == propertyName
+            MatchesAutomaticDataPropertyName(table.Name, propertyName)
                 ? ""
                 : $"    [{ReferencedAttributeName(table.Worksheet.Book, options)}({StringLiteral(table.Name)})]{Environment.NewLine}";
 
         return $$"""
 
             /// <summary>
-            /// Excelテーブル「{{table.Name}}」の行データを取得または設定します。
+            /// Excelテーブル「{{XmlCommentText(table.Name)}}」の行データを取得または設定します。
             /// </summary>
         {{attributeDeclaration}}    public IEnumerable<{{propertyName}}> {{propertyName}} { get; set; } = [];
         """;
@@ -276,6 +316,7 @@ static class WorkbookWrapperComponents
     /// ブックデータ型に、定義名が表す値のプロパティを生成します。
     /// </summary>
     internal static string BookDataDefinedNamePropertyDeclaration(
+        Workbook book,
         DefinedName definedName,
         bool isSingleCell,
         CodeGenerationOptions options)
@@ -295,26 +336,31 @@ static class WorkbookWrapperComponents
             $$"""
 
                 /// <summary>
-                /// {{scopeDescription}}定義名「{{definedName.Name}}」が表す{{rangeDescription}}の値を取得または設定します。
+                /// {{XmlCommentText(scopeDescription)}}定義名「{{XmlCommentText(definedName.Name)}}」が表す{{rangeDescription}}の値を取得または設定します。
                 /// </summary>
                 {{BookDataDefinedNameAttribute(
+                    book,
                     definedName,
                     propertyName,
                     options)}}public {{propertyTypeName}} {{propertyName}} { get; set; }{{(isSingleCell ? PropertyInitializer(propertyTypeName) : " = [];")}}
             """;
     }
 
+    /// <summary>コンパイル後にもExcel名から自動で対応付けられるプロパティ名かどうかを返します。</summary>
+    static bool MatchesAutomaticDataPropertyName(string sourceName, string propertyName) =>
+        sourceName.ToCSharpIdentifier() == propertyName && propertyName.IdentifierValue == propertyName;
+
     /// <summary>
     /// 自動名前変換では対応できない定義名の属性を生成します。
     /// </summary>
     static string BookDataDefinedNameAttribute(
+        Workbook book,
         DefinedName definedName,
         string propertyName,
         CodeGenerationOptions options)
     {
         // コンパイル後の識別子では書式文字が無視されるため、属性で元の定義名を保持します。
-        if (propertyName == definedName.Name.ToCSharpIdentifier()
-            && !propertyName.Any(it => char.GetUnicodeCategory(it) == UnicodeCategory.Format))
+        if (MatchesAutomaticDataPropertyName(definedName.Name, propertyName))
         {
             return "";
         }
@@ -324,7 +370,7 @@ static class WorkbookWrapperComponents
                 ? ""
                 : $", WorksheetName = {StringLiteral(definedName.Worksheet.Name)}";
 
-        return $"[{ReferencedAttributeName(definedName.Range.TopLeftCell.Book, options)}({StringLiteral(definedName.Name)}{worksheetArgument})]{Environment.NewLine}    ";
+        return $"[{ReferencedAttributeName(book, options)}({StringLiteral(definedName.Name)}{worksheetArgument})]{Environment.NewLine}    ";
     }
 
     /// <summary>
@@ -336,7 +382,7 @@ static class WorkbookWrapperComponents
         $$"""
 
             /// <summary>
-            /// ワークシート「{{sheet.Name}}」を取得します。
+            /// ワークシート「{{XmlCommentText(sheet.Name)}}」を取得します。
             /// </summary>
             public {{SheetTypeName(sheet, options)}} {{options.GeneratedName(sheet.Name)}} => new(this);
         """;
@@ -359,7 +405,7 @@ static class WorkbookWrapperComponents
         $$"""
 
             /// <summary>
-            /// Excelテーブル「{{table.Name}}」を取得します。
+            /// Excelテーブル「{{XmlCommentText(table.Name)}}」を取得します。
             /// </summary>
             public {{TableTypeName(options.GeneratedName(table.Name))}} {{options.GeneratedName(table.Name)}} => new({{tableCollection}}[{{StringLiteral(table.Name)}}]);
         """;
@@ -373,20 +419,19 @@ static class WorkbookWrapperComponents
         => $$"""
 
         /// <summary>
-        /// ワークシート「{{sheet.Name}}」を型付きで表します。
+        /// ワークシート「{{XmlCommentText(sheet.Name)}}」を型付きで表します。
         /// </summary>
         public partial class {{SheetTypeName(sheet, options)}} : {{ReferencedTypeName("Worksheet", sheet.Book, options)}}
         {
             public {{SheetTypeName(sheet, options)}}({{ReferencedTypeName("Workbook", sheet.Book, options)}} book) : base(book, {{StringLiteral(sheet.Name)}})
             {
             }
-        {{ForEach([
+        {{JoinLines([
             .. from item in SingleCellsThenRanges(SheetScopedDefinedNames(sheet))
                select item.IsSingleCell
                    ? SheetCellDefinedNamePropertyDeclaration(sheet, item.Definition, options)
                    : SheetCellRangeDefinedNamePropertyDeclaration(sheet, item.Definition, options),
-            .. from table in sheet.Book.Tables
-               where table.Worksheet.Name == sheet.Name
+            .. from table in SheetTables(sheet)
                select SheetTablePropertyDeclaration(table, options)
         ])}}
         }
@@ -405,7 +450,7 @@ static class WorkbookWrapperComponents
         return $$"""
 
         /// <summary>
-        /// Excelテーブル「{{table.Name}}」を型付きで表します。
+        /// Excelテーブル「{{XmlCommentText(table.Name)}}」を型付きで表します。
         /// </summary>
         public partial class {{tableTypeName}} : Table<{{rowTypeName}}>
         {
@@ -425,33 +470,39 @@ static class WorkbookWrapperComponents
         => $$"""
 
         /// <summary>
-        /// Excelテーブル「{{table.Name}}」の1行を表します。
+        /// Excelテーブル「{{XmlCommentText(table.Name)}}」の1行を表します。
         /// </summary>
         public partial class {{options.GeneratedName(table.Name)}}
         {
-        {{ForEach(
-            from column in table.Columns
-            where table.Rows.Any()
-            select RowPropertyDeclaration(table, column, options))}}
+        {{RowPropertyDeclarations(table, options)}}
         }
         """;
+
+    /// <summary>
+    /// データ行がある場合に、列定義の順序で行データ型のプロパティを生成します。
+    /// </summary>
+    static string RowPropertyDeclarations(Table table, CodeGenerationOptions options) =>
+        table.Columns.Count == 0 || !table.Rows.Any()
+            ? ""
+            : JoinLines(
+                from column in table.Columns
+                select RowPropertyDeclaration(column, options));
 
     /// <summary>
     /// Excelテーブル列に対応する行データプロパティ宣言を生成します。
     /// </summary>
     internal static string RowPropertyDeclaration(
-        Table table,
         TableColumn column,
         CodeGenerationOptions options)
     {
-        var propertyTypeName = ColumnPropertyTypeName(table, column);
-        var propertyName = options.TableColumn(table, column);
+        var propertyTypeName = ColumnPropertyTypeName(column);
+        var propertyName = options.TableColumn(column);
 
         return
             $$"""
 
                 /// <summary>
-                /// Excel列「{{column.Name.ReplaceLineEndings(" ")}}」の値を取得または設定します。
+                /// Excel列「{{XmlCommentText(column.Name.ReplaceLineEndings(" "))}}」の値を取得または設定します。
                 /// </summary>
             {{ColumnAttributeDeclaration(column, propertyName, options)}}    public {{propertyTypeName}} {{propertyName}} { get; set; }{{PropertyInitializer(propertyTypeName)}}
             """;
@@ -477,26 +528,13 @@ static class WorkbookWrapperComponents
             : "";
 
     /// <summary>
-    /// ブック全体から参照できる定義名だけを選びます。
+    /// 生成する読み書きプロパティのために、定義名が単一セルを指すかどうかを判定します。
     /// </summary>
-    static IEnumerable<DefinedName> BookScopedDefinedNames(Workbook book) =>
-        from definedName in book.DefinedNames
-        where definedName.Worksheet == null
-        select definedName;
-
-    /// <summary>
-    /// 指定ワークシートだけで参照できる定義名を選びます。
-    /// </summary>
-    static IEnumerable<DefinedName> SheetScopedDefinedNames(Worksheet sheet) =>
-        from definedName in sheet.Book.DefinedNames
-        where definedName.Worksheet?.Name == sheet.Name
-        select definedName;
-
-    /// <summary>
-    /// 定義名が単一セルを指すかどうかを判定します。
-    /// </summary>
+    /// <exception cref="NotSupportedException">ブック内のセル範囲を表さない場合。</exception>
     static bool IsSingleCellDefinedName(DefinedName definedName) =>
-        definedName.Range.TopLeftCell == definedName.Range.BottomRightCell;
+        definedName.Kind == DefinedNameKind.LocalRange
+            ? definedName.Range.IsSingleCell
+            : throw new NotSupportedException();
 
     /// <summary>
     /// ブックスコープの単一セル定義名が表す値を読み書きするプロパティ宣言を生成します。
@@ -516,7 +554,7 @@ static class WorkbookWrapperComponents
         $$"""
 
             /// <summary>
-            /// {{scopeDescription}}定義名「{{definedName.Name}}」が表すセルの値を取得または設定します。
+            /// {{XmlCommentText(scopeDescription)}}定義名「{{XmlCommentText(definedName.Name)}}」が表すセルの値を取得または設定します。
             /// </summary>
             public dynamic {{propertyName}}
             {
@@ -543,7 +581,7 @@ static class WorkbookWrapperComponents
         $$"""
 
             /// <summary>
-            /// {{scopeDescription}}定義名「{{definedName.Name}}」が表すセル範囲の値を取得または設定します。
+            /// {{XmlCommentText(scopeDescription)}}定義名「{{XmlCommentText(definedName.Name)}}」が表すセル範囲の値を取得または設定します。
             /// </summary>
             public IEnumerable<IEnumerable<dynamic?>> {{propertyName}}
             {
@@ -587,8 +625,12 @@ static class WorkbookWrapperComponents
     /// <summary>
     /// 複数のテンプレート部品を、生成ソース上の行単位で連結します。
     /// </summary>
-    internal static string ForEach(IEnumerable<string> generatedBlocks) =>
+    internal static string JoinLines(IEnumerable<string> generatedBlocks) =>
         string.Join(Environment.NewLine, generatedBlocks);
+
+    /// <summary>Excel上の名前を、生成するXMLコメントの本文に埋め込める表記にします。</summary>
+    static string XmlCommentText(string value) =>
+        value.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
 
     /// <summary>
     /// 生成コード内へ埋め込む文字列リテラルを作ります。

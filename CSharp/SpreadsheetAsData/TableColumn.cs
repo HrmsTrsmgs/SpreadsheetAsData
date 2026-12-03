@@ -8,19 +8,9 @@ namespace Marimo.SpreadsheetAsData;
 public class TableColumn
 {
     /// <summary>
-    /// この列が属する Excel テーブルです。
-    /// </summary>
-    readonly Table table;
-
-    /// <summary>
     /// Open XML の列定義です。
     /// </summary>
     readonly Spreadsheet.TableColumn xml;
-
-    /// <summary>
-    /// Excel テーブル内での 0 始まりの列位置です。
-    /// </summary>
-    readonly int ordinal;
 
     /// <summary>
     /// 指定した Open XML 列定義からテーブル列を作成します。
@@ -30,9 +20,9 @@ public class TableColumn
     /// <param name="ordinal">Excel テーブル内での 0 始まりの列位置。</param>
     internal TableColumn(Table table, Spreadsheet.TableColumn xml, int ordinal)
     {
-        this.table = table;
+        Table = table;
         this.xml = xml;
-        this.ordinal = ordinal;
+        Ordinal = ordinal;
     }
 
     /// <summary>
@@ -44,14 +34,12 @@ public class TableColumn
     /// <summary>
     /// Excel テーブル内での 0 始まりの列位置を取得します。
     /// </summary>
-    public int Ordinal =>
-        ordinal;
+    public int Ordinal { get; }
 
     /// <summary>
     /// この列が属する Excel テーブルを取得します。
     /// </summary>
-    public Table Table =>
-        table;
+    public Table Table { get; }
 
     /// <summary>
     /// Excel テーブル内の列名を返します。

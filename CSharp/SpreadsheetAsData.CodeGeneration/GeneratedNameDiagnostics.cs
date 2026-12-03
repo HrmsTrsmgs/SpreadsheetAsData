@@ -1,5 +1,6 @@
 ﻿using Marimo.SpreadsheetAsData;
 using static Marimo.SpreadsheetAsData.CodeGeneration.GeneratedTypeNames;
+using static Marimo.SpreadsheetAsData.CodeGeneration.WorkbookMemberSources;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration;
 
@@ -86,8 +87,7 @@ static class GeneratedNameDiagnostics
         from sheet in book.Sheets.Values
         from diagnostic in NameCollisionDiagnostics(
             GroupMemberNames(
-                from definedName in book.DefinedNames
-                where definedName.Worksheet?.Name == sheet.Name
+                from definedName in SheetScopedDefinedNames(sheet)
                 select (definedName.Name, options.SheetDefinedName(sheet, definedName))),
             SheetReservedNames(sheet, options))
         select diagnostic;
@@ -103,8 +103,7 @@ static class GeneratedNameDiagnostics
         where sheet is not null
         from diagnostic in MemberNameCollisionDiagnostics(
             [(definedName.Name, options.SheetDefinedName(sheet, definedName))],
-            from table in book.Tables
-            where table.Worksheet.Name == sheet.Name
+            from table in SheetTables(sheet)
             select (table.Name, options.GeneratedName(table.Name)))
         select diagnostic;
 
@@ -146,7 +145,7 @@ static class GeneratedNameDiagnostics
     {
         var propertyNames =
             from column in table.Columns
-            select (column.Name, options.TableColumn(table, column));
+            select (column.Name, options.TableColumn(column));
         return
         [
             .. InvalidPropertyNameDiagnostics(propertyNames),
@@ -176,8 +175,7 @@ static class GeneratedNameDiagnostics
     static IEnumerable<(string SourceName, string Name)> BookDefinedNames(
         Workbook book,
         CodeGenerationOptions options) =>
-        from definedName in book.DefinedNames
-        where definedName.Worksheet is null
+        from definedName in BookScopedDefinedNames(book)
         select (definedName.Name, options.BookDefinedName(definedName));
 
     /// <summary>
