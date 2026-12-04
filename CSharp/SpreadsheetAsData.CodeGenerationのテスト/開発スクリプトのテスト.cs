@@ -15,7 +15,7 @@ public sealed class GitHubPages生成スクリプトのテスト : IDisposable
     /// <summary>生成物を含む一時リポジトリを後片付けします。</summary>
     public void Dispose() => repository.Dispose();
 
-    /// <summary>末尾の区切り文字の有無によらずリポジトリルートへの出力を内容変更前に拒否します。</summary>
+    /// <summary>末尾の区切り文字の有無によらずリポジトリルートへの出力を指定を内容変更前に拒否します。</summary>
     /// <param name="withTrailingSeparator">出力先の末尾にディレクトリ区切りを付けるかどうか。</param>
     [Theory]
     [InlineData(false)]
@@ -28,11 +28,29 @@ public sealed class GitHubPages生成スクリプトのテスト : IDisposable
             withTrailingSeparator
                 ? repository.DirectoryPath + Path.DirectorySeparatorChar
                 : repository.DirectoryPath;
-        var tested = await repository.RunPages(outputPath);
+        var tested = await repository.RunPagesWithOutputPath(outputPath);
 
         using var scope = new AssertionScope();
         tested.ExitCode.Should().NotBe(0);
-        tested.Output.Should().Contain("repository root");
+        tested.Output.Should().Contain("OutputPath");
+        File.Exists(markerPath).Should().BeTrue();
+        if (File.Exists(markerPath))
+        {
+            File.ReadAllText(markerPath).Should().Be("keep");
+        }
+    }
+
+    /// <summary>出力先の上書きを拒否し、指定先の既存ファイルを保全します。</summary>
+    [Fact]
+    public async Task 出力先の上書きを拒否して指定先の既存ファイルを保全します()
+    {
+        var outputPath = Path.Combine(repository.DirectoryPath, "existing-content");
+        var markerPath = ArrangeExistingFile(outputPath, "keep.txt", "keep");
+
+        var tested = await repository.RunPagesWithOutputPath(outputPath);
+
+        using var scope = new AssertionScope();
+        tested.ExitCode.Should().NotBe(0, tested.Output);
         File.Exists(markerPath).Should().BeTrue();
         if (File.Exists(markerPath))
         {
@@ -47,7 +65,7 @@ public sealed class GitHubPages生成スクリプトのテスト : IDisposable
         var outputPath = PagesOutputPath(repository);
         var markerPath = ArrangeExistingFile(outputPath, "keep.txt", "keep");
 
-        var tested = await repository.RunPages(outputPath, dotnetExitCode: 17);
+        var tested = await repository.RunPages(dotnetExitCode: 17);
 
         tested.ExitCode.Should().NotBe(0);
         tested.Output.Should().Contain("dotnet tool restore failed with exit code 17");
@@ -61,7 +79,7 @@ public sealed class GitHubPages生成スクリプトのテスト : IDisposable
         var outputPath = PagesOutputPath(repository);
         var stalePath = ArrangeExistingFile(outputPath, "stale.txt", "old");
 
-        var tested = await repository.RunPages(outputPath);
+        var tested = await repository.RunPages();
 
         tested.ExitCode.Should().Be(0, tested.Output);
         File.ReadAllText(Path.Combine(outputPath, "api", "csharp", "index.html"))
@@ -286,14 +304,29 @@ sealed class 一時スクリプトリポジトリ : IDisposable
         File.WriteAllText(Path.Combine(sitePath, "index.html"), "api");
     }
 
-    /// <summary>指定した出力先とdotnet終了コードでPages生成スクリプトを実行します。</summary>
-    internal Task<PowerShell実行結果> RunPages(string outputPath, int dotnetExitCode = 0)
+    /// <summary>固定出力先でPages生成スクリプトを実行します。</summary>
+    /// <param name="dotnetExitCode">dotnetの代役が返す終了コード。</param>
+    /// <returns>スクリプトの終了コードと出力。</returns>
+    internal Task<PowerShell実行結果> RunPages(int dotnetExitCode = 0) =>
+        RunPages(arguments: "", dotnetExitCode);
+
+    /// <summary>出力先を上書きしようとした場合のPages生成スクリプトの結果を返します。</summary>
+    /// <param name="outputPath">出力先として指定するパス。</param>
+    /// <returns>スクリプトの終了コードと出力。</returns>
+    internal Task<PowerShell実行結果> RunPagesWithOutputPath(string outputPath) =>
+        RunPages($"-OutputPath '{PowerShellLiteral(outputPath)}'", dotnetExitCode: 0);
+
+    /// <summary>DocFXの補助とdotnetの代役を用意してPages生成スクリプトを実行します。</summary>
+    /// <param name="arguments">Pages生成スクリプトに渡す引数。</param>
+    /// <param name="dotnetExitCode">dotnetの代役が返す終了コード。</param>
+    /// <returns>スクリプトの終了コードと出力。</returns>
+    Task<PowerShell実行結果> RunPages(string arguments, int dotnetExitCode)
     {
         CopyScript("Invoke-Dotnet.ps1");
         CopyScript("Invoke-CSharpApiDocs.ps1");
         return Run(
             "build-github-pages.ps1",
-            $"-OutputPath '{PowerShellLiteral(outputPath)}'",
+            arguments,
             $"function dotnet {{ $global:LASTEXITCODE = {dotnetExitCode} }}");
     }
 

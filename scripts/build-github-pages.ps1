@@ -1,22 +1,10 @@
 [CmdletBinding()]
-param(
-    [string]$OutputPath
-)
+param()
 
 $ErrorActionPreference = "Stop"
 
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
-$defaultOutputPath = [System.IO.Path]::Combine($repositoryRoot, "artifacts", "github-pages")
-$pagesOutputPath = if ($OutputPath) {
-    $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputPath)
-}
-else {
-    $defaultOutputPath
-}
-
-if ([System.IO.Path]::GetFullPath($pagesOutputPath).TrimEnd([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar) -eq [System.IO.Path]::GetFullPath($repositoryRoot).TrimEnd([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar)) {
-    throw "The repository root cannot be used as the GitHub Pages output directory."
-}
+$pagesOutputPath = [System.IO.Path]::Combine($repositoryRoot, "artifacts", "github-pages")
 
 . (Join-Path $PSScriptRoot "Invoke-CSharpApiDocs.ps1")
 
