@@ -60,6 +60,8 @@ static partial class ExcelDateClassification
                     break;
                 case ['"', ..]:
                     break;
+                case ['\\', ..]:
+                    break;
                 case "[":
                     insideBracket = true;
                     break;
@@ -89,6 +91,7 @@ static partial class ExcelDateClassification
         "[^"]*(?:"|\z)                     # 引用された表示文字。閉じない場合は書式の末尾まで
         | (?:s{2,}|\[s\])(?:\.0+)?         # 秒・経過秒と、その直後の小数秒
         | \[(?:[hm]|ss)\]                  # その他の経過時間の記号
+        | \\.                              # エスケープされた表示文字
         | yyyy | [geh] | mm | dd | aaa | bb # その他の日付・時刻記号
         | 0 | \[ | \]                      # 数値プレースホルダーと角括弧
         | ; | \z                           # セクションの終端

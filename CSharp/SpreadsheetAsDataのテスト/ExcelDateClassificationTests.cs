@@ -99,6 +99,7 @@ public sealed class ExcelDateClassificationのテスト
     [InlineData("\\a\\a")]
     [InlineData("0\"days\" ")]
     [InlineData("0\\d")]
+    [InlineData("#\\h")]
     [InlineData("0_y")]
     [InlineData("0*d")]
     [InlineData("[$USD-409]0.00")]
