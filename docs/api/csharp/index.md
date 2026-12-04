@@ -3,6 +3,8 @@
 SpreadsheetAsDataは、Excelファイルを低水準のOpen XML要素ではなく、ワークブック、ワークシート、定義名、Excelテーブル、行、列、セルとして読み取るためのC#ライブラリです。
 このAPIリファレンスでは、NuGetパッケージから利用する公開APIを確認できます。
 
+このサイトは開発ブランチ `main` から生成され、公開済みの [NuGet 0.5.0](https://www.nuget.org/packages/Marimo.SpreadsheetAsData/0.5.0) に含まれない変更も表示します。0.5.0の対応範囲と既知の制約は、リポジトリの「現行公開版の範囲」を参照してください。
+
 ## 主要な入口
 
 通常の読み取りは、`Workbook.Open` から始めます。
