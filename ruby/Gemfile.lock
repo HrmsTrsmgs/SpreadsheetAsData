@@ -16,7 +16,7 @@ GEM
       diff-lcs (>= 1.2.0, < 2.0)
       rspec-support (~> 3.13.0)
     rspec-support (3.13.8)
-    rubyzip (2.4.1)
+    rubyzip (3.4.0)
 
 PLATFORMS
   ruby
@@ -25,7 +25,7 @@ PLATFORMS
 DEPENDENCIES
   rexml
   rspec (~> 3.13)
-  rubyzip (~> 2.4.1)
+  rubyzip (~> 3.4.0)
 
 BUNDLED WITH
    2.6.9
