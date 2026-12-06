@@ -3,6 +3,10 @@
 Excelをインストールせずに、C#からExcelファイル（`.xlsx`）を読み書きするライブラリです。
 売上や注文などの表をC#のオブジェクトとして読み込み、既存のExcelファイルにデータを書き戻せます。
 
+## Windowsで開発を始める
+
+**`開発環境セットアップ/開発環境をセットアップ.cmd` をダブルクリックしてください。** PowerShell 7、VS Code、Git、GitHub CLI（`gh`）、ripgrepを用意します。.NET 11 SDKを用意し、C#版のビルド・テストを確認します。Ruby版には別の入口があります。 [手動セットアップ](docs/development-environment.md)
+
 ## まずできること
 
 | やりたいこと | 使う機能 |
