@@ -4,7 +4,7 @@
 
 ## サンプルを試す
 
-Rubyと、読み取りに使う `rubyzip`、`rexml` が必要です。このフォルダーで `ruby sample.rb` を実行すると、[Book1.xlsx](Book1.xlsx) を開いて、セルの値や条件に合う行を表示します。実行するコードは [sample.rb](sample.rb) で確認できます。
+Rubyと、読み取りに使う `rubyzip`、`rexml` が必要です。このフォルダーで `ruby -S bundle install` を実行し、`ruby -S bundle exec ruby sample.rb` を実行すると、[Book1.xlsx](Book1.xlsx) を開いて、セルの値や条件に合う行を表示します。実行するコードは [sample.rb](sample.rb) で確認できます。
 
 ## セルや表を読む例
 
