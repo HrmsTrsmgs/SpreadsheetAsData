@@ -126,6 +126,7 @@ public sealed class Order
 | `bool` | `bool` | `false` |
 | `string` | `string` | `""` |
 | `DateTime` | 日時として認識したセル | 変換エラー |
+| `DateTime?`（次期版で対応予定） | 日時として認識したセル | `null` |
 | `int?` | 整数値の `double` | `null` |
 | `double?` | `double` | `null` |
 | `bool?` | `bool` | `null` |
@@ -260,7 +261,7 @@ Book／Sheet上の直接読み書き用プロパティは、これとは別に `
 空白を含む文字列列も `string` として生成し、読み取り時は空白を空文字列へ変換します。
 データ行があり、空白だけを持つ列は `string` のプロパティとして生成します。
 データ行がないテーブルは、列定義があっても列プロパティを持たない空の行データクラスとして生成します。
-列の値がすべて日時の場合は `DateTime` として推論します。`decimal` の型推論は未対応です。
+列の値がすべて日時の場合は `DateTime` として推論します。次期版では、日時と空白が混在する列は `DateTime?` として推論する予定です。0.5.0では `dynamic` です。`decimal` の型推論は未対応です。
 
 `DateTime` の型推論は、通常形式とStrict Open XML形式の両方の `.xlsx` を対象とします。
 
