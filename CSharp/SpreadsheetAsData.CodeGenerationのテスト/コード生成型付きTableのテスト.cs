@@ -2,6 +2,7 @@
 using AwesomeAssertions;
 using Marimo.SpreadsheetAsData;
 using Marimo.SpreadsheetAsData.CodeGeneration.Test.テスト補助;
+using Microsoft.CodeAnalysis;
 using Xunit;
 
 namespace Marimo.SpreadsheetAsData.CodeGeneration.Test;
@@ -94,6 +95,60 @@ public sealed partial class WorkbookWrapperGeneratorのテスト
     {
         filePath = temporaryFiles.Copy(DateTimeExcelFilePath);
         return ArrangeGeneratedDateTimeBook(filePath);
+    }
+
+    /// <summary>日時と空欄がある列の型をDateTime?にし、nullable有効でも初期化の警告なくコンパイルします。</summary>
+    [Fact(Skip = "日時と空欄の列 01: 日時と空欄からDateTime?を生成する変更に着手するときに解除します。")]
+    public void 生成された行型は日時と空欄が混在する列をDateTimeのnullable型にします()
+    {
+        var sourcePath = ArrangeDateTimeColumnWithBlank();
+        var assembly =
+            GeneratedSourceCompiler.Compile(
+                GeneratedCodeInspection.GenerateSources(sourcePath),
+                warningsAsErrors: ["CS8618"],
+                nullableContextOptions: NullableContextOptions.Enable);
+
+        RequiredProperty(assembly.GeneratedType("SalesDetail"), "EndedAt")
+            .PropertyType.Should().Be(typeof(DateTime?));
+    }
+
+    /// <summary>生成された型付きTableで、終了日時が入った行と空欄の行を日時とnullとして読み取ります。</summary>
+    [Fact(Skip = "日時と空欄の列 02: DateTime?の生成確認後、読み取りの変更に着手するときに解除します。")]
+    public void 生成されたTableは日時と空欄を日時とnullに読み分けます()
+    {
+        var (filePath, assembly) = ArrangeCompiledDateTimeColumnWithBlank();
+        using var book = Workbook.Open(filePath);
+
+        ArrangeGeneratedDateTimeTable(book, assembly)
+            .Select(it => PropertyValue(it, "EndedAt"))
+            .Should().Equal(new DateTime(2026, 11, 30, 10, 30, 0), null);
+    }
+
+    /// <summary>生成された型付きTableで終了日時を消し、別の行に設定して、両方を保存後に確認します。</summary>
+    [Fact(Skip = "日時と空欄の列 03: DateTime?の読み取り確認後、日時とnullの保存を検証するときに解除します。")]
+    public void 生成されたTableのReplaceで日時とnullを保存できます()
+    {
+        var endedAt = new DateTime(2026, 12, 1, 14, 30, 45);
+        var (filePath, assembly) = ArrangeCompiledDateTimeColumnWithBlank();
+        using (var book = Workbook.Open(filePath))
+        {
+            var table = ArrangeGeneratedDateTimeTable(book, assembly);
+            var rows = table.ToArray();
+            dynamic endedRow = rows[0];
+            dynamic openRow = rows[1];
+            endedRow.EndedAt = null;
+            openRow.EndedAt = endedAt;
+
+            dynamic tableAccessor = table;
+            dynamic replacement = CreateRows(assembly.GeneratedType("SalesDetail"), rows);
+            tableAccessor.Replace(replacement);
+            book.Save();
+        }
+
+        using var savedBook = Workbook.Open(filePath);
+        savedBook.Tables["sales_detail"].Rows
+            .Select(it => it["EndedAt"].TypedValue.Value)
+            .Should().Equal(new BlankValue(), endedAt);
     }
 
     /// <summary>生成されたTableは混在列の値を元の型のまま読み込みます。</summary>
@@ -411,4 +466,21 @@ public sealed partial class WorkbookWrapperGeneratorのテスト
             ? assembly.GeneratedInstance<Workbook>("DateTimeTableBook")
             : assembly.GeneratedInstance<Workbook>("DateTimeTableBook", openedFilePath);
     }
+
+    /// <summary>2行目の終了日時だけを空欄にし、既存行と日時書式を保った生成用ブックを作ります。</summary>
+    string ArrangeDateTimeColumnWithBlank() =>
+        ArrangeEditedSource(
+            DateTimeExcelFilePath,
+            book => book.Tables["sales_detail"].Rows.Last()["EndedAt"].Value = null);
+
+    /// <summary>終了日時に空欄があるブックと、そこからコンパイルした生成型を用意します。</summary>
+    (string FilePath, Assembly Assembly) ArrangeCompiledDateTimeColumnWithBlank()
+    {
+        var sourcePath = ArrangeDateTimeColumnWithBlank();
+        return (sourcePath, GeneratedCodeInspection.CompileAssembly(sourcePath));
+    }
+
+    /// <summary>生成した売上明細Tableを指定されたブックのテーブルに結び付けます。</summary>
+    static IEnumerable<object> ArrangeGeneratedDateTimeTable(Workbook book, Assembly assembly) =>
+        assembly.GeneratedInstance<IEnumerable<object>>("SalesDetailTable", book.Tables["sales_detail"]);
 }
