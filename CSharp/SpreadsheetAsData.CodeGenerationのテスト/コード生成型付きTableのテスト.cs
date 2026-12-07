@@ -157,7 +157,7 @@ public sealed partial class WorkbookWrapperGeneratorのテスト
     }
 
     /// <summary>生成された型付きTableで終了日時を消し、別の行に設定して、両方を保存後に確認します。</summary>
-    [Fact(Skip = "日時と空欄の列 03: DateTime?の読み取り確認後、日時とnullの保存を検証するときに解除します。")]
+    [Fact]
     public void 生成されたTableのReplaceで日時とnullを保存できます()
     {
         var endedAt = new DateTime(2026, 12, 1, 14, 30, 45);
