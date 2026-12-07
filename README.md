@@ -83,6 +83,14 @@ Copy-Item $salesReport .\SampleData\sales_report.xlsx
 dotnet run
 ```
 
+## Codexで使う
+
+[利用者向けSkill](.agents/skills/spreadsheet-as-data/)には、型の生成に必要な見本データ、空の入力テンプレートの配り方、公開版で動く最小例をまとめています。ライブラリ自体の開発用ではなく、SpreadsheetAsDataを使うC#プロジェクトに導入できます。
+
+1. GitHubでこのリポジトリを開き、［Code］→［Download ZIP］で取得して展開します。すでにクローンしている場合はそのコピーを使えます。
+2. 展開した `.agents/skills/spreadsheet-as-data/` をフォルダーごと、利用側リポジトリの同じ相対位置にコピーします。
+3. 利用側リポジトリをCodexで開き、例えば「`$spreadsheet-as-data` を使って、見本付きのExcelから型を生成し、配布用テンプレートを開く処理を追加して」と依頼します。
+
 ## よく使う読み取り例
 
 次の例では、生成された型、手書きの型、テーブルやセルへの直接アクセスを用途に応じて使い分けます。必要なファイル名・テーブル名・列名は、手元のファイルに合わせて置き換えてください。
