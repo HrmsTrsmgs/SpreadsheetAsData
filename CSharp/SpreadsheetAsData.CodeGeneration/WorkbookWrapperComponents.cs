@@ -495,7 +495,12 @@ static class WorkbookWrapperComponents
         TableColumn column,
         CodeGenerationOptions options)
     {
-        var propertyTypeName = ColumnPropertyTypeName(column);
+        var propertyTypeName = ColumnPropertyTypeName(column) switch
+        {
+            "DateTime" => ReferencedTypeName("System.DateTime", column.Table.Worksheet.Book, options),
+            "DateTime?" => $"{ReferencedTypeName("System.DateTime", column.Table.Worksheet.Book, options)}?",
+            var typeName => typeName
+        };
         var propertyName = options.TableColumn(column);
 
         return

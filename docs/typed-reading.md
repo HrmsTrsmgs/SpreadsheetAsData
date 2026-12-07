@@ -11,7 +11,7 @@ SpreadsheetAsDataでは、Excelテーブルを単なるセル範囲ではなく�
 3. ブック全体をデータオブジェクトへ対応付ける
 4. `.xlsx` から型付き読み書きコードを生成する
 
-この文書では、NuGet 0.5.0で利用できる型付きAPIを説明します。公開後の変更は `main` と明記します。[現行公開版の範囲](public-release-scope.md)も参照してください。
+この文書では、NuGet 0.5.1で利用できる型付きAPIを説明します。[現行公開版の範囲](public-release-scope.md)も参照してください。
 
 ## 1. Excelテーブルを列名で扱う
 
@@ -126,6 +126,7 @@ public sealed class Order
 | `bool` | `bool` | `false` |
 | `string` | `string` | `""` |
 | `DateTime` | 日時として認識したセル | 変換エラー |
+| `DateTime?` | 日時として認識したセル | `null` |
 | `int?` | 整数値の `double` | `null` |
 | `double?` | `double` | `null` |
 | `bool?` | `bool` | `null` |
@@ -260,7 +261,7 @@ Book／Sheet上の直接読み書き用プロパティは、これとは別に `
 空白を含む文字列列も `string` として生成し、読み取り時は空白を空文字列へ変換します。
 データ行があり、空白だけを持つ列は `string` のプロパティとして生成します。
 データ行がないテーブルは、列定義があっても列プロパティを持たない空の行データクラスとして生成します。
-列の値がすべて日時の場合は `DateTime` として推論します。`decimal` の型推論は未対応です。
+列の値がすべて日時の場合は `DateTime` として推論します。0.5.1では、日時と空白が混在する列は `DateTime?` として推論します。0.5.0では `dynamic` です。`decimal` の型推論は未対応です。
 
 `DateTime` の型推論は、通常形式とStrict Open XML形式の両方の `.xlsx` を対象とします。
 

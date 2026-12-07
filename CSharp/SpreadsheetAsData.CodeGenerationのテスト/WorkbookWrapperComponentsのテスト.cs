@@ -514,18 +514,18 @@ public sealed class PropertyTypeInferenceのテスト : IDisposable
         }
     }
 
-    /// <summary>すべての行が日時の場合は、完全修飾した日時型を選びます。</summary>
+    /// <summary>すべての行が日時の場合は、日時型を選びます。</summary>
     [Fact]
-    public void 日時だけの列は完全修飾した日時型を選びます()
+    public void 日時だけの列は日時型を選びます()
     {
         using var book = Workbook.Open(@"TestData\DateTimeTable.xlsx");
-        var column = ArrangeFor日時だけの列は完全修飾した日時型を選びます(book, "StartedAt");
+        var column = ArrangeFor日時だけの列は日時型を選びます(book, "StartedAt");
 
-        ColumnPropertyTypeName(column).Should().Be("global::System.DateTime");
+        ColumnPropertyTypeName(column).Should().Be("DateTime");
     }
 
     /// <summary>日時テーブルのフィクスチャから指定列を取得します。</summary>
-    static TableColumn ArrangeFor日時だけの列は完全修飾した日時型を選びます(Workbook book, string columnName) =>
+    static TableColumn ArrangeFor日時だけの列は日時型を選びます(Workbook book, string columnName) =>
         (
             from table in book.Tables
             from column in table.Columns
