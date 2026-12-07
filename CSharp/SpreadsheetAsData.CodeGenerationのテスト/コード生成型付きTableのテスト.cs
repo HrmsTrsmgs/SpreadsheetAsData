@@ -145,7 +145,7 @@ public sealed partial class WorkbookWrapperGeneratorのテスト
     }
 
     /// <summary>生成された型付きTableで、終了日時が入った行と空欄の行を日時とnullとして読み取ります。</summary>
-    [Fact(Skip = "日時と空欄の列 02: DateTime?の生成確認後、読み取りの変更に着手するときに解除します。")]
+    [Fact]
     public void 生成されたTableは日時と空欄を日時とnullに読み分けます()
     {
         var (filePath, assembly) = ArrangeCompiledDateTimeColumnWithBlank();
