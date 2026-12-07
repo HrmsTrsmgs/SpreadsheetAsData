@@ -28,6 +28,11 @@ static class PropertyTypeInference
             return "global::System.DateTime";
         }
 
+        if (values.All(it => it is DateTime or BlankValue))
+        {
+            return "global::System.DateTime?";
+        }
+
         var nonBlankValues =
             from value in values
             where value is not BlankValue

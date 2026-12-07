@@ -98,7 +98,7 @@ public sealed partial class WorkbookWrapperGeneratorのテスト
     }
 
     /// <summary>日時と空欄がある列の型をDateTime?にし、nullable有効でも初期化の警告なくコンパイルします。</summary>
-    [Fact(Skip = "日時と空欄の列 01: 日時と空欄からDateTime?を生成する変更に着手するときに解除します。")]
+    [Fact]
     public void 生成された行型は日時と空欄が混在する列をDateTimeのnullable型にします()
     {
         var sourcePath = ArrangeDateTimeColumnWithBlank();
