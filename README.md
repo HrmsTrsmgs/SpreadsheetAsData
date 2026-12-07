@@ -16,7 +16,7 @@ Excelをインストールせずに、C#からExcelファイル（`.xlsx`）を�
 | 名前で表やセルにアクセスする | [テーブルを直接読む](#excelテーブルを直接読む)ほか、[定義名やセル番地から範囲を取得する](#定義名とセル範囲を読む)方法もあります。 |
 | データを更新して保存する | [セル・セル範囲・既存のテーブル行を書き換える](#書き込みと保存)ことができます。 |
 
-通常は、実行時APIとコード生成をまとめた [NuGetパッケージ Marimo.SpreadsheetAsData](https://www.nuget.org/packages/Marimo.SpreadsheetAsData/0.5.0) を利用します。このREADMEの例は0.5.0向けです。0.4.0以前から更新する場合は[移行案内](#050への更新)を、対応している操作は[現行公開版の範囲](docs/public-release-scope.md)を参照してください。
+通常は、実行時APIとコード生成をまとめた [NuGetパッケージ Marimo.SpreadsheetAsData](https://www.nuget.org/packages/Marimo.SpreadsheetAsData/0.5.1) を利用します。このREADMEの例は0.5.1向けです。0.4.0以前から更新する場合は[移行案内](#050への更新)を、対応している操作は[現行公開版の範囲](docs/public-release-scope.md)を参照してください。
 
 ## デモ動画
 
@@ -28,14 +28,14 @@ Visual StudioでプロジェクトとExcelファイルを追加し、生成し�
 
 サンプルの [sales_report.xlsx](SampleData/sales_report.xlsx) からC#の型を生成し、`sales_summary` シートにある `sales_detail` テーブルの商品名、数量、単価を表示します。
 
-NuGetのパッケージページで読んでいる場合は、[0.5.0のソースとサンプルを含むZIPをダウンロード](https://api.github.com/repositories/4454451/zipball/v0.5.0)し、展開したフォルダーの `SampleData/sales_report.xlsx` を使用してください。リポジトリ内の別ファイルへの相対リンクはNuGetでは開けません。詳しい文書を読むには、パッケージページの「Project website」からGitHubのREADMEを開いてください。
+NuGetのパッケージページで読んでいる場合は、[0.5.1のソースとサンプルを含むZIPをダウンロード](https://api.github.com/repositories/4454451/zipball/v0.5.1)し、展開したフォルダーの `SampleData/sales_report.xlsx` を使用してください。リポジトリ内の別ファイルへの相対リンクはNuGetでは開けません。詳しい文書を読むには、パッケージページの「Project website」からGitHubのREADMEを開いてください。
 
-0.5.0は .NET 11を対象にしています。ビルド時のコード生成にはMSBuild 18.12以降が必要です（.NET 11 SDK、または .NET 11に対応したVisual Studio）。
+0.5.1は .NET 11を対象にしています。ビルド時のコード生成にはMSBuild 18.12以降が必要です（.NET 11 SDK、または .NET 11に対応したVisual Studio）。
 
 ### Visual Studioから使う
 
 1. Visual Studioで、.NET 11を対象にした `SpreadsheetTutorial` というコンソールアプリを作成する。
-2. ［NuGet パッケージの管理］から `Marimo.SpreadsheetAsData` 0.5.0を追加する。
+2. ［NuGet パッケージの管理］から `Marimo.SpreadsheetAsData` 0.5.1を追加する。
 3. プロジェクト内に `SampleData` フォルダーを作り、`sales_report.xlsx` を追加する。
 4. 追加した `sales_report.xlsx` のプロパティで、［ビルド アクション］を `SpreadsheetAsData` に変更する。
 5. `Program.cs` を次のコードに置き換え、アプリを実行する。
@@ -64,7 +64,7 @@ foreach (var sale in book.SalesDetail)
 $salesReport = (Resolve-Path .\SampleData\sales_report.xlsx).Path
 dotnet new console -n SpreadsheetTutorial -f net11.0
 cd .\SpreadsheetTutorial
-dotnet add package Marimo.SpreadsheetAsData --version 0.5.0
+dotnet add package Marimo.SpreadsheetAsData --version 0.5.1
 mkdir SampleData
 Copy-Item $salesReport .\SampleData\sales_report.xlsx
 ```
@@ -258,7 +258,7 @@ Console.WriteLine(cell.ColumnIndex);
 型付きテーブルでは、空白を `string` には空文字列、`int`・`double` には0、`bool` にはfalseとして読み込みます。
 `int?`・`double?`・`bool?` では空白をnullとして保持します。
 型付き `Replace()` はnullと空文字列を空白セルとして書き込みます。低水準の `Cell.Value` の扱いとは区別しています。
-0.5.0で読み取った空白を保持して書き戻す場合は、`BlankValue` をそのまま代入せず `null` を指定してください。
+0.5.0で読み取った空白を保持して書き戻す場合は、`BlankValue` をそのまま代入せず `null` を指定してください。0.5.1では `BlankValue` をそのまま書き戻せます。
 列型の自動生成も含めた詳細は、[型付き読み書き](docs/typed-reading.md)を参照してください。
 
 ## 書き込みと保存
@@ -519,7 +519,7 @@ dotnet pack .\CSharp\SpreadsheetAsData.slnx -c Release -o .\artifacts\nupkg
 NuGet.orgへ公開する前にローカルで別プロジェクトから確認する場合は、検証先プロジェクトに `PackageReference` を追加します。NuGet.orgが有効な通常のNuGet設定に、ローカルパッケージ出力先を追加して復元します。
 
 ```xml
-<PackageReference Include="Marimo.SpreadsheetAsData" Version="0.5.0" />
+<PackageReference Include="Marimo.SpreadsheetAsData" Version="0.5.1" />
 ```
 
 ```powershell
@@ -530,7 +530,7 @@ dotnet restore .\YourProject.csproj "-p:RestoreAdditionalProjectSources=$localFe
 NuGetから取得する場合は、利用するプロジェクトのフォルダーで次のコマンドを実行します。
 
 ```powershell
-dotnet add package Marimo.SpreadsheetAsData --version 0.5.0
+dotnet add package Marimo.SpreadsheetAsData --version 0.5.1
 ```
 
 ## サンプル
@@ -561,7 +561,7 @@ pwsh -NoProfile -File .\scripts\serve-csharp-api-docs.ps1 -BuildOnly
 生成されたHTMLは `docs/api/csharp/_site/` に出力されます。
 DocFXが生成する `docs/api/csharp/metadata/` と `docs/api/csharp/_site/` は、再生成できる成果物としてGit管理に含めません。
 
-C# APIドキュメントの公開先は [GitHub Pages](https://hrmstrsmgs.github.io/SpreadsheetAsData/api/csharp/) です。公開サイトは `main` から生成するため、NuGet 0.5.0に含まれない変更も表示されます。0.5.0の対応範囲は[現行公開版の範囲](docs/public-release-scope.md)を参照してください。
+C# APIドキュメントの公開先は [GitHub Pages](https://hrmstrsmgs.github.io/SpreadsheetAsData/api/csharp/) です。公開サイトは `main` から生成するため、NuGet 0.5.1に含まれない変更も表示されます。0.5.1の対応範囲は[現行公開版の範囲](docs/public-release-scope.md)を参照してください。
 
 ## 制約
 
