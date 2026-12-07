@@ -112,6 +112,38 @@ public sealed partial class WorkbookWrapperGeneratorのテスト
             .PropertyType.Should().Be(typeof(DateTime?));
     }
 
+    /// <summary>型名の衝突がない日時列にはusing Systemを使う短い型名を生成します。</summary>
+    [Fact]
+    public void 日時型名の衝突がなければ短い型名を生成します()
+    {
+        var sourcePath = ArrangeDateTimeColumnWithBlank();
+        var sources = GeneratedCodeInspection.GenerateSources(sourcePath);
+        var row = GeneratedCodeInspection.SyntaxFrom(sources).GeneratedType("SalesDetail");
+
+        sources.Should().Contain(it => it.Contains("using System;"));
+        row.Property("StartedAt").Type.ToString().Should().Be("DateTime");
+        row.Property("EndedAt").Type.ToString().Should().Be("DateTime?");
+        RequiredProperty(GeneratedCodeInspection.AssemblyFrom(sources).GeneratedType("SalesDetail"), "EndedAt")
+            .PropertyType.Should().Be(typeof(DateTime?));
+    }
+
+    /// <summary>生成型がDateTimeと衝突するときは日時列に完全修飾名を使います。</summary>
+    [Fact]
+    public void 日時型名が生成型と衝突するときは完全修飾名を生成します()
+    {
+        var sourcePath = ArrangeDateTimeColumnWithBlank();
+        var sources =
+            GeneratedCodeInspection.GenerateSources(
+                sourcePath,
+                options => options.NameMappings["sales_detail"] = "DateTime");
+        var row = GeneratedCodeInspection.SyntaxFrom(sources).GeneratedType("DateTime");
+
+        row.Property("StartedAt").Type.ToString().Should().Be("global::System.DateTime");
+        row.Property("EndedAt").Type.ToString().Should().Be("global::System.DateTime?");
+        RequiredProperty(GeneratedCodeInspection.AssemblyFrom(sources).GeneratedType("DateTime"), "EndedAt")
+            .PropertyType.Should().Be(typeof(DateTime?));
+    }
+
     /// <summary>生成された型付きTableで、終了日時が入った行と空欄の行を日時とnullとして読み取ります。</summary>
     [Fact(Skip = "日時と空欄の列 02: DateTime?の生成確認後、読み取りの変更に着手するときに解除します。")]
     public void 生成されたTableは日時と空欄を日時とnullに読み分けます()
