@@ -11,7 +11,7 @@ SpreadsheetAsDataでは、Excelテーブルを単なるセル範囲ではなく�
 3. ブック全体をデータオブジェクトへ対応付ける
 4. `.xlsx` から型付き読み書きコードを生成する
 
-この文書では、NuGet 0.5.1で利用できる型付きAPIを説明します。[現行公開版の範囲](public-release-scope.md)も参照してください。
+この文書では、NuGet 0.5.2で利用できる型付きAPIを説明します。[現行公開版の範囲](public-release-scope.md)も参照してください。
 
 ## 1. Excelテーブルを列名で扱う
 
@@ -293,7 +293,7 @@ MSBuild連携では、対象Excelファイルを実行ディレクトリへコ�
 
 `Open(path, allowMissingTargets: true)` または `Open(stream, allowMissingTargets: true)` を指定すると、存在しないシート、テーブル、列、定義名を許容します。単一セルの定義名が複数セルを参照する場合は `InvalidDataException` が発生します。
 この指定で開いた生成Bookの `Replace(data)` は、書き込み先テーブルまたは列が存在しない場合に、それらへの書き込みを飛ばします。定義名が不足する場合、置換時にその書き込みは許容されません。
-存在する生成Tableを直接 `Replace(rows)` する場合も、書き込み先がない列を飛ばします。公開済みの0.5.1では、生成Tableを直接取得する代わりに、生成Bookの `Replace(data)` を使用してください。
+存在する生成Tableを直接 `Replace(rows)` する場合も、書き込み先がない列を飛ばします。0.5.1では、生成Tableを直接取得する代わりに、生成Bookの `Replace(data)` を使用してください。
 `Read()` や生成Tableの型付き行の列挙では欠落を許容せず、必要な要素がなければその操作で失敗します。
 
 ```csharp

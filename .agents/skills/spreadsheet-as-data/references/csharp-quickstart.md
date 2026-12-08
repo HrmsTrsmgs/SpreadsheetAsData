@@ -1,13 +1,13 @@
 # 公開版を使うC#の最小例
 
-.NET 11 SDKと `Marimo.SpreadsheetAsData` 0.5.1を使い、売上表から生成した型で商品名、数量、単価を表示します。この例の `sales_report.xlsx` は、[0.5.1のソースとサンプルを含むZIP](https://api.github.com/repositories/4454451/zipball/v0.5.1) の `SampleData/` にあります。
+.NET 11 SDKと `Marimo.SpreadsheetAsData` 0.5.2を使い、売上表から生成した型で商品名、数量、単価を表示します。この例の `sales_report.xlsx` は、[0.5.2のソースとサンプルを含むZIP](https://api.github.com/repositories/4454451/zipball/v0.5.2) の `SampleData/` にあります。
 
 ## プロジェクトを作る
 
 ```sh
 dotnet new console -n SalesDemo -f net11.0
 cd SalesDemo
-dotnet add package Marimo.SpreadsheetAsData --version 0.5.1
+dotnet add package Marimo.SpreadsheetAsData --version 0.5.2
 ```
 
 プロジェクト内に `CodeGen` フォルダーを作り、そこへ `sales_report.xlsx` をコピーします。`SalesDemo.csproj` の `<Project>` 内に次を追加します。
