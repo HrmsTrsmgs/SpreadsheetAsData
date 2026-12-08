@@ -347,6 +347,54 @@ public sealed partial class WorkbookWrapperGeneratorのテスト
         tested.Tables["sales_detail"].Rows.Select(it => it["Amount"].Value).Should().Equal(99.5d, 20.5d);
     }
 
+    /// <summary>生成されたTableのReplaceはOpenで列欠落を許すと存在する列を更新します。</summary>
+    [Fact]
+    public void 生成されたTableのReplaceはOpenで列欠落を許すと存在する列を更新します()
+    {
+        var (bookType, filePath, replacement) =
+            ArrangeFor生成されたTableのReplaceはOpenで列欠落を許すと存在する列を更新します(
+                @"TestData\コード生成\列不足.xlsx",
+                (42, 99.5d, "更新"));
+        const bool allowMissingTargets = true;
+        using var tested = bookType.InvokeStaticMethod<Workbook>("Open", filePath, allowMissingTargets);
+
+        dynamic book = tested;
+        book.SalesDetail.Replace((dynamic)replacement);
+
+        var rows = tested.Tables["sales_detail"].Rows;
+        rows.Select(it => it["customer_id"].Value).Should().Equal(42d, 2d);
+        rows.Select(it => it["Amount"].Value).Should().Equal(99.5d, 20.5d);
+    }
+
+    /// <summary>見本から生成したBook型と行型を使い、列が足りない書き込み先と置換行を用意します。</summary>
+    (Type BookType, string FilePath, Array Replacement)
+        ArrangeFor生成されたTableのReplaceはOpenで列欠落を許すと存在する列を更新します(
+            string sourcePath,
+            (int CustomerId, double Amount, string Description) salesDetail)
+    {
+        var generatedAssembly = GeneratedCodeInspection.CompileAssembly(BasicStructureExcelFilePath);
+        return (
+            generatedAssembly.GeneratedType("BasicStructureBook"),
+            temporaryFiles.Copy(sourcePath),
+            CreateSalesDetailRows(generatedAssembly.GeneratedType("SalesDetail"), salesDetail));
+    }
+
+    /// <summary>生成されたTableはOpenで列欠落を許しても型付き行の列挙で欠落列を報告します。</summary>
+    [Fact]
+    public void 生成されたTableはOpenで列欠落を許しても型付き行の列挙で欠落列を報告します()
+    {
+        var bookType =
+            GeneratedCodeInspection.CompileAssembly(BasicStructureExcelFilePath).GeneratedType("BasicStructureBook");
+        const bool allowMissingTargets = true;
+        using var book =
+            bookType.InvokeStaticMethod<Workbook>("Open", @"TestData\コード生成\列不足.xlsx", allowMissingTargets);
+        IEnumerable<object> tested = ((dynamic)book).SalesDetail;
+
+        Action enumerate = () => _ = tested.ToArray();
+
+        enumerate.Should().Throw<TableMappingException>().Which.ColumnName.Should().Be("Description");
+    }
+
     /// <summary>生成されたTableのReplaceは手書きPOCOのReplaceと同じセル値を保存します。</summary>
     [Fact]
     public void 生成されたTableのReplaceは手書きPOCOのReplaceと同じセル値を保存します()
