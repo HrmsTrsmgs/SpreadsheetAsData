@@ -1,11 +1,9 @@
-# TDDの入口
+# TDD entry point
 
-[共通版の選び方](../../AGENTS.md#共通版の選び方) で対応版を確認できたら、共通Skill `tdd-workflow` を使う。それ以外は [同梱の進行手順](tdd/run.md) を使う。固有の制約と記録先は [AGENTS.md](../../AGENTS.md) に従う。
+Check [the required versions](../../AGENTS.md#active-common-guidance). Use the matching `tdd-workflow` skill or the [bundled coordinator guide](tdd/run.md). Follow [project constraints and records](../../AGENTS.md). The coordinator reads the chosen run guide and model policy. A delegated worker reads only the same source’s [shared stage rules](tdd/common.md) and its assigned phase. Use one source for reviews, commit approval and stopping points.
 
-進行役は選んだ進行手順とモデル方針、委任された工程担当は同じ側の [工程共通](tdd/common.md) と担当工程だけを読む。共通Skillと参照版を混用しない。レビュー・コミット・段階停止の詳細は進行手順に集約する。
-
-- [テスト記述・Skip解除](tdd/test-writing.md)
+- [Write tests or unskip a case](tdd/test-writing.md)
 - [Red](tdd/red.md)
 - [Green](tdd/green.md)
 - [Refactor](tdd/refactor.md)
-- [モデル方針（工程開始前に確認）](tdd/models.md)
+- [Model policy before starting a stage](tdd/models.md)

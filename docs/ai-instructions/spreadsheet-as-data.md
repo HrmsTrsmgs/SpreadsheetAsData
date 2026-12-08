@@ -1,87 +1,46 @@
-# SpreadsheetAsData固有作業指示
+# SpreadsheetAsData project instructions
 
-この文書は、SpreadsheetAsDataリポジトリに固有の目的、設計、公開準備、周辺運用を定義する。
+## Purpose and public API
 
-## プロジェクトの目的
+Build a C#/.NET library others can build, test, use and review. Favor concise client code, local changes, distinct responsibilities, clear dependencies, abstractions for low-level APIs, centralized business conversions, understandable and testable public APIs, automated behavior tests, and a README that explains purpose, use and limits.
 
-SpreadsheetAsDataを、第三者がビルド、テスト、利用、レビューできるC#/.NETライブラリとして整備する。
+Use `docs/design.md` for detailed design. Before changing a public API, check current callers, tests and samples. In v0 prefer a more usable API even if compatibility may change. Check any breaking change against published README and design commitments.
 
-機能数を増やすことより、次を優先する。
+## Specifications, decisions and continuity
 
-* 利用側コードの簡潔さ
-* 変更箇所の局所化
-* 責務分離
-* 依存関係の整理
-* 低水準APIの抽象化
-* 業務的な変換規則の集約
-* 公開APIの理解しやすさ
-* テスト可能性
-* 自動テストによる振る舞いの確認
-* READMEから目的、使用方法、制約を理解できること
+Use the parts of AWS AI-DLC that clarify requirements through necessary questions, leave key decisions to humans and preserve enough repository context to resume. Adapt depth to the task and keep the existing TDD and review process. Do not import every stage or store full chats or operation logs. [AWS overview](https://aws.amazon.com/blogs/devops/ai-driven-development-life-cycle/) · [Adaptive workflow](https://aws.amazon.com/blogs/devops/open-sourcing-adaptive-workflows-for-ai-driven-development-life-cycle-ai-dlc/)
 
-## 設計と公開API
+Use common AGENTS for recording rules and the [project entry point](../../AGENTS.md#specifications-and-records) on starting and resuming.
 
-* 詳細な設計方針は `docs/design.md` を参照する。
-* 公開APIの変更が必要な場合は、既存利用コード、テスト、サンプルへの影響を確認する。
-* 当面はv0系として、API互換性よりも使いやすい設計への修正を優先する。
-* 互換性を崩す可能性がある場合は、READMEや設計文書の現在の公開方針と整合するか確認する。
-
-## 仕様・判断と作業の継続
-
-AWS AI-DLCのうち、必要な質問による仕様の明確化、人間による重要な判断、リポジトリへ残した文脈による継続を取り入れる。作業に応じて深さを変え、既存のTDD・レビュー手順を維持する。
-参考: [AI-DLCの概要](https://aws.amazon.com/blogs/devops/ai-driven-development-life-cycle/)、[作業に応じた工程と深さ](https://aws.amazon.com/blogs/devops/open-sourcing-adaptive-workflows-for-ai-driven-development-life-cycle-ai-dlc/)。全工程の導入や、チャット全文・操作ログの保存は行わない。
-
-記録の共通手順は共通AGENTS、開始・再開と作業状況の扱いは [AGENTS.md](../../AGENTS.md#仕様判断と記録先) に従う。SpreadsheetAsDataでは次の既存文書を使い分ける。
-
-| 内容 | 記録先 |
+| Material | Record |
 | --- | --- |
-| 確定仕様・制約・利用例 | 既存テスト、README、`docs/typed-reading.md`、`docs/public-release-scope.md` の該当箇所 |
-| 重要な設計判断・理由・不採用案 | `docs/design.md` の判断記録 |
-| 合意した製品要件・実施予定 | GitHub Project #1 の SpreadsheetAsData 項目。将来の項目には目的と範囲、着手が近い項目には合意した振る舞いと完了条件を、同じIssueまたは下書きに記す |
-| 未確定仕様・将来候補 | `docs/roadmap.md` の該当項目。具体化済みの保留仕様は既存方針どおり対象クラスの `Skip` テスト |
+| Confirmed specifications, limits and usage | Relevant tests, README, `docs/typed-reading.md`, `docs/public-release-scope.md` |
+| Important decisions, reasons and rejected alternatives | Decision records in `docs/design.md` |
+| Agreed requirements and planned work | SpreadsheetAsData items in GitHub Project #1. Record purpose and scope for future work. Add agreed behavior and completion criteria to the same Issue or draft as work approaches. |
+| Tentative or future options | Corresponding `docs/roadmap.md` entry. Use Skip tests in the subject's test class for concrete deferred cases. |
 
-Projectへ記録した予定を文書のチェックリストで重複管理しない。記録先を移す場合は、対応する項目・内容・状態を確認してから、既存の文書を整理する。公開済みの範囲は公開タグと照合し、未公開の変更を含めない。
+Avoid duplicating Project plans in document checklists. Before removing an old record, verify its destination, content and status. Check published scope against release tags and exclude unpublished changes.
 
-## C#版とRuby版
+## C# and Ruby
 
-* Ruby版のテストは、Ruby側のコードまたはテストデータを変更した場合、またはC#側の変更をRuby側へ同期した場合に実行する。
-* C#側だけの変更でRuby側へ反映していない場合は、Ruby版のテストを毎回実行しなくてよい。
-* C#版とRuby版で共有するテストデータを変更する場合は、意図した同期かどうかを確認する。
-* Ruby版は今回の主対象ではないが、共有テストデータを壊さない。
+Run Ruby tests when Ruby code or fixtures change or when porting a C# change to Ruby. A C#-only change requires no Ruby test run unless it affects Ruby. Check whether changes to shared fixtures are intended for both implementations. Preserve compatibility of shared data even when Ruby is outside the current work.
 
-## テストデータ
+## Test data
 
-* テストデータは、テストの意図が読み取れる最小限の内容にする。
-* オールインワンの巨大なExcelファイルで無関係な仕様をまとめて確認しない。
-* 既存のテストデータ整理方針がある場合は、それを優先する。
-* Excelファイルを開いたことでOpen XML内部の名前空間宣言や属性順序だけが変わることがあるため、値や仕様に関係する差分か確認する。
-* Excel保存ノイズらしいバイナリ差分は、明示的な理由なしにコミットしない。
+Use minimal Excel files that reveal the tested behavior. Follow existing fixture organization and separate unrelated cases. Opening and saving in Excel can change only Open XML namespace declarations or attribute order. Verify whether values or specifications changed and commit such binary noise only for an explicit reason.
 
-## READMEと公開準備
+## README and release preparation
 
-* 公開前の確認事項は[現行公開版の範囲](../public-release-scope.md#公開版の確認条件)、公開方法は[公開運用](../release-operations.md)を参照する。
-* READMEは、初めて使う人が食いつきやすい順に並べる。
-* 高レベル操作を先に示し、必要に応じて低レベルAPIへ進める。
-* Visual Studioでの使い始め、CLIでの使い始め、NuGetパッケージ、サンプルデータの導線を保つ。
-* デモ動画をREADMEから案内する場合は、GitHub上での実際の挙動を確認する。
-* GitHubの通常リンクでダウンロード動作になる動画は、リンク文言にダウンロードと明記する。
-* 動画をGitへ直接コミットすると差し替えごとに履歴が太るため、頻繁に更新する動画はGitHub Releasesなどの外部アセット化を検討する。
+See [current release checks](../public-release-scope.md#公開版の確認条件) and [release operations](../release-operations.md). Order the README for first-time users, showing high-level operations before lower-level APIs. Keep the Visual Studio, CLI, NuGet and sample-data entry points. Verify actual video behavior on GitHub and label a download link as a download. Consider Release assets for frequently revised videos to limit Git history growth.
 
-## APIドキュメントとPages
+## API docs and Pages
 
-* C# APIドキュメントは、正規のXMLコメントから生成する。
-* APIドキュメント生成は、ローカルで確認できる手順を優先する。
-* GitHub Pages公開は、ローカル生成と内容確認の後に行う。
-* READMEにPages手順を書く場合は、誰が実行するかではなく、実際に保守できる操作として書く。
+Generate C# API docs from authoritative XML comments. Prefer a generator that can run locally. Generate locally and verify the result before publishing Pages. Document reproducible maintenance steps in the README.
 
-## NuGetとVisual Studio連携
+## NuGet and Visual Studio
 
-* NuGet公開準備では、READMEの記述、パッケージ内容、ローカル確認、実際の公開順序を取り違えない。
-* NuGetに公開しないと確認できないVisual Studio連携は、公開前に可能なローカル確認と、公開後の手動確認を分けて扱う。
-* Visual Studio上の見え方を変更する場合は、ユーザーの手元で表示確認してから公開作業を進める。
+Keep README claims, package contents, local checks and release steps in the right order. For integration visible only after publishing to NuGet, distinguish the local checks possible before release and manual checks after release. For Visual Studio presentation changes, have the user confirm the display before publishing.
 
-## コミット前処理
+## Before committing
 
-* コミット前に、今回編集したファイルだけを `./scripts/Normalize-ChangedTextFiles.ps1 -Path @('README.md', 'docs/ai-instructions/common.md')` のようにリポジトリからの相対パスで指定して正規化する。`-Check` を併用すると書き込まずに確認できる。`ruby/spec/work_book_Shift_JIS_spec.rb` はソースの文字コードがテスト条件のため、CP932として検査し、元のバイトを保持する。
-* 正規化後に差分を再確認する。
-* バイナリファイルや動画など、正規化対象外のファイルはサイズと目的を確認してからコミット対象に含める。
+Normalize only the edited files using repository-relative paths, e.g. `./scripts/Normalize-ChangedTextFiles.ps1 -Path @('README.md', 'docs/ai-instructions/common.md')`. Add `-Check` for a read-only check. Validate `ruby/spec/work_book_Shift_JIS_spec.rb` as CP932 and preserve its bytes because its source encoding is part of the test. Review the diff after normalization. For excluded files such as binaries and videos check purpose and size before committing.
