@@ -28,15 +28,20 @@ public class Table<T> : Table, IEnumerable<T>
     }
 
     /// <summary>
-    /// 検証と各行の読み書きで共有する列対応です。セルやプロパティ値は保持しません。
+    /// 各行の読み書きで使う列対応です。置換で欠落列を許容する場合は、存在する列だけを含みます。
     /// </summary>
     readonly ColumnMapping[] mappings;
+
+    /// <summary>列挙時の診断に使う、行型に対応する最初の欠落列です。</summary>
+    readonly ColumnMapping? missingColumn;
 
     /// <summary>
     /// 指定した非型付き Excel テーブルから型付きテーブルを作成します。
     /// </summary>
     /// <param name="source">型付き列挙の元になる Excel テーブル。</param>
-    protected internal Table(Table source) : this(source, allowMissingColumns: false)
+    /// <remarks>所属するブックで欠落列を許容している場合、置換は実在する列だけを更新します。</remarks>
+    protected internal Table(Table source)
+        : this(source, source.Worksheet.Book.AllowsMissingColumnsInTypedTables)
     {
     }
 
@@ -52,9 +57,15 @@ public class Table<T> : Table, IEnumerable<T>
                    where name is not null || HasPublicGetter(property) && HasPublicSetter(property)
                    select new ColumnMapping(property, name, Columns)
             ];
-        ValidateColumns(allowMissingColumns);
+        ValidateDuplicateColumns();
+        ValidateAttributedProperties(HasPublicSetter);
 
-        if (allowMissingColumns)
+        missingColumn = mappings.FirstOrDefault(mapping => !Columns.Contains(mapping.ColumnName));
+        if (!allowMissingColumns)
+        {
+            ValidateRequiredColumns();
+        }
+        else if (missingColumn is not null)
         {
             mappings = [.. mappings.Where(mapping => Columns.Contains(mapping.ColumnName))];
         }
@@ -64,11 +75,15 @@ public class Table<T> : Table, IEnumerable<T>
     /// Excel テーブルの各データ行を <typeparamref name="T"/> へ対応付けて列挙します。
     /// </summary>
     /// <returns>型付き行の列挙子。</returns>
-    public IEnumerator<T> GetEnumerator() =>
-        (
+    /// <exception cref="TableMappingException">行型に対応する列が Excel テーブルに存在しません。</exception>
+    public IEnumerator<T> GetEnumerator()
+    {
+        ValidateRequiredColumns();
+        return (
             from row in base.Rows
             select Map(row)
         ).GetEnumerator();
+    }
 
     /// <summary>
     /// Excel テーブルの各データ行を <typeparamref name="T"/> へ対応付けて列挙します。
@@ -140,15 +155,11 @@ public class Table<T> : Table, IEnumerable<T>
     }
 
     /// <summary>
-    /// マッピング定義が、この Excel テーブルの列構成に対応できることを検証します。
+    /// 行型が参照する列がすべて存在することを検証します。
     /// </summary>
-    void ValidateColumns(bool allowMissingColumns)
+    void ValidateRequiredColumns()
     {
-        ValidateDuplicateColumns();
-        ValidateAttributedProperties(HasPublicSetter);
-
-        if (!allowMissingColumns
-            && mappings.Where(it => !Columns.Contains(it.ColumnName)).TryGetFirst(out var missingColumn))
+        if (missingColumn is not null)
         {
             throw new TableMappingException(
                 this,

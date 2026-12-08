@@ -24,8 +24,8 @@ public partial class Workbook : IDisposable
 
     /// <summary>置換時に、対応するExcelテーブルが存在しない項目を飛ばすかを示します。</summary>
     readonly bool allowMissingTables;
-    /// <summary>置換時に、行型には存在するがExcelテーブルにない列を飛ばすかを示します。</summary>
-    readonly bool allowMissingColumns;
+    /// <summary>生成Bookで選択した欠落列の許容設定です。通常のWorkbookでは未指定です。</summary>
+    readonly bool? allowMissingColumns;
     /// <summary>置換時に、対応する定義名が存在しない項目を飛ばすかを示します。</summary>
     readonly bool allowMissingDefinedNames;
 
@@ -132,12 +132,12 @@ public partial class Workbook : IDisposable
     /// </summary>
     /// <param name="session">ブックとして扱う Open XML ドキュメントのセッション。</param>
     /// <param name="allowMissingTables">置換時に対応するテーブルがないプロパティを無視する場合はtrue。</param>
-    /// <param name="allowMissingColumns">置換時に対応する列がないプロパティを無視する場合はtrue。</param>
+    /// <param name="allowMissingColumns">置換時に対応するExcel列を省略できるか。未指定の場合はブック全体の置換だけで許容します。</param>
     /// <param name="allowMissingDefinedNames">置換時に対応する定義名がないプロパティを無視する場合はtrue。</param>
     Workbook(
         DocumentSession session,
         bool allowMissingTables = true,
-        bool allowMissingColumns = true,
+        bool? allowMissingColumns = null,
         bool allowMissingDefinedNames = true)
     {
         documentSession = session;
@@ -391,7 +391,10 @@ public partial class Workbook : IDisposable
     /// 生成Bookでは、<c>Open(..., allowMissingTargets: true)</c>を指定すると、対応するテーブルや列がないプロパティを書き込みません。
     /// </remarks>
     public void Replace<T>(T data) =>
-        dataMapper.Replace(data, allowMissingTables, allowMissingColumns, allowMissingDefinedNames);
+        dataMapper.Replace(data, allowMissingTables, allowMissingColumns ?? true, allowMissingDefinedNames);
+
+    /// <summary>生成された型付きテーブルでの置換時に欠落列を許容するかを示します。</summary>
+    internal bool AllowsMissingColumnsInTypedTables => allowMissingColumns is true;
 
     /// <summary>
     /// 指定した位置のワークシートを取得します。

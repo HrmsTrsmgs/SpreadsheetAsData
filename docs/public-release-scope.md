@@ -2,7 +2,9 @@
 
 ## 目的
 
-[NuGetの0.5.1](https://www.nuget.org/packages/Marimo.SpreadSheetAsData/0.5.1)で利用できる機能と制約を記録します。対象フレームワークは .NET 11、対応するソースはタグ `v0.5.1` です。
+[NuGetの0.5.2](https://www.nuget.org/packages/Marimo.SpreadSheetAsData/0.5.2)で利用できる機能と制約を記録します。対象フレームワークは .NET 11、対応するソースはタグ `v0.5.2` です。
+
+0.5.2では、欠落を許容して開いた生成Bookのテーブルを直接 `Replace(rows)` した場合も、存在しない列を飛ばします（Issue #41）。読み取りは欠落列を引き続きエラーにします。
 
 Excelの全機能への対応ではなく、通常の業務データを格納した`.xlsx`ファイルを読み書きするための基本機能に範囲を限定します。
 

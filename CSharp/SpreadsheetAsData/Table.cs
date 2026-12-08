@@ -145,7 +145,7 @@ public class Table
     /// <typeparam name="T">各データ行を対応付ける型。</typeparam>
     /// <returns>型付き行の列挙。</returns>
     public IEnumerable<T> Enumerate<T>() =>
-        new Table<T>(this);
+        new Table<T>(this, allowMissingColumns: false);
 
     /// <summary>置換時に存在しない列を許容する型付きテーブルを作成します。</summary>
     internal Table<T> EnumerateForReplacement<T>() =>
