@@ -130,8 +130,8 @@ public sealed partial class WorkbookWrapperGeneratorのテスト
                 .ToArray();
 
         rows.Should().HaveCount(2);
-        rows[0].Should().Equal("main", "range");
-        rows[1].Should().Equal(100d, 200d);
+        rows.First().Should().Equal("main", "range");
+        rows.Last().Should().Equal(100d, 200d);
     }
 
     /// <summary>生成されたBook型の複数セル定義名プロパティへ値を直接書き込めます。</summary>
@@ -160,8 +160,8 @@ public sealed partial class WorkbookWrapperGeneratorのテスト
                 .ToArray();
 
         rows.Should().HaveCount(2);
-        rows[0].Should().Equal("changed", "values");
-        rows[1].Should().Equal(300d, 400d);
+        rows.First().Should().Equal("changed", "values");
+        rows.Last().Should().Equal(300d, 400d);
     }
 
     /// <summary>生成されたSheet型の単一セル定義名プロパティへ値を直接書き込めます。</summary>
@@ -210,8 +210,8 @@ public sealed partial class WorkbookWrapperGeneratorのテスト
                 .ToArray();
 
         rows.Should().HaveCount(2);
-        rows[0].Should().Equal(1d, 10.5d);
-        rows[1].Should().Equal(2d, 20.5d);
+        rows.First().Should().Equal(1d, 10.5d);
+        rows.Last().Should().Equal(2d, 20.5d);
     }
 
     /// <summary>生成されたSheet型の複数セル定義名プロパティへ値を直接書き込めます。</summary>
@@ -240,8 +240,8 @@ public sealed partial class WorkbookWrapperGeneratorのテスト
                 .ToArray();
 
         rows.Should().HaveCount(2);
-        rows[0].Should().Equal(3d, 30.5d);
-        rows[1].Should().Equal(4d, 40.5d);
+        rows.First().Should().Equal(3d, 30.5d);
+        rows.Last().Should().Equal(4d, 40.5d);
     }
 
     /// <summary>ブックとシートの定義名が使える生成Bookを開きます。呼び出し元で閉じます。</summary>

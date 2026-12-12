@@ -305,8 +305,8 @@ public class Range参照のテスト : IDisposable
                 .ToArray();
 
         rows.Should().HaveCount(2);
-        rows[0].Should().Equal(1.1, 2.2);
-        rows[1].Should().Equal(true, false);
+        rows.First().Should().Equal(1.1, 2.2);
+        rows.Last().Should().Equal(true, false);
     }
 
     /// <summary>Valuesから取得したセル値はキャストせず数値として計算できます。</summary>

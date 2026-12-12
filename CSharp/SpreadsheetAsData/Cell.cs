@@ -229,7 +229,7 @@ public class Cell
                 select CellName.Parse(reference).RowIndex
             ).Distinct().Take(2).ToArray();
 
-        return indexes.Length == 1 ? indexes[0] : throw new NotSupportedException();
+        return indexes.Length == 1 ? indexes.Single() : throw new NotSupportedException();
     }
 
     /// <summary>

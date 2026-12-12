@@ -82,7 +82,7 @@ public sealed class Order
 var table = book.ReadTable<Order>("Orders");
 var orders = table.ToArray();
 
-orders[0].Quantity = 3;
+orders.First().Quantity = 3;
 
 table.Replace(orders);
 book.Save();

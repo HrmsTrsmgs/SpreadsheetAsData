@@ -93,7 +93,7 @@ IEnumerable<Order> orders = book.ReadTable<Order>("Orders");
 var table = book.ReadTable<Order>("Orders");
 var orders = table.ToArray();
 
-orders[0].Quantity = 3;
+orders.First().Quantity = 3;
 
 table.Replace(orders);
 book.Save();
@@ -119,7 +119,7 @@ foreach (var order in book.Orders)
 }
 
 var orders = book.Orders.ToArray();
-orders[0].Quantity = 3;
+orders.First().Quantity = 3;
 
 book.Orders.Replace(orders);
 book.Save();

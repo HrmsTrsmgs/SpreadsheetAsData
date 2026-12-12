@@ -59,7 +59,7 @@ dotnet run -- ./Input/sales_report.xlsx
 
 ```csharp
 var sales = book.SalesDetail.ToArray();
-sales[0].Quantity = 10;
+sales.First().Quantity = 10;
 book.SalesDetail.Replace(sales);
 book.SaveAs(args[1]);
 ```

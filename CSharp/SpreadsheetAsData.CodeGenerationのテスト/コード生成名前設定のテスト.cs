@@ -173,7 +173,7 @@ public sealed partial class WorkbookWrapperGeneratorのテスト
         dynamic bookAccessor = book;
         var data = bookAccessor.Read();
         data.OrderLine = Enumerable.ToArray(data.OrderLine);
-        data.OrderLine[0].CustId = 2;
+        Enumerable.Single(data.OrderLine).CustId = 2;
 
         bookAccessor.Replace(data);
 
@@ -227,8 +227,8 @@ public sealed partial class WorkbookWrapperGeneratorのテスト
                 .ToArray();
 
         rows.Should().HaveCount(2);
-        rows[0].Should().Equal("main", "range");
-        rows[1].Should().Equal(100d, 200d);
+        rows.First().Should().Equal("main", "range");
+        rows.Last().Should().Equal(100d, 200d);
     }
 
     /// <summary>NameMappingsで変更した生成Data範囲プロパティから定義名へ書き込みます。</summary>
@@ -300,8 +300,8 @@ public sealed partial class WorkbookWrapperGeneratorのテスト
                 .ToArray();
 
         rows.Should().HaveCount(2);
-        rows[0].Should().Equal(1d, 10.5d);
-        rows[1].Should().Equal(2d, 20.5d);
+        rows.First().Should().Equal(1d, 10.5d);
+        rows.Last().Should().Equal(2d, 20.5d);
     }
 
     /// <summary>文脈付きNameMappingsで変更した生成Data範囲プロパティからシートローカル定義名へ書き込みます。</summary>
