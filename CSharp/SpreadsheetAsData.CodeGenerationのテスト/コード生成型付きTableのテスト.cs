@@ -166,8 +166,8 @@ public sealed partial class WorkbookWrapperGeneratorのテスト
         {
             var table = ArrangeGeneratedDateTimeTable(book, assembly);
             var rows = table.ToArray();
-            dynamic endedRow = rows[0];
-            dynamic openRow = rows[1];
+            dynamic endedRow = rows.First();
+            dynamic openRow = rows.Last();
             endedRow.EndedAt = null;
             openRow.EndedAt = endedAt;
 

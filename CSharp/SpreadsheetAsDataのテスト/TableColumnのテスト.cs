@@ -44,7 +44,7 @@ public class TableColumnのテスト : IDisposable
     public void Nameは列名属性がない場合InvalidDataExceptionを投げます()
     {
         using var book = Workbook.Open(@"TestData\テーブル列名属性省略.xlsx");
-        var tested = book.Tables["型付き行マッピング"].Columns[0];
+        var tested = book.Tables["型付き行マッピング"].Columns.First();
         var action = () => { _ = tested.Name; };
 
         action.Should().Throw<InvalidDataException>();

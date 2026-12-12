@@ -294,8 +294,9 @@ public sealed class 型付きTableのテスト : IDisposable
         using var book = ArrangeEditableBook();
         var table = book.ReadTable<ObjectNumericRow>("空白数値マッピング");
         var rows = table.ToArray();
-        var blank = (BlankValue)rows[1].Value;
-        rows[1].Value = convertToNumber ? (object)(double)blank : blank;
+        var blankRow = rows.Last();
+        var blank = (BlankValue)blankRow.Value;
+        blankRow.Value = convertToNumber ? (object)(double)blank : blank;
 
         table.Replace(rows);
         using var saved = new MemoryStream();

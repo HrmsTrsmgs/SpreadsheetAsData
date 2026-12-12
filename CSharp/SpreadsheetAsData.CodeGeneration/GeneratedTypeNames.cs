@@ -47,7 +47,7 @@ static class GeneratedTypeNames
         CodeGenerationOptions options,
         bool usedAsExpression = false)
     {
-        var shortName = typeName.Split('.')[^1];
+        var shortName = typeName.Split('.').Last();
         var isHidden =
             book.Tables.Any(table => options.GeneratedName(table.Name).IdentifierValue == shortName)
                 || usedAsExpression && (

@@ -706,8 +706,8 @@ public sealed partial class WorkbookWrapperGeneratorのテスト
                 .ToArray();
 
         rows.Should().HaveCount(2);
-        rows[0].Should().Equal(1d, 10.5d);
-        rows[1].Should().Equal(2d, 20.5d);
+        rows.First().Should().Equal(1d, 10.5d);
+        rows.Last().Should().Equal(2d, 20.5d);
     }
 
     /// <summary>生成されたBookはData型を明記せず置換できます。</summary>
