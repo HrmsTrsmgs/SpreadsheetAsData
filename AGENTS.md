@@ -5,22 +5,18 @@ Codexでは、TDDに伴う一般作業も既存の進行役が直接割り当て
 導入済みの共通指示 `2026-12-22.1` とTDD手順 `2026-12-22.1`（`codex-workflows` の `8e945a244e73d9d1519999e05a4ade7cb958b08f`）を用途ごとに優先する。固有の手順・待機設定は維持する。Codexでは定型の一般作業はLuna中、原因調査・文書や設定の変更はTerra中を既定とし、役割別の明示指定を優先する。担当の起動・交代時にモデルと推論レベルを明記し、実設定を照合する。不一致なら再利用と依存する後続作業を止め、差分・承認を保って正しい設定で引き継ぐ。TDD進行役は環境別の担当表で工程担当を選ぶ。会話担当は対話・判断・承認を担う。
 
 
-共通AGENTSと `tdd-workflow` は、導入版がそれぞれ `2026-12-22.1` と `2026-12-22.1` なら、その用途ではこの文書中の旧共通版指定より優先する。それ以外は従来の版選択に従う。プロジェクト固有の制約は維持する。新版の出典は `codex-workflows` の `8e945a244e73d9d1519999e05a4ade7cb958b08f`。
+共通指示と tdd-workflow はそれぞれ導入版が 2026-12-22.1 と 2026-12-22.1 (codex-workflows 8e945a244e73d9d1519999e05a4ade7cb958b08f) なら以下の旧版指定に優先する。固有の制約・工程の停止条件と未導入時の手順は維持する。
 
-Issueの発生元分類と未分類を含む検索には、共通指示 `2026-12-16.1`（`codex-workflows` の `c0468083fb1aa416a41f91fe6d98e0233b987372`）の該当規則を適用する。導入版にこの規則がなければ[同梱版](docs/ai-instructions/common.md)を参照する。
-
-## 今回の共通版
-
-個人共通AGENTS 2026-12-06.1 と tdd-workflow 2026-12-16.3 を、それぞれ版が一致する場合に使う。未導入・版違い・版不明の場合は [共通指示](docs/ai-instructions/common-2026-12-06.1.md) または [TDD進行手順](docs/ai-instructions/tdd/run.md) を使う。この節の版と参照先を、以下の旧い共通版・共通カバレッジ・工程指示より優先する。固有の制約は引き続き適用する。共通AGENTSの出典は codex-workflows のコミット cdb264819471f598b99677ee82bc6d3879ec6d61。TDDの出典は `codex-workflows` のコミット `5888d239df2b9ceaf36bd1bc8a2906e116f4baca`。
+Issueの発生元分類と未分類を含む検索には、共通指示 `2026-12-16.1`（`codex-workflows` の `c0468083fb1aa416a41f91fe6d98e0233b987372`）の該当規則を適用する。導入版にこの規則がなければ[同梱版](docs/ai-instructions/common-guidance.md)を参照する。
 
 ## 読むべき指示
 
-* 主担当は、作業の登録・進捗・完了とPRとの関連を [GitHub Projectsによる作業管理](docs/ai-instructions/common.md#github-projectsによる作業管理) に従って扱う。
-* 公開APIの設計・検証では [APIの契約](docs/ai-instructions/common.md#設計と依存関係)、Greenで既存コードを再利用する場合は [適用先での確認](docs/ai-instructions/tdd/green.md#既存コードを再利用するときの確認) に従う。
-* Refactor担当は、完了前に [変更箇所のルール確認](docs/ai-instructions/tdd/refactor.md#変更箇所のルール確認) を行う。
-* 進行役は、委任の可否・TDD進行役による代行とRGRのモデル・推論レベルを [モデル方針](docs/ai-instructions/tdd/models.md) で確認する。導入済み共通Skillに旧割り当てや代行禁止が残る場合も、この方針を優先する。
-* 共通方針は [共通版の選び方](#今回の共通版) に従う。
-* 新しいCodexチャットで作業ツリーを使う場合は、[作業ツリー付きチャットの共通指示](docs/ai-instructions/common.md#gitと作業ツリー) を確認する。
+* 主担当は、作業の登録・進捗・完了とPRとの関連を [GitHub Projectsによる作業管理](docs/ai-instructions/common-guidance.md#github-projectsによる作業管理) に従って扱う。
+* 公開APIの設計・検証では [APIの契約](docs/ai-instructions/common-guidance.md#設計と依存関係)、Greenで既存コードを再利用する場合は [適用先での確認](docs/ai-instructions/tdd-workflow/green.md#既存コードを再利用するときの確認) に従う。
+* Refactor担当は、完了前に [変更箇所のルール確認](docs/ai-instructions/tdd-workflow/refactor.md#変更箇所のルール確認) を行う。
+* 進行役は、委任の可否・TDD進行役による代行とRGRのモデル・推論レベルを [モデル方針](docs/ai-instructions/tdd-workflow/models.md) で確認する。導入済み共通Skillに旧割り当てや代行禁止が残る場合も、この方針を優先する。
+* 共通方針は [共通版の選び方](#共通版の選び方) に従う。
+* 新しいCodexチャットで作業ツリーを使う場合は、[作業ツリー付きチャットの共通指示](docs/ai-instructions/common-guidance.md#gitと作業ツリー) を確認する。
 * 振る舞い追加・仕様変更・不具合修正、および挙動を維持するリファクタリングは [TDDの入口](docs/ai-instructions/tdd.md) から始める。運用文書の編集や性能調査・計測だけでは製品TDDを起動しない。
 * C#/.NETは共通Skill `csharp-conventions` と [プロジェクトの補足](docs/ai-instructions/csharp.md#プロジェクトの補足) を使う。未導入時だけ同文書の参照版を読む。
 * 固有の仕様・制約は [SpreadsheetAsDataの指示](docs/ai-instructions/spreadsheet-as-data.md) を確認する。工程担当は担当範囲の節だけを読む。
@@ -41,13 +37,15 @@ Issueの発生元分類と未分類を含む検索には、共通指示 `2026-12
 
 ## 共通版の選び方
 
-共通AGENTSの対応版は `2026-12-03.7`、TDDの対応版は `2026-12-16.3`。共通AGENTSの正本 `codex-workflows` の出典コミットは `479c333e58570f7fc1e4db875ad61af09ebec9c9`。
+サブエージェントの原則委任・継続利用は、導入済み共通AGENTSを使う場合も [開発環境とセキュリティ](docs/ai-instructions/common-guidance.md#開発環境とセキュリティ) の該当規則を適用する。
 
-共通AGENTSのファイル名固定の規則は `2026-12-03.4` の差分を適用する。出典は `codex-workflows` の `ebfa4f1ce4a90e863210f459b7fd599325672eb4`。導入済み共通AGENTSを使う場合も [指示の解釈](docs/ai-instructions/common.md#指示の解釈) の該当規則を適用する。
+共通AGENTSの対応版は `2026-12-06.2`、出典は `codex-workflows` のコミット `e00ce391bd5f34198f8b41971d037bb7252d10a0`。TDDの対応版は `2026-12-16.3`、出典はコミット `5888d239df2b9ceaf36bd1bc8a2906e116f4baca`。
+
+共通AGENTSのファイル名固定の規則は `2026-12-03.4` の差分を適用する。出典は `codex-workflows` の `ebfa4f1ce4a90e863210f459b7fd599325672eb4`。導入済み共通AGENTSを使う場合も [指示の解釈](docs/ai-instructions/common-guidance.md#指示の解釈) の該当規則を適用する。
 
 共通AGENTSの参照版の「テストの設計と準備」は、共通正本 `43b33d6d32ef1a2f02487a0cbd8176b891809608`（版 `2026-12-03.3`）に同期している。この節の規則は導入済みの共通AGENTSを使う場合にも優先して適用する。
 
-個人共通AGENTSと `tdd-workflow` は、それぞれ入口に記載された版が一致する場合に使う。未導入・版違い・版不明の場合は、その用途を [同梱の共通指示](docs/ai-instructions/common.md) または [同梱のTDD手順](docs/ai-instructions/tdd/run.md) で完結させる。私用の共通リポジトリへのアクセスは不要。
+個人共通AGENTSと `tdd-workflow` は、それぞれ入口に記載された版が一致する場合に使う。未導入・版違い・版不明の場合は、その用途を [同梱の共通指示](docs/ai-instructions/common-guidance.md) または [同梱のTDD手順](docs/ai-instructions/tdd-workflow/run.md) で完結させる。私用の共通リポジトリへのアクセスは不要。
 
 進行役は選んだ側の進行手順とモデル方針を使い、担当には同じ側の工程共通と担当工程だけを渡す。再開時に担当の入口を再実行しない。モデルの指定、技術・製品の補足、IDE、作業管理先はこのプロジェクトの指示に従う。
 
@@ -57,14 +55,14 @@ Issueの発生元分類と未分類を含む検索には、共通指示 `2026-12
 
 ## プルリクエスト運用
 
-* `AGENTS.md` を含む文書だけの変更は [共通の文書変更ルール](docs/ai-instructions/common.md#gitと作業ツリー) に従い、通常は `main` で扱う。
+* `AGENTS.md` を含む文書だけの変更は [共通の文書変更ルール](docs/ai-instructions/common-guidance.md#gitと作業ツリー) に従い、通常は `main` で扱う。
 * コード・テスト・ビルド設定などを含む変更は、同期済みの `main` から作業ブランチを作り、`main` 宛てのプルリクエストで取り込む。これらに伴う文書更新は同じプルリクエストに含める。
 * 差分の確認はコミット前に行い、プルリクエストでは追加レビューを行わない。プルリクエストには変更の目的と検証結果を記載し、未実行の検証があれば明記する。pushとプルリクエスト作成はユーザーの指示に従う。
 * 取り込み用のプルリクエストを作成したら、その場でマージを試みる。競合や必須チェックなどで取り込めない場合は理由を報告する。ユーザーから保留の指示がある場合は、その指定に従う。
 
 ## 仕様・判断と記録先
 
-主担当は開始・再開時にGitHub Projectと [記録の索引](ai-notes/README.md) を確認し、現在のGit状態と照合する。進捗、引き継ぎ、AI作業ファイルの整理には、本リポジトリの[作業記録ルール](docs/ai-instructions/common.md#仕様判断と再開記録)を使う。
+主担当は開始・再開時にGitHub Projectと [記録の索引](ai-notes/README.md) を確認し、現在のGit状態と照合する。進捗、引き継ぎ、AI作業ファイルの整理には、本リポジトリの[作業記録ルール](docs/ai-instructions/common-guidance.md#仕様判断と再開記録)を使う。
 
 | 内容 | 記録先 |
 | --- | --- |
