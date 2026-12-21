@@ -3,6 +3,10 @@
 Excelをインストールせずに、C#からExcelファイル（`.xlsx`）を読み書きするライブラリです。
 売上や注文などの表をC#のオブジェクトとして読み込み、既存のExcelファイルにデータを書き戻せます。
 
+## Windowsで開発を始める
+
+**`開発環境セットアップ/開発環境をセットアップ.cmd` をダブルクリックしてください。** PowerShell 7、VS Code、Git、GitHub CLI（`gh`）、ripgrepを用意します。.NET 11 SDKを用意し、C#版のビルド・テストを確認します。Ruby版には別の入口があります。 [手動セットアップ](docs/development-environment.md)
+
 ## まずできること
 
 | やりたいこと | 使う機能 |
@@ -12,7 +16,7 @@ Excelをインストールせずに、C#からExcelファイル（`.xlsx`）を�
 | 名前で表やセルにアクセスする | [テーブルを直接読む](#excelテーブルを直接読む)ほか、[定義名やセル番地から範囲を取得する](#定義名とセル範囲を読む)方法もあります。 |
 | データを更新して保存する | [セル・セル範囲・既存のテーブル行を書き換える](#書き込みと保存)ことができます。 |
 
-通常は、実行時APIとコード生成をまとめた [NuGetパッケージ Marimo.SpreadsheetAsData](https://www.nuget.org/packages/Marimo.SpreadsheetAsData/0.5.0) を利用します。このREADMEの例は0.5.0向けです。0.4.0以前から更新する場合は[移行案内](#050への更新)を、対応している操作は[現行公開版の範囲](docs/public-release-scope.md)を参照してください。
+通常は、実行時APIとコード生成をまとめた [NuGetパッケージ Marimo.SpreadsheetAsData](https://www.nuget.org/packages/Marimo.SpreadsheetAsData/0.5.2) を利用します。このREADMEの例は0.5.2向けです。0.4.0以前から更新する場合は[移行案内](#050への更新)を、対応している操作は[現行公開版の範囲](docs/public-release-scope.md)を参照してください。
 
 ## デモ動画
 
@@ -24,12 +28,14 @@ Visual StudioでプロジェクトとExcelファイルを追加し、生成し�
 
 サンプルの [sales_report.xlsx](SampleData/sales_report.xlsx) からC#の型を生成し、`sales_summary` シートにある `sales_detail` テーブルの商品名、数量、単価を表示します。
 
-0.5.0は .NET 11を対象にしています。ビルド時のコード生成にはMSBuild 18.12以降が必要です（.NET 11 SDK、または .NET 11に対応したVisual Studio）。
+NuGetのパッケージページで読んでいる場合は、[0.5.2のソースとサンプルを含むZIPをダウンロード](https://api.github.com/repositories/4454451/zipball/v0.5.2)し、展開したフォルダーの `SampleData/sales_report.xlsx` を使用してください。リポジトリ内の別ファイルへの相対リンクはNuGetでは開けません。詳しい文書を読むには、パッケージページの「Project website」からGitHubのREADMEを開いてください。
+
+0.5.2は .NET 11を対象にしています。ビルド時のコード生成にはMSBuild 18.12以降が必要です（.NET 11 SDK、または .NET 11に対応したVisual Studio）。
 
 ### Visual Studioから使う
 
 1. Visual Studioで、.NET 11を対象にした `SpreadsheetTutorial` というコンソールアプリを作成する。
-2. ［NuGet パッケージの管理］から `Marimo.SpreadsheetAsData` 0.5.0を追加する。
+2. ［NuGet パッケージの管理］から `Marimo.SpreadsheetAsData` 0.5.2を追加する。
 3. プロジェクト内に `SampleData` フォルダーを作り、`sales_report.xlsx` を追加する。
 4. 追加した `sales_report.xlsx` のプロパティで、［ビルド アクション］を `SpreadsheetAsData` に変更する。
 5. `Program.cs` を次のコードに置き換え、アプリを実行する。
@@ -58,7 +64,7 @@ foreach (var sale in book.SalesDetail)
 $salesReport = (Resolve-Path .\SampleData\sales_report.xlsx).Path
 dotnet new console -n SpreadsheetTutorial -f net11.0
 cd .\SpreadsheetTutorial
-dotnet add package Marimo.SpreadsheetAsData --version 0.5.0
+dotnet add package Marimo.SpreadsheetAsData --version 0.5.2
 mkdir SampleData
 Copy-Item $salesReport .\SampleData\sales_report.xlsx
 ```
@@ -76,6 +82,14 @@ Copy-Item $salesReport .\SampleData\sales_report.xlsx
 ```powershell
 dotnet run
 ```
+
+## Codexで使う
+
+[利用者向けSkill](.agents/skills/spreadsheet-as-data/)には、型の生成に必要な見本データ、空の入力テンプレートの配り方、公開版で動く最小例をまとめています。ライブラリ自体の開発用ではなく、SpreadsheetAsDataを使うC#プロジェクトに導入できます。
+
+1. GitHubでこのリポジトリを開き、［Code］→［Download ZIP］で取得して展開します。すでにクローンしている場合はそのコピーを使えます。
+2. 展開した `.agents/skills/spreadsheet-as-data/` をフォルダーごと、利用側リポジトリの同じ相対位置にコピーします。
+3. 利用側リポジトリをCodexで開き、例えば「`$spreadsheet-as-data` を使って、見本付きのExcelから型を生成し、配布用テンプレートを開く処理を追加して」と依頼します。
 
 ## よく使う読み取り例
 
@@ -142,7 +156,7 @@ public sealed class CustomerRow
 }
 ```
 
-型付きテーブルでは、`int`、`double`、`bool`、`string` と、数値・真偽値のnullable型を扱います。`object` / `dynamic` は元のセル値を保持します。
+型付きテーブルでは、`int`、`double`、`bool`、`string`、`DateTime` と、数値・真偽値のnullable型を扱います。`object` / `dynamic` は元のセル値を保持します。
 対応する列がない場合、変換できない値がある場合、同じ列へ複数のプロパティを対応付けた場合は `TableMappingException` で失敗します。
 
 ### Excelテーブルを直接読む
@@ -239,10 +253,12 @@ Console.WriteLine(cell.ColumnIndex);
 * 数値セル: `double`
 * 真偽値セル: `bool`
 * 共有文字列・直接文字列セル: `string`
+* 日時として認識したセル: `DateTime`
 
 型付きテーブルでは、空白を `string` には空文字列、`int`・`double` には0、`bool` にはfalseとして読み込みます。
 `int?`・`double?`・`bool?` では空白をnullとして保持します。
 型付き `Replace()` はnullと空文字列を空白セルとして書き込みます。低水準の `Cell.Value` の扱いとは区別しています。
+0.5.0で読み取った空白を保持して書き戻す場合は、`BlankValue` をそのまま代入せず `null` を指定してください。0.5.1では `BlankValue` をそのまま書き戻せます。
 列型の自動生成も含めた詳細は、[型付き読み書き](docs/typed-reading.md)を参照してください。
 
 ## 書き込みと保存
@@ -386,6 +402,7 @@ SampleProject/
 MSBuild連携も同じ生成処理と診断処理を使用します。
 
 MSBuild連携では、生成Book型の引数なしコンストラクターは `AppContext.BaseDirectory` を基準に、出力先にコピーされたExcelファイルを開きます。
+0.5.0で `TargetPath` などを使ってコピー先の相対パスを変えた場合は、引数なしコンストラクターではなく、コピー先を指定した `Open(path)` を使用してください。
 生成Book型を別プロジェクトから使う場合は、利用側アプリの実行先に同じ相対パスでExcelファイルを配置するか、`Open(path)` で明示的に開いてください。
 生成Bookの `Open(path)` / `Open(stream)` は既定で生成元との構造を照合します。必要なExcelテーブルはブック全体から名前で照合するため、同じ名前と必要な列を保って別のシートへ移動しても開けます。欠落した書き込み先を許容する場合は `allowMissingTargets: true` を指定してください。この指定で開いた生成Bookの `Replace(data)` は、存在しないテーブルや列への書き込みを飛ばします。
 生成前に検出できる名前衝突や無効名は `WorkbookWrapperGenerator.GenerateDiagnostics` で確認できます。
@@ -400,7 +417,7 @@ Excelのセルやテーブルを、C#から使いやすいAPIで扱うことを�
 * [プロジェクト概要](docs/project-overview.md)
 * [設計方針](docs/design.md)
 * [現行公開版の範囲](docs/public-release-scope.md)
-* [ロードマップ](docs/roadmap.md)
+* [開発計画の管理先と未決事項](docs/roadmap.md)
 * [型付き読み書き](docs/typed-reading.md)
 
 ## ビルドとテスト
@@ -502,7 +519,7 @@ dotnet pack .\CSharp\SpreadsheetAsData.slnx -c Release -o .\artifacts\nupkg
 NuGet.orgへ公開する前にローカルで別プロジェクトから確認する場合は、検証先プロジェクトに `PackageReference` を追加します。NuGet.orgが有効な通常のNuGet設定に、ローカルパッケージ出力先を追加して復元します。
 
 ```xml
-<PackageReference Include="Marimo.SpreadsheetAsData" Version="0.5.0" />
+<PackageReference Include="Marimo.SpreadsheetAsData" Version="0.5.2" />
 ```
 
 ```powershell
@@ -513,7 +530,7 @@ dotnet restore .\YourProject.csproj "-p:RestoreAdditionalProjectSources=$localFe
 NuGetから取得する場合は、利用するプロジェクトのフォルダーで次のコマンドを実行します。
 
 ```powershell
-dotnet add package Marimo.SpreadsheetAsData --version 0.5.0
+dotnet add package Marimo.SpreadsheetAsData --version 0.5.2
 ```
 
 ## サンプル
@@ -544,7 +561,7 @@ pwsh -NoProfile -File .\scripts\serve-csharp-api-docs.ps1 -BuildOnly
 生成されたHTMLは `docs/api/csharp/_site/` に出力されます。
 DocFXが生成する `docs/api/csharp/metadata/` と `docs/api/csharp/_site/` は、再生成できる成果物としてGit管理に含めません。
 
-C# APIドキュメントの公開先は [GitHub Pages](https://hrmstrsmgs.github.io/SpreadsheetAsData/api/csharp/) です。
+C# APIドキュメントの公開先は [GitHub Pages](https://hrmstrsmgs.github.io/SpreadsheetAsData/api/csharp/) です。公開サイトは `main` から生成するため、NuGet 0.5.2に含まれない変更も表示されます。0.5.2の対応範囲は[現行公開版の範囲](docs/public-release-scope.md)を参照してください。
 
 ## 制約
 

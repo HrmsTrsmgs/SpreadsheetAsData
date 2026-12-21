@@ -3,7 +3,6 @@
 SpreadsheetAsDataは、Excelをインストールしていない環境でも `.xlsx` ファイルを扱うためのライブラリです。
 
 C#版のAPIリファレンスは、ライブラリ本体のXMLドキュメントコメントから生成します。
-Ruby版のAPIリファレンスは、Ruby版の再整備後に追加する予定です。
 
 ## APIリファレンス
 
@@ -11,11 +10,11 @@ Ruby版のAPIリファレンスは、Ruby版の再整備後に追加する予定
 
 ## プロジェクト文書
 
-設計方針や今後の作業計画は、次の文書を参照してください。
+利用方法、公開範囲、設計の根拠と開発計画の管理先を案内します。
 
 * [プロジェクト概要](project-overview.md)
 * [設計方針](design.md)
 * [現行公開版の範囲](public-release-scope.md)
-* [ロードマップ](roadmap.md)
+* [開発計画の管理先と未決事項](roadmap.md)
 * [型付き読み書き](typed-reading.md)
 * [公開運用](release-operations.md)
