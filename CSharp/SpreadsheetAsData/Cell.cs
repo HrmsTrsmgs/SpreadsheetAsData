@@ -119,6 +119,7 @@ public class Cell
 
             AttachToWorksheet();
             Xml.CellFormula = null;
+            Xml.InlineString = null;
             (Book.WorkbookXml.CalculationProperties ??= new()).FullCalculationOnLoad = true;
             Xml.DataType = encoded.DataType is CellValues type ? new(type) : null;
             Xml.CellValue = encoded.Text is null ? null : new(encoded.Text);

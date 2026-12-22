@@ -252,6 +252,20 @@ public partial class Cellのテスト : IDisposable
             .Should().Be("置換後の文字列");
     }
 
+    /// <summary>インライン文字列を固定文字列に置換すると、保存したセルに元のインライン要素が残らないことを確認します。</summary>
+    [Fact]
+    public void Valueプロパティでインライン文字列を置換して保存すると元のインライン要素は残りません()
+    {
+        var book = ArrangeEditableBook("インラインとリッチテキスト.xlsx", out var filePath);
+        using (book)
+        {
+            book.Sheets["Sheet1"].Cells["A2"].Value = "置換後の文字列";
+            book.Save();
+        }
+
+        ReadSavedXml(filePath, part => FindCellInSingleSheet(part, "A2").InlineString).Should().BeNull();
+    }
+
     /// <summary>Valueプロパティは数値を設定すると同じセルから取得できます。</summary>
     [Fact]
     public void Valueプロパティは数値を設定すると同じセルから取得できます()
@@ -488,13 +502,22 @@ public partial class Cellのテスト : IDisposable
             filePath,
             part =>
             {
-                var worksheet = part.WorksheetParts.Single().Worksheet;
-                worksheet.Should().NotBeNull();
-                var cell = worksheet
-                    .Descendants<Spreadsheet.Cell>()
-                    .Single(it => it.CellReference?.Value == cellReference);
+                var cell = FindCellInSingleSheet(part, cellReference);
                 return (cell.CellFormula?.Text, cell.CellValue?.Text);
             });
+
+    /// <summary>単一シートのブックパーツからA1参照でセルを見つけます。</summary>
+    /// <param name="part">保存済みブックのパーツ。</param>
+    /// <param name="cellReference">探すセルのA1参照。</param>
+    /// <returns>指定されたセルのXML要素。</returns>
+    static Spreadsheet.Cell FindCellInSingleSheet(Packaging.WorkbookPart part, string cellReference)
+    {
+        var worksheet = part.WorksheetParts.Single().Worksheet;
+        worksheet.Should().NotBeNull();
+        return worksheet
+            .Descendants<Spreadsheet.Cell>()
+            .Single(it => it.CellReference?.Value == cellReference);
+    }
 
     /// <summary>保存済みのブックに記録された計算設定を取得します。</summary>
     /// <param name="filePath">保存済みブックのパス。</param>
